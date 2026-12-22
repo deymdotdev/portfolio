@@ -34,7 +34,7 @@ For design work, read docs/design/visual-direction.md first. It sets the directi
 
 - context/ holds my private sources: my context file, portrait candidates and documents. Read them when a task needs them.
 - This repo is public, and its history keeps whatever was pushed. Never copy personal details, file paths or anything from the context file's "Keep private" list into committed files, issues, pull requests or commit messages.
-- Never commit anything from context/. The only exceptions go through a ticket I approved: the contact details the site shows, the final CV, and one cleaned portrait. Before a photo goes into public/, compress it and remove its metadata, which can hold a location.
+- Never commit anything from context/. The only exceptions go through a ticket I approved: the contact details the site shows, the final resume, and one cleaned portrait. Before a photo or PDF goes into public/, remove its metadata, which can hold a location, a name or file paths, and compress a photo.
 - Screenshots and demos use made-up data only. Capstone screenshots and video come only from the files I approved, made from the capstone's demo copy.
 
 ## Tools and dependencies

@@ -16,10 +16,12 @@
 
 ## What I lean toward
 
-- A monochrome palette with one accent color, in light and dark modes.
+- A monochrome palette, with a barely warm off-white and a neutral near-black, plus one accent color in light and dark modes.
+- The accent works like a light switch: it shows only on what responds to the visitor (link underlines, hover, focus, selection), never at rest. Even the main button stays ink, or off-white in dark mode, until it's hovered or focused.
 - Tactile, paper-like surfaces.
 - Moderate type sizes. Hierarchy comes from spacing and composition, not from large text.
-- Hairlines and a little monospace, where they tell the visitor something. Whether the decorative lines stay is decided at the checkpoint.
+- A little monospace, for data and code only (dates, labels, file names).
+- Hairlines that add to the structure. The structure never depends on a hairline alone: spacing carries it. Whether the decorative lines stay is decided at the checkpoint.
 
 ## What it should not become
 
