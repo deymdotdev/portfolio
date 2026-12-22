@@ -8,14 +8,15 @@ const pages = [
 ];
 
 test.describe("pages", () => {
-  test("home loads with its title", async ({ page }) => {
-    await page.goto("/");
-    await expect(page).toHaveTitle("Mhel Gruezo · Front-end Developer");
-  });
+  for (const { path, title } of pages) {
+    test(`${path} loads with the title "${title}"`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page).toHaveTitle(title);
+    });
+  }
 
   test("an unknown address shows the 404 page", async ({ page }) => {
     await page.goto("/no-such-page");
-    await expect(page).toHaveTitle("Page not found · Mhel Gruezo");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Page not found",
     );
@@ -94,21 +95,23 @@ test.describe("indexing and headers", () => {
   }
 });
 
+declare global {
+  interface Window {
+    /** Filled in the browser by collectPolicyViolations. */
+    __cspViolations: string[];
+  }
+}
+
 /** Records content security policy violations from the moment the page starts loading. */
 async function collectPolicyViolations(page: Page) {
   await page.addInitScript(() => {
     const found: string[] = [];
-    (window as unknown as { __cspViolations: string[] }).__cspViolations =
-      found;
+    window.__cspViolations = found;
     document.addEventListener("securitypolicyviolation", (event) => {
       found.push(
         `${event.violatedDirective} blocked ${event.blockedURI || "inline code"}`,
       );
     });
   });
-  return () =>
-    page.evaluate(
-      () =>
-        (window as unknown as { __cspViolations: string[] }).__cspViolations,
-    );
+  return () => page.evaluate(() => window.__cspViolations);
 }

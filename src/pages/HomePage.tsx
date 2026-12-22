@@ -2,7 +2,7 @@ import { site } from "../content/site";
 import { useDocumentTitle } from "../useDocumentTitle";
 
 export function HomePage() {
-  useDocumentTitle(`${site.name} · Front-end Developer`);
+  useDocumentTitle(site.homeTitle);
 
   return (
     <main className="mx-auto max-w-prose px-6 py-16">
@@ -10,7 +10,7 @@ export function HomePage() {
       <p className="mt-4 text-lg">{site.roleLine}</p>
       <p className="mt-8">
         <a className="underline" href={`mailto:${site.email}`}>
-          Email me
+          {site.emailLinkLabel}
         </a>
       </p>
     </main>
