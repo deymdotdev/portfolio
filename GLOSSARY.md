@@ -27,7 +27,7 @@ A real piece of software the owner built or is building. The portfolio itself is
 _Avoid_: Work, piece, item
 
 **Status**:
-The one word that says where a **project** stands: *Finished* or *Building*.
+The one word that says where a **project** stands: _Finished_ or _Building_.
 _Avoid_: Stage, progress, state
 
 **Project card**:

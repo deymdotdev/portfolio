@@ -1,0 +1,21 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { createBrowserRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { HomePage } from "./pages/HomePage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import "./index.css";
+
+const router = createBrowserRouter([
+  { path: "/", element: <HomePage /> },
+  { path: "*", element: <NotFoundPage /> },
+]);
+
+const root = document.getElementById("root");
+if (!root) throw new Error("The #root element is missing from index.html.");
+
+createRoot(root).render(
+  <StrictMode>
+    <RouterProvider router={router} />
+  </StrictMode>,
+);
