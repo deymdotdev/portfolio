@@ -1,0 +1,8 @@
+references/
+context/
+node_modules/
+dist/
+.playwright-cli/
+.env
+.env.*
+!.env.example
