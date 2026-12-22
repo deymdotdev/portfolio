@@ -55,7 +55,7 @@ Decided unless planning finds a serious problem. If it does, say so and explain 
 - **Dependencies:** explain the problem a new one solves here, and wait for my OK.
 
 ## Solution
-Decided in milestone 1 planning. The spec holds the decisions: milestone 1 spec, issue #__ (filled in once /to-spec publishes it). Terms are in `GLOSSARY.md`, and the hard-to-reverse choices are in `docs/adr/`.
+Decided in milestone 1 planning. The spec holds the decisions: milestone 1 spec, issue #1. Terms are in `GLOSSARY.md`, and the hard-to-reverse choices are in `docs/adr/`.
 
 ## Sources
 - `docs/design/visual-direction.md`: visual direction.
