@@ -1,0 +1,52 @@
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues for deymdotdev/portfolio, using the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Uses the five default triage labels as-is (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Project docs
+
+Read what a task needs. Each fact has one home: point to it instead of copying it, because copies drift.
+
+- docs/project-brief.md: my problem, goals, decisions, constraints and open questions. Read it before planning or any decision.
+- docs/design/visual-direction.md: visual direction (see Visual design).
+- context/project-context.md: my private facts and options (see Private sources).
+
+## Visual design
+
+For design work, read docs/design/visual-direction.md first. It sets the direction. It is not a spec or a feature list.
+
+- Agreed choices are in the spec and the ticket. Follow them on specifics. If two specs differ, the newer one wins.
+- An idea that is only in a conversation or a reference image is not approved. Ask before building it.
+- Files in references/ are other people's work, kept as inspiration. Never copy their designs or ship them in the site.
+- If a request conflicts with the direction, say so and explain the trade-off. Don't resolve it silently.
+- Change visual-direction.md only after I agree.
+
+## Private sources
+
+- context/ holds my private sources: my context file, portrait candidates and documents. Read them when a task needs them.
+- This repo is public, and its history keeps whatever was pushed. Never copy personal details, file paths or anything from the context file's "Keep private" list into committed files, issues, pull requests or commit messages.
+- Never commit anything from context/. The only exceptions go through a ticket I approved: the contact details the site shows, the final CV, and one cleaned portrait. Before a photo goes into public/, compress it and remove its metadata, which can hold a location.
+- Screenshots and demos use made-up data only. Capstone screenshots and video come only from the files I approved, made from the capstone's demo copy.
+
+## Tools and dependencies
+
+Before adding a tool or dependency, explain what problem it solves here and wait for my OK. I have to be able to explain and maintain everything in this project.
+
+## Git and pull requests
+
+- One ticket, one branch, one pull request into main.
+- Until the checks are required on main (ticket 1), you may commit planning files on main, and I push them myself. After that, every change goes through a pull request, docs too.
+- Check the current branch before you commit. If it is ticket work and the branch is main, stop and tell me.
+- A pull request title becomes the commit on main and a line in the release notes. Start titles and commit messages with their type: feat, fix, perf, refactor, test, docs, ci, build or chore. Then a lowercase summary of what changed, for a reader. Example: "feat: add hero section". Add ! after the type for a change that breaks something that used to work.
+- Write pull request descriptions with the pr skill.
+- Never merge a pull request, create a release or force-push. I review, merge and release myself, so nothing ships that I can't explain.
+- A hook may block risky git commands with a BLOCKED message. Stop, tell me what you wanted to run and why, and never work around it.

@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.local)",
+      "Bash(git add -f *)",
+      "Bash(git add --force *)",
+      "Bash(git stash drop *)",
+      "Bash(git stash clear)",
+      "Bash(gh api *merge*)",
+      "Bash(gh release create *)"
+    ]
+  }
+}
