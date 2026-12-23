@@ -25,13 +25,15 @@ export function ProjectsSection() {
       {upNext.length > 0 && (
         <section
           aria-labelledby="up-next-heading"
-          className="mt-12 sm:grid sm:grid-cols-[2fr_3fr]"
+          className="mt-12 sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
         >
           <h3 id="up-next-heading">{projectsSection.upNextHeading}</h3>
           <ul className="mt-4 flex flex-col gap-4 sm:mt-0 sm:px-6">
             {upNext.map(({ title, line }) => (
               <li key={title}>
-                <p className="font-heading font-semibold">{title}</p>
+                <h4 className="font-heading font-semibold text-balance">
+                  {title}
+                </h4>
                 <p className="max-w-[65ch]">{line}</p>
               </li>
             ))}

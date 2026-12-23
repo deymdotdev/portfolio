@@ -99,7 +99,9 @@ test.describe("Projects section", () => {
       name: "Up next",
     });
     for (const title of upNextTitles) {
-      await expect(upNext.getByText(title)).toBeVisible();
+      await expect(
+        upNext.getByRole("heading", { level: 4, name: title }),
+      ).toBeVisible();
     }
     await expect(upNext.getByRole("article")).toHaveCount(0);
     await expect(upNext.getByRole("img")).toHaveCount(0);
