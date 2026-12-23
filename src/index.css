@@ -159,9 +159,10 @@
     }
   }
 
-  /* The content area and the footer take focus from jumps, without a ring. */
+  /* The content area, the footer and the home sections take focus from jumps, without a ring. */
   #content:focus,
-  #contact:focus {
+  #contact:focus,
+  main section[id]:focus {
     outline: none;
   }
 
