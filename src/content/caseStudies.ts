@@ -9,9 +9,10 @@ export interface CaseStudyPart {
 
 /**
  * The eight parts of a case study, always all eight, in this order.
- * The project's facts (titles, years, role, status, tools) are not here:
- * they come from the project in projects.ts, so the card and the case
- * study can never disagree.
+ * The project's facts for the title and meta row (titles, years, role,
+ * status, the card's three or four tools) are not here: they come from the
+ * project in projects.ts, so the card and the page's top can't disagree.
+ * The Tools part is the full list, not the card's short one.
  */
 export type CaseStudy = [
   summary: CaseStudyPart,
@@ -47,7 +48,6 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
     body: [
       "This was my BS Information Technology capstone at AMA University, built for BoydTech Design as a real partner company.",
       "I was the only developer. I built the whole system: the pages, the server code and the database. My three group mates did the research and wrote the manuscript.",
-      "It was my first coding project. I typed most of it by hand, and asked ChatGPT about some parts to move faster.",
     ],
   },
   {

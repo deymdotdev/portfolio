@@ -16,17 +16,12 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       // One route for each project with a case study.
-      ...projects.flatMap((project) =>
-        project.caseStudy
+      ...projects.flatMap(({ caseStudy, ...project }) =>
+        caseStudy
           ? [
               {
                 path: caseStudyPath(project.slug),
-                element: (
-                  <CaseStudyPage
-                    project={project}
-                    caseStudy={project.caseStudy}
-                  />
-                ),
+                element: <CaseStudyPage project={{ ...project, caseStudy }} />,
               },
             ]
           : [],

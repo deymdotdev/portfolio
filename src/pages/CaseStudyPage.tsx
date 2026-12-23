@@ -18,11 +18,10 @@ import { useDocumentTitle } from "../useDocumentTitle";
  */
 export function CaseStudyPage({
   project,
-  caseStudy,
 }: {
-  project: Project;
-  caseStudy: CaseStudy;
+  project: Project & { caseStudy: CaseStudy };
 }) {
+  const { caseStudy } = project;
   useDocumentTitle(caseStudyPage.title(project.shortTitle));
 
   return (
