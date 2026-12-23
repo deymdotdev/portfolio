@@ -4,15 +4,21 @@ const email = "mhelgruezo@gmail.com";
 const statusLine =
   "Available now for junior front-end roles · remote or on-site · Quezon City (PH time)";
 
+/** The hero, found by its name. The sidebar and footer repeat some of its parts. */
+function heroOf(page: Page) {
+  return page.getByRole("region", { name: "Mhel Gruezo" });
+}
+
 function heroParts(page: Page) {
+  const hero = heroOf(page);
   return [
-    page.getByRole("heading", { level: 1, name: "Mhel Gruezo" }),
-    page.getByText(
+    hero.getByRole("heading", { level: 1, name: "Mhel Gruezo" }),
+    hero.getByText(
       "Front-end developer. I plan the work, direct AI agents, and review every change before it ships.",
     ),
-    page.getByText(/^I build websites with React/),
-    page.getByRole("link", { name: "Email me" }),
-    page.getByText(statusLine),
+    hero.getByText(/^I build websites with React/),
+    hero.getByRole("link", { name: "Email me" }),
+    hero.getByText(statusLine),
   ];
 }
 
@@ -51,10 +57,13 @@ test.describe("hero", () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await expect(page.getByText(statusLine)).toBeVisible();
+    const hero = heroOf(page);
+    await expect(hero.getByText(statusLine)).toBeVisible();
 
+    // From 1024px the sidebar shows the status line instead.
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(page.getByText(statusLine)).toBeHidden();
+    await expect(hero).toBeVisible();
+    await expect(hero.getByText(statusLine)).toBeHidden();
   });
 });
 

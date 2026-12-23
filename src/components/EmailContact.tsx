@@ -19,6 +19,10 @@ const variants = {
  */
 export function EmailContact({ variant }: { variant: keyof typeof variants }) {
   const [result, setResult] = useState<CopyResult>("idle");
+  // Counts clicks. The message is keyed by it, so each result is a new node
+  // in the status region and screen readers announce it again, even when it
+  // matches the last one.
+  const [attempt, setAttempt] = useState(0);
   const addressRef = useRef<HTMLAnchorElement>(null);
   const resetTimer = useRef<number | undefined>(undefined);
 
@@ -26,7 +30,7 @@ export function EmailContact({ variant }: { variant: keyof typeof variants }) {
 
   async function copy() {
     window.clearTimeout(resetTimer.current);
-    // Empty the status first, so a second success is announced again.
+    setAttempt((count) => count + 1);
     setResult("idle");
     try {
       // Missing in old browsers and on insecure pages: treated as a failure.
@@ -53,8 +57,13 @@ export function EmailContact({ variant }: { variant: keyof typeof variants }) {
         {emailContact.copyLabel}
       </button>
       <span role="status" className="text-muted">
-        {result === "copied" && emailContact.copied}
-        {result === "failed" && emailContact.copyFailed}
+        {result !== "idle" && (
+          <span key={attempt}>
+            {result === "copied"
+              ? emailContact.copied
+              : emailContact.copyFailed}
+          </span>
+        )}
       </span>
     </p>
   );

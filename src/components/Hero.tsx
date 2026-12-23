@@ -4,8 +4,10 @@ import { StatusLine } from "./StatusLine";
 
 export function Hero() {
   return (
-    <section className="pt-16 pb-12 sm:pt-24">
-      <h1 translate="no">{site.name}</h1>
+    <section aria-labelledby="hero-name" className="pt-16 pb-12 sm:pt-24">
+      <h1 id="hero-name" translate="no">
+        {site.name}
+      </h1>
       <p className="mt-3 max-w-[65ch] text-role">{site.roleLine}</p>
       <p className="mt-6 max-w-[65ch]">{site.heroIntroduction}</p>
 
