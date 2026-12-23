@@ -9,6 +9,10 @@ const copiedMessageMs = 4000;
 const variants = {
   /** Takes the font of where it sits, as on the 404 page. */
   plain: "",
+  /** Small sans, like the rest of the sidebar's contact block. */
+  sidebar: "font-heading text-small",
+  /** The footer's lead line: the address at role size. */
+  footer: "text-role",
 } as const;
 
 /**
@@ -48,18 +52,30 @@ export function EmailContact({ variant }: { variant: keyof typeof variants }) {
     <p
       className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${variants[variant]}`}
     >
-      <a
-        ref={addressRef}
-        href={`mailto:${site.email}`}
-        translate="no"
-        className="wrap-anywhere"
-      >
-        {site.email}
-      </a>
-      <button type="button" className="small-button" onClick={copy}>
-        {emailContact.copyLabel}
-      </button>
-      <span role="status" className="text-muted">
+      {/* The address and its button stay together, 0.5rem apart, so the
+          button's box never overlaps the link. */}
+      <span className="inline-flex min-w-0 items-center gap-2">
+        <a
+          ref={addressRef}
+          href={`mailto:${site.email}`}
+          translate="no"
+          className="wrap-anywhere"
+        >
+          {site.email}
+        </a>
+        <button
+          type="button"
+          className="copy-button"
+          aria-label={emailContact.copyLabel}
+          onClick={copy}
+        >
+          {result === "copied" ? <CheckIcon /> : <CopyIcon />}
+          <span className="copy-label" aria-hidden="true">
+            {emailContact.copyLabel}
+          </span>
+        </button>
+      </span>
+      <span role="status" className="font-heading text-small text-muted">
         {result !== "idle" && (
           <span key={attempt}>
             {result === "copied"
@@ -69,6 +85,41 @@ export function EmailContact({ variant }: { variant: keyof typeof variants }) {
         )}
       </span>
     </p>
+  );
+}
+
+/** Two overlapping sheets, drawn on a 16px grid. */
+function CopyIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.25"
+      aria-hidden="true"
+    >
+      <rect x="5.5" y="5.5" width="8" height="8" rx="1" />
+      <path d="M10.5 5.5v-3a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
+    </svg>
+  );
+}
+
+/** The confirmation that the copy worked, in the icon's place. */
+function CheckIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.25"
+      aria-hidden="true"
+    >
+      <path d="M3 8.5l3 3 7-7" />
+    </svg>
   );
 }
 

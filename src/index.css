@@ -91,6 +91,18 @@
   --color-muted: #5c5853;
   --color-hairline: #d9d5ce;
   --color-card: color-mix(in srgb, var(--color-ink) 4%, transparent);
+
+  /*
+   * Layout. One spacing scale: Tailwind's 0.25rem steps, but only these:
+   *   1 (0.25rem)  2 (0.5rem)  3 (0.75rem)  4 (1rem)  6 (1.5rem)
+   *   8 (2rem)  12 (3rem)  16 (4rem)  24 (6rem)
+   * Small steps sit inside a component, 8 to 12 between groups, 16 to 24
+   * between sections. The grid is 12 columns with an 8 (2rem) gutter, from
+   * 1024px (lg); below that the page is one column.
+   */
+  --container-cells: 48rem; /* the Cells content block */
+  --container-frame: 90rem; /* the widest the frame's grid grows */
+  --spacing-top-bar: 3.5rem; /* the fixed top bar's height, below 1024px */
 }
 
 /*
@@ -132,6 +144,23 @@
 @layer base {
   html {
     font-synthesis: none;
+    /* Jumps to a section leave room for the fixed top bar. */
+    scroll-padding-top: calc(var(--spacing-top-bar) + --spacing(6));
+    @variant lg {
+      scroll-padding-top: --spacing(6);
+    }
+  }
+
+  /* A jump to a section scrolls smoothly; JumpBehavior sets the mark. */
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-jump] {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Jump targets (main content, sections) take focus without a ring. */
+  [tabindex="-1"]:focus {
+    outline: none;
   }
 
   body {
@@ -276,7 +305,7 @@
   }
 }
 
-/* A small secondary button (the email copy button): ink text, muted edge, accent only on hover and press. */
+/* A small secondary button (the Menu button): ink text, muted edge, accent only on hover and press. */
 @utility small-button {
   display: inline-flex;
   align-items: center;
@@ -304,5 +333,74 @@
   &:active {
     border-color: var(--accent-line);
     color: var(--hover-text);
+  }
+}
+
+/* "Skip to content": the main action's look, above the page until it gets focus. */
+@utility skip-link {
+  position: fixed;
+  left: --spacing(6);
+  top: --spacing(3);
+  z-index: 50;
+  transform: translateY(-200%);
+
+  &:focus-visible {
+    transform: none;
+  }
+}
+
+/*
+ * The email copy button: a small icon in a 1.5rem (24px) square, so the
+ * click area is at least 24x24px. Muted at rest, the hover color on hover
+ * and press; its label shows on hover and keyboard focus.
+ */
+@utility copy-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: --spacing(6);
+  height: --spacing(6);
+  border-radius: 2px;
+  background-color: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color 120ms ease;
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--hover-text);
+    }
+  }
+  &:active {
+    color: var(--hover-text);
+  }
+}
+
+/* The copy button's visible label: inverted ink, above the button, its right edge on the button's. */
+@utility copy-label {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + --spacing(2));
+  white-space: nowrap;
+  padding: --spacing(1) --spacing(2);
+  border-radius: 2px;
+  background-color: var(--color-ink);
+  color: var(--color-page);
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: var(--text-tiny);
+  letter-spacing: var(--text-tiny--letter-spacing);
+  line-height: 1;
+  pointer-events: none;
+  visibility: hidden;
+
+  @media (hover: hover) {
+    :hover > & {
+      visibility: visible;
+    }
+  }
+  :focus-visible > & {
+    visibility: visible;
   }
 }

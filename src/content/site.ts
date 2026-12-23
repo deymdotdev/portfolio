@@ -1,8 +1,11 @@
 const name = "Mhel Gruezo";
+const role = "Front-end Developer";
 
 /** The owner's details and the hero's words, reused across the site. */
 export interface Site {
   name: string;
+  /** The short role, shown beside the name in the sidebar and the browser title. */
+  role: string;
   roleLine: string;
   /** One short, personal line that supports the role line. */
   heroIntroduction: string;
@@ -12,6 +15,8 @@ export interface Site {
     github: string;
     linkedin: string;
     credly: string;
+    /** The site's own public repo, for "How I built this". */
+    repo: string;
   };
   homeTitle: string;
   emailLinkLabel: string;
@@ -19,6 +24,7 @@ export interface Site {
 
 export const site: Site = {
   name,
+  role,
   roleLine:
     "I’m a front-end developer who builds with AI agents, from planning to code review.",
   heroIntroduction:
@@ -30,9 +36,26 @@ export const site: Site = {
     github: "https://github.com/deymdotdev",
     linkedin: "https://www.linkedin.com/in/mhelgruezo",
     credly: "https://www.credly.com/users/mhel-albert-gruezo",
+    repo: "https://github.com/deymdotdev/portfolio",
   },
-  homeTitle: `${name} · Front-end Developer`,
+  homeTitle: `${name} · ${role}`,
   emailLinkLabel: "Email me",
+};
+
+/** The home page sections, in home order. Each section ticket adds its own. */
+export type SectionId = "projects" | "how-i-work" | "experience" | "about";
+export const sections: { id: SectionId; label: string }[] = [];
+
+/** The words of the frame: sidebar, top bar, menu and footer. */
+export const frame = {
+  skipLink: "Skip to content",
+  menuButton: "Menu",
+  sectionsLabel: "Sections",
+  contactLabel: "Contact links",
+  footerHeading: "Contact",
+  githubLabel: "GitHub",
+  linkedinLabel: "LinkedIn",
+  repoLinkLabel: "How I built this",
 };
 
 /** The email component's words, the same in every location. */

@@ -1,54 +1,120 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-// The 404 page is the first place with the full email contact. The sidebar
-// and footer add more later; these tests stay on the 404 page's main content.
+// The full email contact: on the 404 page's main content and in the footer,
+// which every page has. The sidebar's variant shares the same component.
 const email = "mhelgruezo@gmail.com";
 const path = "/no-such-page";
 
-test.describe("email contact on the 404 page", () => {
-  test("shows the address as a link that mails it", async ({ page }) => {
-    await page.goto(path);
-    await expect(
-      page.getByRole("main").getByRole("link", { name: email }),
-    ).toHaveAttribute("href", `mailto:${email}`);
-  });
+const places = [
+  { name: "the 404 page", within: (page: Page) => page.getByRole("main") },
+  { name: "the footer", within: (page: Page) => page.getByRole("contentinfo") },
+];
 
-  test("the copy button puts the address on the clipboard and announces it", async ({
-    page,
-    context,
-    browserName,
-  }) => {
-    test.skip(
-      browserName !== "chromium",
-      "Only Chromium lets a test grant clipboard access.",
-    );
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto(path);
-    const main = page.getByRole("main");
-
-    await main.getByRole("button", { name: "Copy address" }).click();
-
-    await expect(main.getByRole("status")).toHaveText("Copied");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      email,
-    );
-  });
-
-  test("says so and selects the address when the clipboard write fails", async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      navigator.clipboard.writeText = () =>
-        Promise.reject(new DOMException("Denied", "NotAllowedError"));
+for (const { name, within } of places) {
+  test.describe(`email contact in ${name}`, () => {
+    test("shows the address as a link that mails it", async ({ page }) => {
+      await page.goto(path);
+      await expect(
+        within(page).getByRole("link", { name: email }),
+      ).toHaveAttribute("href", `mailto:${email}`);
     });
-    await page.goto(path);
-    const main = page.getByRole("main");
 
-    await main.getByRole("button", { name: "Copy address" }).click();
+    test("the copy button is named Copy address and shows that label on keyboard focus", async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const button = within(page).getByRole("button", { name: "Copy address" });
+      await expect(button).toHaveAccessibleName("Copy address");
 
-    await expect(main.getByRole("status")).toHaveText(/Couldn’t copy/);
-    expect(await page.evaluate(() => String(window.getSelection()))).toBe(
-      email,
-    );
+      const label = button.getByText("Copy address");
+      await expect(label).toBeHidden();
+      await within(page).getByRole("link", { name: email }).focus();
+      await page.keyboard.press("Tab");
+      await expect(button).toBeFocused();
+      await expect(label).toBeVisible();
+    });
+
+    test("at phone width the button is at least 24×24px, clear of the link, and a tap on it doesn't follow the link", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path);
+      const link = within(page).getByRole("link", { name: email });
+      const button = within(page).getByRole("button", { name: "Copy address" });
+
+      const buttonBox = (await button.boundingBox())!;
+      const linkBox = (await link.boundingBox())!;
+      expect(buttonBox.width).toBeGreaterThanOrEqual(24);
+      expect(buttonBox.height).toBeGreaterThanOrEqual(24);
+      expect(buttonBox.x).toBeGreaterThanOrEqual(linkBox.x + linkBox.width);
+
+      // Record what the tap lands on, and keep the page from leaving.
+      await page.evaluate(() => {
+        window.__clickedLinks = [];
+        document.addEventListener(
+          "click",
+          (event) => {
+            const link = (event.target as Element).closest("a");
+            if (link) {
+              window.__clickedLinks.push(link.href);
+              event.preventDefault();
+            }
+          },
+          true,
+        );
+      });
+      // Touch where there is touch; a click in the desktop project.
+      if (test.info().project.use.hasTouch) {
+        await button.tap();
+      } else {
+        await button.click();
+      }
+
+      await expect(within(page).getByRole("status")).not.toBeEmpty();
+      expect(await page.evaluate(() => window.__clickedLinks)).toEqual([]);
+    });
+
+    test("the copy button puts the address on the clipboard and announces it", async ({
+      page,
+      context,
+      browserName,
+    }) => {
+      test.skip(
+        browserName !== "chromium",
+        "Only Chromium lets a test grant clipboard access.",
+      );
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.goto(path);
+
+      await within(page).getByRole("button", { name: "Copy address" }).click();
+
+      await expect(within(page).getByRole("status")).toHaveText("Copied");
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        email,
+      );
+    });
   });
+}
+
+test("says so and selects the address when the clipboard write fails", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () =>
+      Promise.reject(new DOMException("Denied", "NotAllowedError"));
+  });
+  await page.goto(path);
+  const main = page.getByRole("main");
+
+  await main.getByRole("button", { name: "Copy address" }).click();
+
+  await expect(main.getByRole("status")).toHaveText(/Couldn’t copy/);
+  expect(await page.evaluate(() => String(window.getSelection()))).toBe(email);
 });
+
+declare global {
+  interface Window {
+    /** Filled in the browser by the tap test. */
+    __clickedLinks: string[];
+  }
+}

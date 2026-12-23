@@ -1,0 +1,32 @@
+import { frame, site } from "../content/site";
+import { EmailContact } from "./EmailContact";
+import { StatusLine } from "./StatusLine";
+
+/** The end of every page, at #contact: contact and availability, one step away. */
+export function Footer() {
+  return (
+    <footer
+      id="contact"
+      tabIndex={-1}
+      aria-labelledby="contact-heading"
+      className="mt-24 border-t border-hairline pt-12 pb-16"
+    >
+      <h2 id="contact-heading">{frame.footerHeading}</h2>
+      <div className="mt-6">
+        <EmailContact variant="footer" />
+      </div>
+      <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 font-heading text-small">
+        <li>
+          <a href={site.links.linkedin}>{frame.linkedinLabel}</a>
+        </li>
+        <li>
+          <a href={site.links.github}>{frame.githubLabel}</a>
+        </li>
+        <li>
+          <a href={site.links.repo}>{frame.repoLinkLabel}</a>
+        </li>
+      </ul>
+      <StatusLine className="mt-8" />
+    </footer>
+  );
+}

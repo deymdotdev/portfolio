@@ -12,7 +12,7 @@ export function Hero() {
 
       {/* The resume ticket adds "Resume (PDF)" as the second action here.
           No address or copy button: nothing competes with the main action. */}
-      <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
         <a className="main-action" href={`mailto:${site.email}`}>
           {site.emailLinkLabel}
         </a>
