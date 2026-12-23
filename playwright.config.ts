@@ -17,9 +17,10 @@ export default defineConfig({
     { name: "chromium-phone", use: { ...devices["Pixel 7"] } },
     { name: "webkit-phone", use: { ...devices["iPhone 15"] } },
   ],
-  // The production build, served by Vite's preview server with the headers from vercel.json.
+  // A fresh production build, served by Vite's preview server with the headers
+  // from vercel.json. Building here means the tests never run against an old dist/.
   webServer: {
-    command: `npm run preview -- --port ${port} --strictPort`,
+    command: `npm run build && npm run preview -- --port ${port} --strictPort`,
     port,
     reuseExistingServer: false,
   },

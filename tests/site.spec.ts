@@ -1,6 +1,17 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { headersForPath } from "../vercel-headers.ts";
+import { readFileSync } from "node:fs";
+
+// Read straight from vercel.json, not through vercel-headers.ts, which the
+// preview server uses to send the headers (see CODING_STANDARDS.md).
+const vercelConfig = JSON.parse(
+  readFileSync(new URL("../vercel.json", import.meta.url), "utf8"),
+) as {
+  headers: { source: string; headers: { key: string; value: string }[] }[];
+};
+const expectedPolicy = vercelConfig.headers
+  .find((rule) => rule.source === "/(.*)")
+  ?.headers.find((header) => header.key === "Content-Security-Policy")?.value;
 
 const pages = [
   { path: "/", title: "Mhel Gruezo · Front-end Developer" },
@@ -81,12 +92,13 @@ test.describe("indexing and headers", () => {
       const violations = await collectPolicyViolations(page);
       const response = await page.goto(path);
 
-      const expected = headersForPath(path)["Content-Security-Policy"];
       expect(
-        expected,
-        "vercel.json sets a content security policy",
+        expectedPolicy,
+        "vercel.json sets a content security policy for every path",
       ).toBeTruthy();
-      expect(response?.headers()["content-security-policy"]).toBe(expected);
+      expect(response?.headers()["content-security-policy"]).toBe(
+        expectedPolicy,
+      );
 
       // The heading is rendered by the app's script, so this proves the script ran.
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
