@@ -1,6 +1,277 @@
 @import "tailwindcss";
 
-/* Use the browser's own light and dark colors until the type and color system ticket. */
+/* ---------- Fonts: self-hosted, Latin subset (licenses in public/fonts) ---------- */
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("/fonts/schibsted-grotesk-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("/fonts/schibsted-grotesk-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("/fonts/schibsted-grotesk-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("/fonts/newsreader-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("/fonts/newsreader-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("/fonts/newsreader-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- Tokens: Tailwind utilities (font-*, text-*, bg-*, border-*) ---------- */
+
+@theme {
+  /* The "<family> Fallback" faces come from font-fallbacks.ts. */
+  --font-heading:
+    "Schibsted Grotesk", "Schibsted Grotesk Fallback", system-ui, sans-serif;
+  --font-body: "Newsreader", "Newsreader Fallback", Georgia, serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
+
+  /* Type scale. Base = 1rem, so it follows the visitor's browser text size. */
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.1;
+  --text-display-phone: 1.75rem;
+  --text-display-phone--line-height: 1.1;
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.3;
+  --text-section--letter-spacing: -0.01em;
+  --text-small-heading: 1rem;
+  --text-small-heading--line-height: 1.4;
+  --text-role: 1.125rem;
+  --text-role--line-height: 1.55;
+  --text-body: 1rem;
+  --text-body--line-height: 1.65;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
+  --text-small--letter-spacing: 0.005em;
+  --text-tiny: 0.8125rem;
+  --text-tiny--line-height: 1.4;
+  --text-tiny--letter-spacing: 0.01em;
+  /* Mono data labels. Inline code is 0.875em instead: keep the two apart. */
+  --text-data: 0.8rem;
+  --text-data--line-height: 1.4;
+
+  /* Neutrals, light mode. Dark mode overrides them below. */
+  --color-page: #f4f2ee;
+  --color-ink: #1c1a18;
+  --color-muted: #5c5853;
+  --color-hairline: #d9d5ce;
+  --color-card: color-mix(in srgb, var(--color-ink) 4%, transparent);
+}
+
+/*
+ * The accent is not a Tailwind color on purpose: it may appear only on link
+ * underlines, hover, focus and selection, never as a fill or text at rest.
+ * Only the interaction rules below use these.
+ */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+  --accent-line: #60101a;
+  --ring: #60101a;
+  --hover-text: #60101a;
+  --accent-fill: #60101a;
+  --on-fill: #f4f2ee;
+  --button-hover-frame: inset 0 0 0 2px var(--color-page);
+}
+
+/* Follows the system setting live, with no script. Light when there's none. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-page: #171717;
+    --color-ink: #e9e7e3;
+    --color-muted: #a29f99;
+    --color-hairline: #333333;
+    --accent-line: #d9253d;
+    --ring: #d9253d;
+    --hover-text: var(--color-ink); /* no red text in dark mode */
+    --accent-fill: #841524;
+    --on-fill: #e9e7e3;
+    --button-hover-frame: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* ---------- Elements ---------- */
+
+@layer base {
+  html {
+    font-synthesis: none;
+  }
+
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: var(--text-display-phone);
+    line-height: var(--text-display--line-height);
+    @variant sm {
+      font-size: var(--text-display);
+    }
+  }
+  h2 {
+    font-size: var(--text-section);
+    line-height: var(--text-section--line-height);
+    letter-spacing: var(--text-section--letter-spacing);
+  }
+  h3 {
+    font-size: var(--text-small-heading);
+    line-height: var(--text-small-heading--line-height);
+    letter-spacing: normal; /* as in the prototype */
+  }
+
+  em {
+    font-style: italic;
+  }
+  strong,
+  b {
+    font-weight: 600;
+  }
+  code,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 0.875em;
+  }
+
+  /* Native buttons. The main action has its own utility below. */
+  button {
+    font-family: var(--font-heading);
+    font-weight: 500;
+    font-size: 0.9375rem;
+    line-height: 1;
+  }
+
+  ::selection {
+    background-color: var(--accent-fill);
+    color: var(--on-fill);
+  }
+
+  /* Links: ink text, thin accent underline. Visited looks the same. */
+  a,
+  a:visited {
+    color: var(--color-ink);
+    text-decoration-line: underline;
+    text-decoration-color: var(--accent-line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    transition:
+      color 120ms ease,
+      text-decoration-thickness 120ms ease;
+  }
+  /* Hover only where hover exists; touch screens get it while pressed. */
+  @media (hover: hover) {
+    a:hover {
+      color: var(--hover-text);
+      text-decoration-thickness: 2px;
+    }
+  }
+  a:active {
+    color: var(--hover-text);
+    text-decoration-thickness: 2px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition: none !important;
+    }
+  }
+}
+
+/* ---------- Components ---------- */
+
+/* The main action ("Email me"): inverted ink, accent only on hover and press. */
+@utility main-action {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 0.9375rem;
+  line-height: 1;
+  padding: 0.8em 1.15em;
+  border: 1px solid var(--color-ink);
+  border-radius: 2px;
+  background-color: var(--color-ink);
+  color: var(--color-page);
+  text-decoration-line: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+
+  &:visited {
+    color: var(--color-page);
+  }
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--accent-fill);
+      border-color: var(--accent-fill);
+      color: var(--on-fill);
+      box-shadow: var(--button-hover-frame);
+    }
+  }
+  &:active {
+    background-color: var(--accent-fill);
+    border-color: var(--accent-fill);
+    color: var(--on-fill);
+    box-shadow: var(--button-hover-frame);
+  }
 }
