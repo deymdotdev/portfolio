@@ -3,13 +3,13 @@
  * It is never shown as a project card. When work starts, it moves to
  * projects.ts with the status "Building".
  */
-export interface UpNextItem {
+export interface UpNextLine {
   title: string;
   line: string;
 }
 
 /** Shown after the project cards, in this order. */
-export const upNext: UpNextItem[] = [
+export const upNext: UpNextLine[] = [
   {
     title: "Photography site",
     line: "A home for my own photos, to present and organize them",

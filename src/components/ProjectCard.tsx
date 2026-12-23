@@ -77,7 +77,7 @@ function ProjectFacts({ project }: { project: Project }) {
   );
 }
 
-function formatYears({ start, end }: { start: number; end?: number }) {
+function formatYears({ start, end }: NonNullable<Project["years"]>) {
   if (end === undefined) return projectsSection.ongoing(start);
   if (end === start) return String(start);
   return `${start}–${end}`;

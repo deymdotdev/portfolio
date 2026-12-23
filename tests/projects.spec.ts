@@ -71,15 +71,17 @@ test.describe("Projects section", () => {
   test("the daily time record card shows only its title, one line and status", async ({
     page,
   }) => {
-    const dtrCard = card(page, dailyTimeRecord);
+    const dailyTimeRecordCard = card(page, dailyTimeRecord);
     await expect(
-      dtrCard.getByText(
+      dailyTimeRecordCard.getByText(
         "For a small business: tracks attendance and computes salaries",
       ),
     ).toBeVisible();
     // The only fact it has is its status: no years, role or tools.
-    await expect(dtrCard.getByRole("term")).toHaveText(["Status"]);
-    await expect(dtrCard).not.toContainText(/\d{4}|Tools|Role|undefined|·/);
+    await expect(dailyTimeRecordCard.getByRole("term")).toHaveText(["Status"]);
+    await expect(dailyTimeRecordCard).not.toContainText(
+      /\d{4}|Tools|Role|undefined|·/,
+    );
   });
 
   test("every card has the placeholder in its image area", async ({ page }) => {

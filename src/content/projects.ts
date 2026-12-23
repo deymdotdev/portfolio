@@ -28,9 +28,17 @@ export interface Project {
 /**
  * The projects, in any order: the Projects section sorts them by its rule
  * (finished first, then newest first). Keep two projects in the order you
- * want them shown only when the rule can't tell them apart.
+ * want them shown only when the rule can't tell them apart. (The daily time
+ * record is listed first on purpose: the page test then proves the rule,
+ * not this file's order, puts the capstone first.)
  */
 export const projects: Project[] = [
+  {
+    slug: "daily-time-record",
+    shortTitle: "Daily time record and payroll app",
+    summary: "For a small business: tracks attendance and computes salaries",
+    status: "Building",
+  },
   {
     slug: "ai-content-generator",
     shortTitle: "AI Content Generator and Template Hub",
@@ -40,11 +48,5 @@ export const projects: Project[] = [
     years: { start: 2024, end: 2025 },
     role: "Sole developer",
     tools: ["PHP", "MySQL", "JavaScript", "Gemini API"],
-  },
-  {
-    slug: "daily-time-record",
-    shortTitle: "Daily time record and payroll app",
-    summary: "For a small business: tracks attendance and computes salaries",
-    status: "Building",
   },
 ];
