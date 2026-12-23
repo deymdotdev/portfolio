@@ -34,9 +34,10 @@ export const site: Site = {
   heroIntroduction:
     "I enjoy shaping a rough idea into a website that’s clear, fast and easy to use.",
   statusLine: [
-    "Available now for junior front-end roles",
-    "remote or on-site",
-    "Quezon City (PH\u00A0time)",
+    "Available now",
+    "junior front-end roles",
+    "remote worldwide or on-site",
+    "Philippines (UTC+8)",
   ],
   email: "mhelgruezo@gmail.com",
   links: {

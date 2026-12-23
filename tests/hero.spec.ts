@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const email = "mhelgruezo@gmail.com";
 const statusLine =
-  "Available now for junior front-end roles · remote or on-site · Quezon City (PH\u00A0time)";
+  "Available now · junior front-end roles · remote worldwide or on-site · Philippines (UTC+8)";
 
 /** The hero, found by its name. The sidebar and footer repeat some of its parts. */
 function heroOf(page: Page) {
