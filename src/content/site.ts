@@ -52,7 +52,24 @@ export const site: Site = {
 
 /** The home page sections, in home order. Each section ticket adds its own. */
 export type SectionId = "projects" | "how-i-work" | "experience" | "about";
-export const sections: { id: SectionId; label: string }[] = [];
+export const sections: { id: SectionId; label: string }[] = [
+  { id: "projects", label: "Projects" },
+];
+
+/** The Projects section's own words. The projects are in projects.ts. */
+export const projectsSection = {
+  heading: "Projects",
+  upNextHeading: "Up next",
+  /** Fills every card's image area until real screens exist. */
+  placeholder: "Placeholder, not a screenshot",
+  /** Read by screen readers before each value in a card's facts row. */
+  statusLabel: "Status",
+  yearsLabel: "Years",
+  roleLabel: "Role",
+  toolsLabel: "Tools",
+  /** Years with no end year: the project is still going. */
+  ongoing: (start: number) => `Since ${start}`,
+};
 
 /** The words of the frame: sidebar, top bar, menu and footer. */
 export const frame = {
