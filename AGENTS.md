@@ -41,10 +41,14 @@ For design work, read docs/design/visual-direction.md first. It sets the directi
 
 Before adding a tool or dependency, explain what problem it solves here and wait for my OK. I have to be able to explain and maintain everything in this project.
 
+## Checks
+
+Run `npm run check` before calling work done. It runs the same checks as the pull request check.
+
 ## Git and pull requests
 
 - One ticket, one branch, one pull request into main.
-- Until the checks are required on main (ticket 1), you may commit planning files on main, and I push them myself. After that, every change goes through a pull request, docs too.
+- Every change goes through a pull request, docs too.
 - Check the current branch before you commit. If it is ticket work and the branch is main, stop and tell me.
 - A pull request title becomes the commit on main and a line in the release notes. Start titles and commit messages with their type: feat, fix, perf, refactor, test, docs, ci, build or chore. Then a lowercase summary of what changed, for a reader. Example: "feat: add hero section". Add ! after the type for a change that breaks something that used to work.
 - Write pull request descriptions with the pr skill.

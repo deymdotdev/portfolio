@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* Use the browser's own light and dark colors until the type and color system ticket. */
+:root {
+  color-scheme: light dark;
+}
