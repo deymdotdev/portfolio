@@ -70,8 +70,10 @@ export function EmailContact({ variant }: { variant: keyof typeof variants }) {
           onClick={copy}
         >
           {result === "copied" ? <CheckIcon /> : <CopyIcon />}
+          {/* While "Copied" shows, the label says so too. Its name stays
+              "Copy address": the status region announces the result. */}
           <span className="copy-label" aria-hidden="true">
-            {emailContact.copyLabel}
+            {result === "copied" ? emailContact.copied : emailContact.copyLabel}
           </span>
         </button>
       </span>

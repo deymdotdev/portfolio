@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type MouseEvent,
+} from "react";
 import { Link } from "react-router";
 import { frame, site } from "../content/site";
 import { SectionLinks } from "./SectionLinks";
@@ -6,11 +12,13 @@ import { SectionLinks } from "./SectionLinks";
 /**
  * The frame below 1024px: fixed at the top, with the name and a Menu button.
  * The menu holds the sidebar's links. It closes when a link is chosen and on
- * Escape, and focus goes back to the Menu button.
+ * Escape, and focus goes back to the Menu button. It also closes when focus
+ * moves on to the page, so it never stays open behind the visitor.
  */
 export function TopBar() {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -31,8 +39,21 @@ export function TopBar() {
     buttonRef.current?.focus();
   }
 
+  // When focus lands outside the menu and its button, including on the
+  // name. Focus leaving the window, or a click on the menu's empty space,
+  // keeps it open.
+  function closeOnFocusAway(event: FocusEvent<HTMLElement>) {
+    const next = event.relatedTarget;
+    if (!(next instanceof Node)) return;
+    if (next === buttonRef.current || menuRef.current?.contains(next)) return;
+    setOpen(false);
+  }
+
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-hairline bg-page lg:hidden">
+    <header
+      onBlur={closeOnFocusAway}
+      className="fixed inset-x-0 top-0 z-40 border-b border-hairline bg-page lg:hidden"
+    >
       <div className="px-6 sm:px-10">
         <div className="mx-auto flex h-top-bar max-w-cells items-center justify-between gap-6">
           <Link
@@ -57,6 +78,7 @@ export function TopBar() {
 
       <div
         id="menu"
+        ref={menuRef}
         hidden={!open}
         onClick={closeOnLink}
         className="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--spacing-top-bar))] overflow-y-auto border-b border-hairline bg-page px-6 sm:px-10"

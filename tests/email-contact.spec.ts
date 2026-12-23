@@ -93,6 +93,28 @@ for (const { name, within } of places) {
         email,
       );
     });
+
+    test("while Copied shows, the button's label says Copied and its name stays Copy address", async ({
+      page,
+      context,
+      browserName,
+    }) => {
+      test.skip(
+        browserName !== "chromium",
+        "Only Chromium lets a test grant clipboard access.",
+      );
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.goto(path);
+      const button = within(page).getByRole("button", { name: "Copy address" });
+      await within(page).getByRole("link", { name: email }).focus();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+
+      await expect(within(page).getByRole("status")).toHaveText("Copied");
+      await expect(button.getByText("Copied", { exact: true })).toBeVisible();
+      await expect(button.getByText("Copy address")).toHaveCount(0);
+      await expect(button).toHaveAccessibleName("Copy address");
+    });
   });
 }
 

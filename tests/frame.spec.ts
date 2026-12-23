@@ -103,6 +103,23 @@ test.describe("menu at 390px", () => {
     await expect(menuButton(page)).toBeFocused();
   });
 
+  test("closes when focus moves on to the page, and leaves focus there", async ({
+    page,
+  }) => {
+    const menu = page.locator("#menu");
+    await menuButton(page).click();
+    const links = menu.getByRole("link");
+    await links.first().focus();
+    // Tab through the menu's links and one step past the last.
+    for (let i = 0; i < (await links.count()); i++) {
+      await page.keyboard.press("Tab");
+    }
+
+    await expect(menu).toBeHidden();
+    await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("link", { name: "Email me" })).toBeFocused();
+  });
+
   test("holds the email as its address, GitHub and LinkedIn", async ({
     page,
   }) => {
