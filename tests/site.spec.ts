@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { pages } from "./pages";
 
 // Read straight from vercel.json, not through vercel-headers.ts, which the
 // preview server uses to send the headers (see CODING_STANDARDS.md).
@@ -12,11 +13,6 @@ const vercelConfig = JSON.parse(
 const expectedPolicy = vercelConfig.headers
   .find((rule) => rule.source === "/(.*)")
   ?.headers.find((header) => header.key === "Content-Security-Policy")?.value;
-
-const pages = [
-  { path: "/", title: "Mhel Gruezo · Front-end Developer" },
-  { path: "/no-such-page", title: "Page not found · Mhel Gruezo" },
-];
 
 test.describe("pages", () => {
   for (const { path, title } of pages) {
