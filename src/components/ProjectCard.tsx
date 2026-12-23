@@ -1,5 +1,7 @@
-import type { Project } from "../content/projects";
-import { projectsSection } from "../content/site";
+import { Link } from "react-router";
+import { caseStudyPath, type Project } from "../content/projects";
+import { caseStudyPage, projectsSection } from "../content/site";
+import { formatYears } from "../formatYears";
 
 /**
  * One project: the image area (a placeholder until real screens exist) and
@@ -11,7 +13,7 @@ import { projectsSection } from "../content/site";
  * them; status alone is a plain line, so a hairline never holds nothing.
  */
 export function ProjectCard({ project }: { project: Project }) {
-  const { slug, shortTitle, summary, tools } = project;
+  const { slug, shortTitle, summary, tools, caseStudy } = project;
   const headingId = `project-${slug}`;
 
   return (
@@ -43,6 +45,14 @@ export function ProjectCard({ project }: { project: Project }) {
                 </span>
               ))}
             </span>
+          </p>
+        )}
+        {caseStudy && (
+          <p className="mt-4 font-heading text-small">
+            {/* The card's title tells the link apart from other cards' links. */}
+            <Link to={caseStudyPath(slug)} aria-describedby={headingId}>
+              {caseStudyPage.cardLinkLabel}
+            </Link>
           </p>
         )}
         {/* Pinned to the foot of the text, like the title block of a drawing. */}
@@ -86,10 +96,4 @@ function ProjectFacts({ project }: { project: Project }) {
       ))}
     </dl>
   );
-}
-
-function formatYears({ start, end }: NonNullable<Project["years"]>) {
-  if (end === undefined) return projectsSection.ongoing(start);
-  if (end === start) return String(start);
-  return `${start}–${end}`;
 }

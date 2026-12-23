@@ -407,3 +407,29 @@
     visibility: visible;
   }
 }
+
+/*
+ * A list in long-form text: a muted en dash before each item. From 640px the
+ * dash hangs in the gutter, so the items' text lines up with the paragraphs
+ * around it. On phones there is no gutter to hang in, so the list indents.
+ */
+@utility case-study-list {
+  display: flex;
+  flex-direction: column;
+  gap: --spacing(1);
+  padding-left: --spacing(4);
+  @variant sm {
+    padding-left: 0;
+  }
+
+  & > li {
+    position: relative;
+  }
+  & > li::before {
+    content: "–";
+    position: absolute;
+    right: calc(100% + --spacing(2));
+    color: var(--color-muted);
+    font-family: var(--font-heading);
+  }
+}

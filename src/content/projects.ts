@@ -1,3 +1,5 @@
+import { aiContentGeneratorCaseStudy, type CaseStudy } from "./caseStudies";
+
 /** Where a project stands. Planned projects are not projects yet: see upNext.ts. */
 export type ProjectStatus = "Finished" | "Building";
 
@@ -21,8 +23,13 @@ export interface Project {
   role?: string;
   /** Three or four, the ones that matter most. */
   tools?: string[];
-  /** The case study's address, once it exists. */
-  caseStudy?: string;
+  /** Only a finished project has one. Its address comes from the slug. */
+  caseStudy?: CaseStudy;
+}
+
+/** A case study's address. It never changes once shared. */
+export function caseStudyPath(slug: string) {
+  return `/projects/${slug}`;
 }
 
 /**
@@ -45,8 +52,11 @@ export const projects: Project[] = [
     summary:
       "Clients of a web design company describe their business and pick templates, and the developer gets AI-drafted content in one dashboard",
     status: "Finished",
+    fullTitle:
+      "AI-Driven Website Content Generator and Personalized Template Selection Hub for BoydTech Design",
     years: { start: 2024, end: 2025 },
     role: "Sole developer",
     tools: ["PHP", "MySQL", "JavaScript", "Gemini API"],
+    caseStudy: aiContentGeneratorCaseStudy,
   },
 ];

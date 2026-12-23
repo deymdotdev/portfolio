@@ -5,6 +5,11 @@
 export const pages = [
   { name: "home", path: "/", title: "Mhel Gruezo · Front-end Developer" },
   {
+    name: "case-study",
+    path: "/projects/ai-content-generator",
+    title: "AI Content Generator and Template Hub · Mhel Gruezo",
+  },
+  {
     name: "404",
     path: "/no-such-page",
     title: "Page not found · Mhel Gruezo",
