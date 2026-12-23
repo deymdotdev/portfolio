@@ -90,7 +90,6 @@
   --color-ink: #1c1a18;
   --color-muted: #5c5853;
   --color-hairline: #d9d5ce;
-  /* See-through, so the grain behind it still shows. */
   --color-card: color-mix(in srgb, var(--color-ink) 4%, transparent);
 }
 

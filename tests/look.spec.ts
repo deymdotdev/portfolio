@@ -19,50 +19,49 @@ test.describe("type and color", () => {
     });
   }
 
-  test("every font is served by the site itself, one file for each style", async ({
-    page,
-    baseURL,
-  }) => {
-    const fontRequests: string[] = [];
-    page.on("request", (request) => {
-      if (request.resourceType() === "font") fontRequests.push(request.url());
-    });
+  // One style at a time, each on a fresh page that holds only the built
+  // stylesheet: no app text and no preloads, so the only font the browser
+  // fetches is the one asked for. Swapped @font-face URLs fail here.
+  for (const [style, file] of [
+    ['400 1em "Schibsted Grotesk"', "/fonts/schibsted-grotesk-400.woff2"],
+    ['500 1em "Schibsted Grotesk"', "/fonts/schibsted-grotesk-500.woff2"],
+    ['600 1em "Schibsted Grotesk"', "/fonts/schibsted-grotesk-600.woff2"],
+    ['400 1em "Newsreader"', "/fonts/newsreader-400.woff2"],
+    ['italic 400 1em "Newsreader"', "/fonts/newsreader-400-italic.woff2"],
+    ['600 1em "Newsreader"', "/fonts/newsreader-600.woff2"],
+    ['400 1em "Geist Mono"', "/fonts/geist-mono-400.woff2"],
+  ]) {
+    test(`${style} is served by the site itself from ${file}`, async ({
+      page,
+      request,
+      baseURL,
+    }) => {
+      // The real built stylesheet, as the home page links it.
+      const html = await (await request.get("/")).text();
+      const stylesheet = html.match(/href="([^"]+\.css)"/)?.[1];
+      expect(stylesheet, "the home page links a stylesheet").toBeTruthy();
 
-    await page.goto("/");
-    // The page doesn't use every style yet, so ask the browser for each one.
-    const loaded = await page.evaluate(async () => {
-      const styles = [
-        '400 1em "Schibsted Grotesk"',
-        '500 1em "Schibsted Grotesk"',
-        '600 1em "Schibsted Grotesk"',
-        '400 1em "Newsreader"',
-        'italic 400 1em "Newsreader"',
-        '600 1em "Newsreader"',
-        '400 1em "Geist Mono"',
-      ];
-      const faces = await Promise.all(
-        styles.map((s) => document.fonts.load(s)),
+      await page.route("/font-test", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: `<!doctype html><link rel="stylesheet" href="${stylesheet}">`,
+        }),
       );
-      return faces.map((found) => found.length);
-    });
-    expect(loaded, "each style finds exactly one face").toEqual([
-      1, 1, 1, 1, 1, 1, 1,
-    ]);
+      const fontRequests: string[] = [];
+      page.on("request", (sent) => {
+        if (sent.resourceType() === "font") fontRequests.push(sent.url());
+      });
 
-    const paths = fontRequests.map((url) => {
-      expect(new URL(url).origin).toBe(new URL(baseURL!).origin);
-      return new URL(url).pathname;
+      await page.goto("/font-test");
+      const faces = await page.evaluate(
+        async (style) => (await document.fonts.load(style)).length,
+        style,
+      );
+
+      expect(faces, "the style finds exactly one face").toBe(1);
+      expect(fontRequests).toEqual([new URL(file, baseURL).href]);
     });
-    expect([...new Set(paths)].sort()).toEqual([
-      "/fonts/geist-mono-400.woff2",
-      "/fonts/newsreader-400-italic.woff2",
-      "/fonts/newsreader-400.woff2",
-      "/fonts/newsreader-600.woff2",
-      "/fonts/schibsted-grotesk-400.woff2",
-      "/fonts/schibsted-grotesk-500.woff2",
-      "/fonts/schibsted-grotesk-600.woff2",
-    ]);
-  });
+  }
 
   test("the built CSS has a sized fallback face for each font", async ({
     page,
