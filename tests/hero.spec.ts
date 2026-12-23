@@ -14,9 +14,11 @@ function heroParts(page: Page) {
   return [
     hero.getByRole("heading", { level: 1, name: "Mhel Gruezo" }),
     hero.getByText(
-      "Front-end developer. I plan the work, direct AI agents, and review every change before it ships.",
+      "I'm a front-end developer who builds with AI agents, from planning to code review.",
     ),
-    hero.getByText(/^I build websites with React/),
+    hero.getByText(
+      "I enjoy shaping a rough idea into a website that's clear, fast and easy to use.",
+    ),
     hero.getByRole("link", { name: "Email me" }),
     hero.getByText(statusLine),
   ];

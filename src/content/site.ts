@@ -4,7 +4,7 @@ const name = "Mhel Gruezo";
 export interface Site {
   name: string;
   roleLine: string;
-  /** Two sentences: what the owner does now, and where the proof is. */
+  /** One short, personal line that supports the role line. */
   heroIntroduction: string;
   statusLine: string;
   email: string;
@@ -20,9 +20,9 @@ export interface Site {
 export const site: Site = {
   name,
   roleLine:
-    "Front-end developer. I plan the work, direct AI agents, and review every change before it ships.",
+    "I'm a front-end developer who builds with AI agents, from planning to code review.",
   heroIntroduction:
-    "I build websites with React, TypeScript and Tailwind CSS, and I start every change from a written plan. The proof is in my projects below and in this site's public repo, where you can follow each change from plan to pull request.",
+    "I enjoy shaping a rough idea into a website that's clear, fast and easy to use.",
   statusLine:
     "Available now for junior front-end roles · remote or on-site · Quezon City (PH time)",
   email: "mhelgruezo@gmail.com",
