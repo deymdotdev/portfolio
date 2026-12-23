@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { fontFallbacks } from "./font-fallbacks.ts";
 import { headersForPath } from "./vercel-headers.ts";
 
 // The local preview server sends the same headers as Vercel, read from
@@ -21,5 +22,5 @@ function vercelHeaders(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), vercelHeaders()],
+  plugins: [react(), tailwindcss(), fontFallbacks(), vercelHeaders()],
 });
