@@ -1,0 +1,29 @@
+name: Pull request title
+
+# The title becomes the commit on main and a line in the release notes, so it
+# must follow the format in AGENTS.md: "type: lowercase summary", with an
+# optional "!" after the type for a breaking change.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  title:
+    name: Title follows the format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the title
+        # Passed through env, never pasted into the script, so a title can't run as code.
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|refactor|test|docs|ci|build|chore)!?: [a-z]'
+          if [[ "$TITLE" =~ $pattern ]]; then
+            echo "The title follows the format: $TITLE"
+          else
+            echo "::error::The title must look like \"feat: add hero section\": a type (feat, fix, perf, refactor, test, docs, ci, build or chore), an optional !, then \": \" and a lowercase summary. Got: $TITLE"
+            exit 1
+          fi

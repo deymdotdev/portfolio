@@ -18,6 +18,7 @@
     "vite.config.ts",
     "vercel-headers.ts",
     "playwright.config.ts",
+    "playwright.screenshots.config.ts",
     "tests"
   ]
 }

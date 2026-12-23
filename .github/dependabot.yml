@@ -1,0 +1,24 @@
+# Version updates once a month, all of an ecosystem's updates in one pull request.
+# The prefixes make Dependabot's titles pass the pull request title check.
+# Don't add `include: scope`: "build(deps): …" would fail it, as scopes aren't allowed.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns: ["*"]
