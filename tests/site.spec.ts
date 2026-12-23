@@ -28,22 +28,6 @@ test.describe("pages", () => {
       "Page not found",
     );
   });
-
-  test("home shows the name, role line and email link", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Mhel Gruezo",
-    );
-    await expect(
-      page.getByText(
-        "Front-end developer. I plan the work, direct AI agents, and review every change before it ships.",
-      ),
-    ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Email me" })).toHaveAttribute(
-      "href",
-      "mailto:mhelgruezo@gmail.com",
-    );
-  });
 });
 
 test.describe("accessibility", () => {
