@@ -48,7 +48,12 @@ export function EmailContact({ variant }: { variant: keyof typeof variants }) {
     <p
       className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${variants[variant]}`}
     >
-      <a ref={addressRef} href={`mailto:${site.email}`} translate="no">
+      <a
+        ref={addressRef}
+        href={`mailto:${site.email}`}
+        translate="no"
+        className="wrap-anywhere"
+      >
         {site.email}
       </a>
       <button type="button" className="small-button" onClick={copy}>

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const email = "mhelgruezo@gmail.com";
 const statusLine =
-  "Available now for junior front-end roles · remote or on-site · Quezon City (PH time)";
+  "Available now for junior front-end roles · remote or on-site · Quezon City (PH\u00A0time)";
 
 /** The hero, found by its name. The sidebar and footer repeat some of its parts. */
 function heroOf(page: Page) {
@@ -14,10 +14,10 @@ function heroParts(page: Page) {
   return [
     hero.getByRole("heading", { level: 1, name: "Mhel Gruezo" }),
     hero.getByText(
-      "I'm a front-end developer who builds with AI agents, from planning to code review.",
+      "I’m a front-end developer who builds with AI agents, from planning to code review.",
     ),
     hero.getByText(
-      "I enjoy shaping a rough idea into a website that's clear, fast and easy to use.",
+      "I enjoy shaping a rough idea into a website that’s clear, fast and easy to use.",
     ),
     hero.getByRole("link", { name: "Email me" }),
     hero.getByText(statusLine),

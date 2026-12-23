@@ -46,7 +46,7 @@ test.describe("email contact on the 404 page", () => {
 
     await main.getByRole("button", { name: "Copy address" }).click();
 
-    await expect(main.getByRole("status")).toHaveText(/Couldn't copy/);
+    await expect(main.getByRole("status")).toHaveText(/Couldn’t copy/);
     expect(await page.evaluate(() => String(window.getSelection()))).toBe(
       email,
     );

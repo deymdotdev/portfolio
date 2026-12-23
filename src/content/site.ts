@@ -20,11 +20,11 @@ export interface Site {
 export const site: Site = {
   name,
   roleLine:
-    "I'm a front-end developer who builds with AI agents, from planning to code review.",
+    "I’m a front-end developer who builds with AI agents, from planning to code review.",
   heroIntroduction:
-    "I enjoy shaping a rough idea into a website that's clear, fast and easy to use.",
+    "I enjoy shaping a rough idea into a website that’s clear, fast and easy to use.",
   statusLine:
-    "Available now for junior front-end roles · remote or on-site · Quezon City (PH time)",
+    "Available now for junior front-end roles · remote or on-site · Quezon City (PH\u00A0time)",
   email: "mhelgruezo@gmail.com",
   links: {
     github: "https://github.com/deymdotdev",
@@ -40,7 +40,7 @@ export const emailContact = {
   copyLabel: "Copy address",
   copied: "Copied",
   copyFailed:
-    "Couldn't copy. The address is selected, so you can copy it yourself.",
+    "Couldn’t copy. The address is selected, so you can copy it yourself.",
 };
 
 export const notFoundPage = {
