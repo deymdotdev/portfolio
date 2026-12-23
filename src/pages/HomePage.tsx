@@ -5,9 +5,5 @@ import { useDocumentTitle } from "../useDocumentTitle";
 export function HomePage() {
   useDocumentTitle(site.homeTitle);
 
-  return (
-    <main className="mx-auto max-w-3xl px-6">
-      <Hero />
-    </main>
-  );
+  return <Hero />;
 }

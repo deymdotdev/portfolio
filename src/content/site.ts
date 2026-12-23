@@ -1,17 +1,26 @@
 const name = "Mhel Gruezo";
+const role = "Front-end Developer";
 
 /** The owner's details and the hero's words, reused across the site. */
 export interface Site {
   name: string;
+  /** The short role, shown beside the name in the sidebar and the browser title. */
+  role: string;
   roleLine: string;
   /** One short, personal line that supports the role line. */
   heroIntroduction: string;
-  statusLine: string;
+  /**
+   * The status line, in its parts. It reads as one line joined by " · ",
+   * and breaks only after a "·", so each part stays whole.
+   */
+  statusLine: string[];
   email: string;
   links: {
     github: string;
     linkedin: string;
     credly: string;
+    /** The site's own public repo, for "How I built this". */
+    repo: string;
   };
   homeTitle: string;
   emailLinkLabel: string;
@@ -19,20 +28,42 @@ export interface Site {
 
 export const site: Site = {
   name,
+  role,
   roleLine:
     "I’m a front-end developer who builds with AI agents, from planning to code review.",
   heroIntroduction:
     "I enjoy shaping a rough idea into a website that’s clear, fast and easy to use.",
-  statusLine:
-    "Available now for junior front-end roles · remote or on-site · Quezon City (PH\u00A0time)",
+  statusLine: [
+    "Available now",
+    "junior front-end roles",
+    "remote or on-site",
+    "Philippines (UTC+8)",
+  ],
   email: "mhelgruezo@gmail.com",
   links: {
     github: "https://github.com/deymdotdev",
     linkedin: "https://www.linkedin.com/in/mhelgruezo",
     credly: "https://www.credly.com/users/mhel-albert-gruezo",
+    repo: "https://github.com/deymdotdev/portfolio",
   },
-  homeTitle: `${name} · Front-end Developer`,
+  homeTitle: `${name} · ${role}`,
   emailLinkLabel: "Email me",
+};
+
+/** The home page sections, in home order. Each section ticket adds its own. */
+export type SectionId = "projects" | "how-i-work" | "experience" | "about";
+export const sections: { id: SectionId; label: string }[] = [];
+
+/** The words of the frame: sidebar, top bar, menu and footer. */
+export const frame = {
+  skipLink: "Skip to content",
+  menuButton: "Menu",
+  sectionsLabel: "Sections",
+  contactLabel: "Contact links",
+  footerHeading: "Contact",
+  githubLabel: "GitHub",
+  linkedinLabel: "LinkedIn",
+  repoLinkLabel: "How I built this",
 };
 
 /** The email component's words, the same in every location. */
@@ -46,5 +77,7 @@ export const emailContact = {
 export const notFoundPage = {
   title: `Page not found · ${name}`,
   heading: "Page not found",
+  message:
+    "This page doesn’t exist. It may have moved, or the address has a typo.",
   homeLinkLabel: "Go to the home page",
 };

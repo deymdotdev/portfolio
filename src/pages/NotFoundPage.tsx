@@ -7,14 +7,15 @@ export function NotFoundPage() {
   useDocumentTitle(notFoundPage.title);
 
   return (
-    <main className="mx-auto max-w-prose px-6 py-16">
-      <h1>{notFoundPage.heading}</h1>
+    <section aria-labelledby="not-found-heading" className="pt-16 sm:pt-24">
+      <h1 id="not-found-heading">{notFoundPage.heading}</h1>
+      <p className="mt-4 max-w-[65ch]">{notFoundPage.message}</p>
       <p className="mt-8">
         <Link to="/">{notFoundPage.homeLinkLabel}</Link>
       </p>
       <div className="mt-4">
         <EmailContact variant="plain" />
       </div>
-    </main>
+    </section>
   );
 }
