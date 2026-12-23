@@ -17,10 +17,14 @@ export function Footer() {
       </div>
       <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 font-heading text-small">
         <li>
-          <a href={site.links.linkedin}>{frame.linkedinLabel}</a>
+          <a href={site.links.linkedin} translate="no">
+            {frame.linkedinLabel}
+          </a>
         </li>
         <li>
-          <a href={site.links.github}>{frame.githubLabel}</a>
+          <a href={site.links.github} translate="no">
+            {frame.githubLabel}
+          </a>
         </li>
         <li>
           <a href={site.links.repo}>{frame.repoLinkLabel}</a>

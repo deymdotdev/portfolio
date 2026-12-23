@@ -59,7 +59,7 @@ export function TopBar() {
           <Link
             to="/"
             translate="no"
-            className="font-heading text-small-heading font-semibold no-underline"
+            className="font-heading text-small-heading font-semibold no-underline hover:underline active:underline"
           >
             {site.name}
           </Link>
@@ -81,7 +81,7 @@ export function TopBar() {
         ref={menuRef}
         hidden={!open}
         onClick={closeOnLink}
-        className="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--spacing-top-bar))] overflow-y-auto border-b border-hairline bg-page px-6 sm:px-10"
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--spacing-top-bar))] overflow-y-auto overscroll-contain border-b border-hairline bg-page px-6 sm:px-10"
       >
         <div className="mx-auto flex max-w-cells flex-col gap-8 pt-6 pb-12">
           <SectionLinks className="text-section" />
@@ -96,10 +96,14 @@ export function TopBar() {
               </a>
             </li>
             <li>
-              <a href={site.links.github}>{frame.githubLabel}</a>
+              <a href={site.links.github} translate="no">
+                {frame.githubLabel}
+              </a>
             </li>
             <li>
-              <a href={site.links.linkedin}>{frame.linkedinLabel}</a>
+              <a href={site.links.linkedin} translate="no">
+                {frame.linkedinLabel}
+              </a>
             </li>
           </ul>
         </div>

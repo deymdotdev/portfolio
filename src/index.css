@@ -159,8 +159,9 @@
     }
   }
 
-  /* Jump targets (main content, sections) take focus without a ring. */
-  [tabindex="-1"]:focus {
+  /* The content area and the footer take focus from jumps, without a ring. */
+  #content:focus,
+  #contact:focus {
     outline: none;
   }
 
