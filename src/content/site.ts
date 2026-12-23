@@ -9,7 +9,11 @@ export interface Site {
   roleLine: string;
   /** One short, personal line that supports the role line. */
   heroIntroduction: string;
-  statusLine: string;
+  /**
+   * The status line, in its parts. It reads as one line joined by " · ",
+   * and breaks only after a "·", so each part stays whole.
+   */
+  statusLine: string[];
   email: string;
   links: {
     github: string;
@@ -29,8 +33,11 @@ export const site: Site = {
     "I’m a front-end developer who builds with AI agents, from planning to code review.",
   heroIntroduction:
     "I enjoy shaping a rough idea into a website that’s clear, fast and easy to use.",
-  statusLine:
-    "Available now for junior front-end roles · remote or on-site · Quezon City (PH\u00A0time)",
+  statusLine: [
+    "Available now for junior front-end roles",
+    "remote or on-site",
+    "Quezon City (PH\u00A0time)",
+  ],
   email: "mhelgruezo@gmail.com",
   links: {
     github: "https://github.com/deymdotdev",
@@ -69,5 +76,7 @@ export const emailContact = {
 export const notFoundPage = {
   title: `Page not found · ${name}`,
   heading: "Page not found",
+  message:
+    "This page doesn’t exist. It may have moved, or the address has a typo.",
   homeLinkLabel: "Go to the home page",
 };

@@ -38,7 +38,7 @@ export function TopBar() {
           <Link
             to="/"
             translate="no"
-            className="font-heading text-small-heading font-semibold"
+            className="font-heading text-small-heading font-semibold no-underline"
           >
             {site.name}
           </Link>

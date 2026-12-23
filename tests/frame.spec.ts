@@ -246,9 +246,16 @@ test.describe("scrolling", () => {
 });
 
 test.describe("404 page", () => {
-  test("links to the home page and to email", async ({ page }) => {
+  test("says the page doesn't exist and links to the home page and to email", async ({
+    page,
+  }) => {
     await page.goto("/no-such-page");
     const main = page.getByRole("main");
+    await expect(
+      main.getByText(
+        "This page doesn’t exist. It may have moved, or the address has a typo.",
+      ),
+    ).toBeVisible();
     await expect(
       main.getByRole("link", { name: "Go to the home page" }),
     ).toHaveAttribute("href", "/");
