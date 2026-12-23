@@ -10,8 +10,9 @@ import { NavigationType, useLocation, useNavigationType } from "react-router";
  *   unless the visitor prefers reduced motion. Restoring and opening a page
  *   stay instant. It works by marking <html> for the one scroll that React
  *   Router starts in the same commit; the CSS reads the mark.
- * - After a jump, or on a page opened with a hash, keyboard focus moves to
- *   the section, so screen readers follow.
+ * - After a jump, on a page opened with a hash, or after a hash typed into
+ *   the address bar, keyboard focus moves to the section, so screen readers
+ *   follow.
  *
  * Render it before <ScrollRestoration>: sibling layout effects run in order,
  * so the mark is set before React Router scrolls.
@@ -30,7 +31,9 @@ export function JumpBehavior() {
       navigationType !== NavigationType.Pop &&
       (location.hash !== "" || location.pathname === previous);
 
-    if (location.hash && (isFirstPage || isJump)) {
+    // React Router didn't create this entry: a hash typed into the address bar.
+    const isTypedHash = location.key === "default";
+    if (location.hash && (isFirstPage || isJump || isTypedHash)) {
       const target = document.getElementById(idFromHash(location.hash));
       if (target) {
         if (!target.hasAttribute("tabindex")) target.tabIndex = -1;

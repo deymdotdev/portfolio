@@ -197,7 +197,7 @@ test.describe("footer", () => {
 });
 
 test.describe("scrolling", () => {
-  test("a hash jump at phone width leaves the heading fully below the top bar", async ({
+  test("a hash jump at phone width leaves the heading fully below the top bar and focuses the section", async ({
     page,
   }) => {
     await page.setViewportSize(phone);
@@ -215,6 +215,7 @@ test.describe("scrolling", () => {
     const bar = await page.getByRole("banner").boundingBox();
     const box = await heading.boundingBox();
     expect(box!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
+    await expect(page.getByRole("contentinfo")).toBeFocused();
   });
 
   test("an address with a hash opens at that section and focuses it", async ({

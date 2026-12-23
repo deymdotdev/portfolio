@@ -93,11 +93,12 @@
   --color-card: color-mix(in srgb, var(--color-ink) 4%, transparent);
 
   /*
-   * Layout. One spacing scale: Tailwind's 0.25rem steps, but only these:
+   * Grid and spacing. One spacing scale: Tailwind's 0.25rem steps, but only these:
    *   1 (0.25rem)  2 (0.5rem)  3 (0.75rem)  4 (1rem)  6 (1.5rem)
-   *   8 (2rem)  12 (3rem)  16 (4rem)  24 (6rem)
+   *   8 (2rem)  10 (2.5rem)  12 (3rem)  16 (4rem)  24 (6rem)
    * Small steps sit inside a component, 8 to 12 between groups, 16 to 24
-   * between sections. The grid is 12 columns with an 8 (2rem) gutter, from
+   * between sections. 6 and 10 are the page's side margins (phone, then
+   * from 640px), as in the prototype. The grid is 12 columns with an 8 (2rem) gutter, from
    * 1024px (lg); below that the page is one column.
    */
   --container-cells: 48rem; /* the Cells content block */
