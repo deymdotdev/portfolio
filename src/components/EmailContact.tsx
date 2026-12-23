@@ -7,9 +7,7 @@ type CopyResult = "idle" | "copied" | "failed";
 const copiedMessageMs = 4000;
 
 const variants = {
-  /** Under the hero's actions: small sans text. */
-  hero: "font-heading text-small",
-  /** Takes the font of where it sits, for later locations. */
+  /** Takes the font of where it sits, as on the 404 page. */
   plain: "",
 } as const;
 

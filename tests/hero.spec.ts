@@ -38,18 +38,21 @@ test.describe("hero", () => {
     }
   });
 
-  test("Email me and the address both mail the right address", async ({
-    page,
-  }) => {
+  test("Email me mails the right address", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Email me" })).toHaveAttribute(
-      "href",
-      `mailto:${email}`,
-    );
-    await expect(page.getByRole("link", { name: email })).toHaveAttribute(
-      "href",
-      `mailto:${email}`,
-    );
+    await expect(
+      heroOf(page).getByRole("link", { name: "Email me" }),
+    ).toHaveAttribute("href", `mailto:${email}`);
+  });
+
+  test("shows no email address and no copy button", async ({ page }) => {
+    await page.goto("/");
+    const hero = heroOf(page);
+    await expect(hero.getByRole("link", { name: "Email me" })).toBeVisible();
+    await expect(hero.getByText(email)).toHaveCount(0);
+    await expect(
+      hero.getByRole("button", { name: "Copy address" }),
+    ).toHaveCount(0);
   });
 
   test("the status line shows at phone width but not in the hero at 1280px", async ({
@@ -64,44 +67,5 @@ test.describe("hero", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(hero).toBeVisible();
     await expect(hero.getByText(statusLine)).toBeHidden();
-  });
-});
-
-test.describe("email copy button", () => {
-  test("puts the address on the clipboard and announces it", async ({
-    page,
-    context,
-    browserName,
-  }) => {
-    test.skip(
-      browserName !== "chromium",
-      "Only Chromium lets a test grant clipboard access.",
-    );
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/");
-
-    await page.getByRole("button", { name: "Copy address" }).click();
-
-    await expect(page.getByRole("status")).toHaveText("Copied");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      email,
-    );
-  });
-
-  test("says so and selects the address when the clipboard write fails", async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      navigator.clipboard.writeText = () =>
-        Promise.reject(new DOMException("Denied", "NotAllowedError"));
-    });
-    await page.goto("/");
-
-    await page.getByRole("button", { name: "Copy address" }).click();
-
-    await expect(page.getByRole("status")).toHaveText(/Couldn't copy/);
-    expect(await page.evaluate(() => String(window.getSelection()))).toBe(
-      email,
-    );
   });
 });

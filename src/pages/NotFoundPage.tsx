@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { EmailContact } from "../components/EmailContact";
 import { notFoundPage } from "../content/site";
 import { useDocumentTitle } from "../useDocumentTitle";
 
@@ -11,6 +12,9 @@ export function NotFoundPage() {
       <p className="mt-8">
         <Link to="/">{notFoundPage.homeLinkLabel}</Link>
       </p>
+      <div className="mt-4">
+        <EmailContact variant="plain" />
+      </div>
     </main>
   );
 }
