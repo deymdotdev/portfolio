@@ -6,7 +6,7 @@ const github = "https://github.com/deymdotdev";
 const linkedin = "https://www.linkedin.com/in/mhelgruezo";
 const repo = "https://github.com/deymdotdev/portfolio";
 const statusLine =
-  "Available now · junior front-end roles · remote worldwide or on-site · Philippines (UTC+8)";
+  "Available now · junior front-end roles · remote or on-site · Philippines (UTC+8)";
 /** The short role shows only in the sidebar, so it marks the sidebar. */
 const sidebarRole = "Front-end Developer";
 

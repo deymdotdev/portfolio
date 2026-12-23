@@ -36,7 +36,7 @@ export const site: Site = {
   statusLine: [
     "Available now",
     "junior front-end roles",
-    "remote worldwide or on-site",
+    "remote or on-site",
     "Philippines (UTC+8)",
   ],
   email: "mhelgruezo@gmail.com",
