@@ -47,13 +47,13 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
     heading: "My role",
     body: [
       "This was my BS Information Technology capstone at AMA University, built for BoydTech Design as a real partner company.",
-      "I was the only developer. I built the whole system: the pages, the server code and the database. My three group mates did the research and wrote the manuscript.",
+      "I was the only developer. I built the whole system: the pages, the server code and the database. My 3 group mates did the research and wrote the manuscript.",
     ],
   },
   {
     heading: "What I built",
     body: [
-      "A platform with two sides: one for clients and one for the developer. Clients can:",
+      "A platform with 2 sides: one for clients and one for the developer. Clients can:",
       {
         list: [
           "register and log in",
@@ -85,7 +85,7 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
   {
     heading: "Results",
     body: [
-      "Ten people used the platform and answered a survey: five developers at BoydTech Design and five of its clients. All ten are connected to the company, so it’s a small and friendly sample.",
+      "The survey had 10 respondents who used the platform: 5 developers at BoydTech Design and 5 of its clients. All 10 are connected to the company, so it’s a small and friendly sample.",
       {
         list: [
           "Survey: 4.29/5 from 10 respondents",
@@ -113,9 +113,9 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
   {
     heading: "How I’d build it today",
     body: [
-      "I’d start with a written spec, before any code: who uses each side, what the form asks, what the prompt sends and what a useful draft looks like.",
-      "I’d build the pages with React and TypeScript and style them with Tailwind CSS, so the form, the templates and the dashboard share typed data.",
-      "I’d add tests that run on every change, including browser tests for the client form and the dashboard. And I’d work the way I built this site: one planned change at a time, each one checked and reviewed before it merges.",
+      "I’d start with a written spec, before any code. It would cover the company’s goals and strategy, who uses each side, what the form asks, what the prompt sends and what a useful draft looks like, so every feature traces back to a real need.",
+      "Then I’d choose the technical approach to fit those goals: the architecture, the tech stack, and the tools and frameworks, picked for being current, reliable and easy to maintain, not just familiar.",
+      "And I’d rethink the AI itself. Instead of one prompt and one draft, I’d look at newer methods, like agents that gather what a business needs before writing, or automation that handles the steady work. I’d test which approach really solves the core problem, then build that, with every change checked and reviewed before it merges.",
     ],
   },
 ];
