@@ -12,6 +12,7 @@ import { site } from "./src/content/site.ts";
 // after changing the fonts, the colors, or the name or role in site.ts,
 // then review the images like any other visual change.
 
+// The site's --color-ink and --color-page, from src/index.css.
 const ink = "#1C1A18";
 const paper = "#F4F2EE";
 const offWhite = "#E9E7E3"; // the site's ink in dark mode
@@ -21,8 +22,14 @@ const fontFile = (name: string) =>
 const publicFile = (name: string) =>
   new URL(`./public/${name}`, import.meta.url);
 
-/** "MG" in Schibsted Grotesk 600, as one SVG path on a square viewBox. */
-function outlineMonogram() {
+/** "MG" as one SVG path, drawn on a square of `side` font units. */
+interface Monogram {
+  d: string;
+  side: number;
+}
+
+/** "MG" in Schibsted Grotesk 600, outlined. */
+function outlineMonogram(): Monogram {
   const font = create(fontFile("schibsted-grotesk-600")) as Font;
   const [m, g] = font.glyphsForString("MG");
   if (!m || !g || m.name === ".notdef" || g.name === ".notdef") {
@@ -36,28 +43,27 @@ function outlineMonogram() {
     path.transform(1, 0, 0, -1, x, 0);
   const shapes = [flip(m.path, 0), flip(g.path, gX)];
 
-  const box = shapes.map((shape) => shape.bbox);
-  const minX = Math.min(...box.map((b) => b.minX));
-  const maxX = Math.max(...box.map((b) => b.maxX));
-  const minY = Math.min(...box.map((b) => b.minY));
-  const maxY = Math.max(...box.map((b) => b.maxY));
+  const boxes = shapes.map((shape) => shape.bbox);
+  const minX = Math.min(...boxes.map((b) => b.minX));
+  const maxX = Math.max(...boxes.map((b) => b.maxX));
+  const minY = Math.min(...boxes.map((b) => b.minY));
+  const maxY = Math.max(...boxes.map((b) => b.maxY));
 
   // A square with a small margin, the letters centred in it.
   const width = maxX - minX;
   const side = Math.ceil(width * 1.08);
   const left = minX - (side - width) / 2;
   const top = (minY + maxY) / 2 - side / 2;
-  const round = (n: number) => Math.round(n);
 
   const d = shapes
     .map((shape) => shape.translate(-left, -top).toSVG())
     .join("")
     // Whole font units are precise enough and keep the file small.
-    .replace(/-?\d+\.\d+/g, (n) => String(round(Number(n))));
+    .replace(/-?\d+\.\d+/g, (n) => String(Math.round(Number(n))));
   return { d, side };
 }
 
-function faviconSvg({ d, side }: { d: string; side: number }) {
+function faviconSvg({ d, side }: Monogram) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}">
 <style>path{fill:${ink}}@media (prefers-color-scheme:dark){path{fill:${offWhite}}}</style>
 <path d="${d}"/>
@@ -71,7 +77,7 @@ function faviconSvg({ d, side }: { d: string; side: number }) {
  */
 async function renderIcon(
   page: Page,
-  monogram: ReturnType<typeof outlineMonogram>,
+  monogram: Monogram,
   size: number,
   margin = 0,
 ) {
