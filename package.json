@@ -17,7 +17,8 @@
     "test:e2e": "playwright test",
     "screenshots": "playwright test --config playwright.screenshots.config.ts",
     "check:pdfs": "node check-pdfs.ts",
-    "check": "npm run check:pdfs && npm run lint && npm run typecheck && npm run format:check && npm run build && npm run test:e2e"
+    "check": "npm run check:pdfs && npm run lint && npm run typecheck && npm run format:check && npm run build && npm run test:e2e",
+    "make:head-images": "node make-head-images.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -37,6 +38,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "fontkitten": "^1.0.3",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",

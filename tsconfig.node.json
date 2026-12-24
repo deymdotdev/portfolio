@@ -19,6 +19,7 @@
     "vercel-headers.ts",
     "font-fallbacks.ts",
     "check-pdfs.ts",
+    "make-head-images.ts",
     "playwright.config.ts",
     "playwright.screenshots.config.ts",
     "tests"
