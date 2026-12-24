@@ -20,6 +20,7 @@
     "font-fallbacks.ts",
     "check-pdfs.ts",
     "make-head-images.ts",
+    "make-grain.ts",
     "playwright.config.ts",
     "playwright.screenshots.config.ts",
     "tests"

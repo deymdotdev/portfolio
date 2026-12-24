@@ -466,3 +466,39 @@
     font-family: var(--font-heading);
   }
 }
+
+/* ---------- Grain: temporary, until the surface (milestone 3) ---------- */
+
+/*
+ * A noise tile behind the content, on <body class="grain"> in index.html.
+ * Removing that class switches it off; nothing else depends on it. The tile
+ * is a plain image (npm run make:grain), so the content security policy needs
+ * no SVG filter or data URL. The card is see-through (--color-card), so the
+ * grain shows on it too.
+ * It blends with the page color because <html> has no background of its own
+ * (body's moves up to the whole canvas) and <body> starts no stacking
+ * context. A background on <html>, or isolation, z-index or a transform on
+ * <body>, would hide the grain or change its look.
+ */
+@utility grain {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url("/grain.png");
+    background-size: 240px; /* the 480px tile, drawn at 2× */
+    mix-blend-mode: overlay;
+    opacity: 0.22;
+
+    @media (prefers-color-scheme: dark) {
+      opacity: 0.3;
+    }
+    @media (forced-colors: active), print {
+      display: none;
+    }
+  }
+}
