@@ -15,6 +15,8 @@ export interface Site {
    */
   statusLine: string[];
   email: string;
+  /** The resume PDF's address. The file is in public/. */
+  resumeFile: string;
   links: {
     github: string;
     linkedin: string;
@@ -40,6 +42,7 @@ export const site: Site = {
     "Philippines (UTC+8)",
   ],
   email: "mhelgruezo@gmail.com",
+  resumeFile: "/Mhel-Gruezo-Resume.pdf",
   links: {
     github: "https://github.com/deymdotdev",
     linkedin: "https://www.linkedin.com/in/mhelgruezo",
@@ -84,6 +87,7 @@ export const experienceSection = {
   certificatesHeading: "Certificates",
   verifyLabel: "Verify",
   credlyLinkLabel: "All my badges on Credly",
+  resumeLinkLabel: "Full details in my resume (PDF)",
 };
 
 /** The words of the frame: sidebar, top bar, menu and footer. */
@@ -96,6 +100,13 @@ export const frame = {
   githubLabel: "GitHub",
   linkedinLabel: "LinkedIn",
   repoLinkLabel: "How I built this",
+};
+
+/** The resume link's words. Experience has its own label. */
+export const resumeLink = {
+  label: "Resume (PDF)",
+  /** Follows the label for screen readers. Never visible. */
+  newTabNote: ", opens in a new tab",
 };
 
 /** The email component's words, the same in every location. */

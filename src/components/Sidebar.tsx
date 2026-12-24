@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { frame, site } from "../content/site";
 import { EmailContact } from "./EmailContact";
+import { ResumeLink } from "./ResumeLink";
 import { SectionLinks } from "./SectionLinks";
 import { StatusLine } from "./StatusLine";
 
@@ -35,6 +36,9 @@ export function Sidebar() {
           aria-label={frame.contactLabel}
           className="flex flex-wrap gap-x-6 gap-y-2 font-heading text-small"
         >
+          <li>
+            <ResumeLink />
+          </li>
           <li>
             <a href={site.links.github} translate="no">
               {frame.githubLabel}

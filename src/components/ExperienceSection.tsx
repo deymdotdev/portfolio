@@ -3,6 +3,7 @@ import { certificates } from "../content/certificates";
 import { education, jobs, sinceGraduating } from "../content/experience";
 import { experienceSection, site } from "../content/site";
 import { CertificateCard } from "./CertificateCard";
+import { ResumeLink } from "./ResumeLink";
 
 /**
  * Past jobs, education and certificates. From 640px each group's heading
@@ -29,6 +30,9 @@ export function ExperienceSection() {
               </li>
             ))}
           </ul>
+          <p className="mt-6 font-heading text-small">
+            <ResumeLink label={experienceSection.resumeLinkLabel} />
+          </p>
           <p className="mt-8 max-w-[65ch]">{sinceGraduating}</p>
         </Group>
 
