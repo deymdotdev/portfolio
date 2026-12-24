@@ -14,7 +14,7 @@ export function AboutSection() {
         <div className="flex flex-col gap-4 sm:col-start-2 sm:px-6">
           {about.paragraphs.map((paragraph) => (
             <p key={paragraph} className="max-w-[65ch]">
-              {paragraph}
+              <WithFullName text={paragraph} />
             </p>
           ))}
         </div>
@@ -31,7 +31,7 @@ export function AboutSection() {
             className="mt-4 columns-2 font-heading text-small sm:columns-1"
           >
             {about.stack.map((item) => (
-              <li key={item} className="pb-1">
+              <li key={item} className="break-inside-avoid pb-1">
                 {item}
               </li>
             ))}
@@ -39,5 +39,18 @@ export function AboutSection() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** The text, with the owner's full name kept out of auto-translation. */
+function WithFullName({ text }: { text: string }) {
+  const [before, after] = text.split(about.fullName);
+  if (after === undefined) return text;
+  return (
+    <>
+      {before}
+      <span translate="no">{about.fullName}</span>
+      {after}
+    </>
   );
 }
