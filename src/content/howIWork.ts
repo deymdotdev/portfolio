@@ -1,4 +1,4 @@
-const repo = "https://github.com/deymdotdev/portfolio";
+import { repoUrl as repo } from "./site";
 
 /**
  * A permalink into this repo: one commit, issue or pull request. A file on
