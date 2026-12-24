@@ -18,6 +18,7 @@
     "vite.config.ts",
     "vercel-headers.ts",
     "font-fallbacks.ts",
+    "check-pdfs.ts",
     "playwright.config.ts",
     "playwright.screenshots.config.ts",
     "tests"
