@@ -4,8 +4,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { site } from "./src/content/site.ts";
 
 // Makes the images the site shows outside its own pages, in public/:
-//   favicon.svg           "MG" as outlined paths, ink, off-white on dark tabs
-//   favicon.ico           32px fallback, ink on paper
+//   favicon.svg           "MG" as outlined paths, ink on paper in every mode
+//   favicon.ico           32px fallback, the same tile
 //   apple-touch-icon.png  180px, ink on paper
 //   link-preview.png      1200×630 link preview card, ink on paper
 // Not part of the build or `npm run check`: run `npm run make:head-images`
@@ -15,7 +15,6 @@ import { site } from "./src/content/site.ts";
 // The site's --color-ink and --color-page, from src/index.css.
 const ink = "#1C1A18";
 const paper = "#F4F2EE";
-const offWhite = "#E9E7E3"; // the site's ink in dark mode
 
 const fontFile = (name: string) =>
   readFileSync(new URL(`./public/fonts/${name}.woff2`, import.meta.url));
@@ -63,10 +62,20 @@ function outlineMonogram(): Monogram {
   return { d, side };
 }
 
-function faviconSvg({ d, side }: Monogram) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}">
-<style>path{fill:${ink}}@media (prefers-color-scheme:dark){path{fill:${offWhite}}}</style>
-<path d="${d}"/>
+/**
+ * The monogram, ink on a square paper tile, as an SVG document. No
+ * color-scheme switch: Safari ignores one in a favicon, which left ink
+ * letters on dark tabs. `margin` is extra room around the letters, as a
+ * share of the side. `size` sets the width and height: without them,
+ * Firefox draws only part of the tile.
+ */
+function tileSvg({ d, side }: Monogram, margin = 0, size?: number) {
+  const pad = side * margin;
+  const full = side + 2 * pad;
+  const drawnSize = size ? ` width="${size}" height="${size}"` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${full} ${full}"${drawnSize}>
+<rect x="${-pad}" y="${-pad}" width="${full}" height="${full}" fill="${paper}"/>
+<path fill="${ink}" d="${d}"/>
 </svg>
 `;
 }
@@ -81,13 +90,10 @@ async function renderIcon(
   size: number,
   margin = 0,
 ) {
-  const pad = monogram.side * margin;
-  const viewBox = `${-pad} ${-pad} ${monogram.side + 2 * pad} ${monogram.side + 2 * pad}`;
   await page.setViewportSize({ width: size, height: size });
-  await page.setContent(`<style>html,body{margin:0}</style>
-<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${viewBox}" style="display:block;background:${paper}">
-<path fill="${ink}" d="${monogram.d}"/>
-</svg>`);
+  await page.setContent(
+    `<style>html,body{margin:0}svg{display:block}</style>${tileSvg(monogram, margin, size)}`,
+  );
   return page.screenshot({ type: "png" });
 }
 
@@ -180,7 +186,7 @@ async function renderLinkPreview(page: Page) {
 }
 
 const monogram = outlineMonogram();
-writeFileSync(publicFile("favicon.svg"), faviconSvg(monogram));
+writeFileSync(publicFile("favicon.svg"), tileSvg(monogram, 0, 32));
 
 const browser = await chromium.launch();
 try {
