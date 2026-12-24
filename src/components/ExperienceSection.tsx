@@ -22,12 +22,10 @@ export function ExperienceSection() {
         <Group heading={experienceSection.workHeading}>
           {/* role="list": Safari stops announcing a list once its markers are
               removed, and Tailwind removes them. */}
-          <ul role="list" className="flex flex-col gap-8">
-            {jobs.map(({ role, company, dates, line }) => (
+          <ul role="list" className="flex flex-col gap-6">
+            {jobs.map(({ role, company, dates }) => (
               <li key={company}>
-                <Entry title={role} place={company} dates={dates}>
-                  {line}
-                </Entry>
+                <Entry title={role} place={company} dates={dates} />
               </li>
             ))}
           </ul>
@@ -39,9 +37,7 @@ export function ExperienceSection() {
             title={education.degree}
             place={education.school}
             dates={String(education.year)}
-          >
-            {education.honor}
-          </Entry>
+          />
         </Group>
 
         <div>
@@ -77,17 +73,15 @@ function Group({
   );
 }
 
-/** A job or a degree: title, then place and dates on one line, then a line of text. */
+/** A job or a degree: title, then place and dates on one line. */
 function Entry({
   title,
   place,
   dates,
-  children,
 }: {
   title: string;
   place: string;
   dates: string;
-  children: ReactNode;
 }) {
   return (
     <>
@@ -96,7 +90,6 @@ function Entry({
         <span translate="no">{place}</span>
         <span className="font-mono text-data">{dates}</span>
       </p>
-      <p className="mt-2 max-w-[65ch]">{children}</p>
     </>
   );
 }
