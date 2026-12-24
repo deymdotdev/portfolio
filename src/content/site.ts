@@ -43,7 +43,7 @@ export const site: Site = {
   links: {
     github: "https://github.com/deymdotdev",
     linkedin: "https://www.linkedin.com/in/mhelgruezo",
-    credly: "https://www.credly.com/users/mhel-albert-gruezo",
+    credly: "https://www.credly.com/users/mhelgruezo",
     repo: "https://github.com/deymdotdev/portfolio",
   },
   homeTitle: `${name} · ${role}`,
@@ -54,6 +54,8 @@ export const site: Site = {
 export type SectionId = "projects" | "how-i-work" | "experience" | "about";
 export const sections: { id: SectionId; label: string }[] = [
   { id: "projects", label: "Projects" },
+  { id: "experience", label: "Experience" },
+  { id: "about", label: "About" },
 ];
 
 /** The Projects section's own words. The projects are in projects.ts. */
@@ -69,6 +71,19 @@ export const projectsSection = {
   toolsLabel: "Tools",
   /** Years with no end year: the project is still going. */
   ongoing: (start: number) => `Since ${start}`,
+};
+
+/**
+ * The Experience section's own words. The jobs and education are in
+ * experience.ts, the certificates in certificates.ts.
+ */
+export const experienceSection = {
+  heading: "Experience",
+  workHeading: "Work",
+  educationHeading: "Education",
+  certificatesHeading: "Certificates",
+  verifyLabel: "Verify",
+  credlyLinkLabel: "All my badges on Credly",
 };
 
 /** The words of the frame: sidebar, top bar, menu and footer. */

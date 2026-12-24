@@ -1,3 +1,5 @@
+import { AboutSection } from "../components/AboutSection";
+import { ExperienceSection } from "../components/ExperienceSection";
 import { Hero } from "../components/Hero";
 import { ProjectsSection } from "../components/ProjectsSection";
 import { site } from "../content/site";
@@ -10,6 +12,8 @@ export function HomePage() {
     <>
       <Hero />
       <ProjectsSection />
+      <ExperienceSection />
+      <AboutSection />
     </>
   );
 }
