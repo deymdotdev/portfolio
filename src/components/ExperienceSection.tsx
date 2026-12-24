@@ -20,7 +20,9 @@ export function ExperienceSection() {
 
       <div className="mt-8 flex flex-col gap-12">
         <Group heading={experienceSection.workHeading}>
-          <ul className="flex flex-col gap-8">
+          {/* role="list": Safari stops announcing a list once its markers are
+              removed, and Tailwind removes them. */}
+          <ul role="list" className="flex flex-col gap-8">
             {jobs.map(({ role, company, dates, line }) => (
               <li key={company}>
                 <Entry title={role} place={company} dates={dates}>
@@ -44,7 +46,7 @@ export function ExperienceSection() {
 
         <div>
           <h3>{experienceSection.certificatesHeading}</h3>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-3">
+          <ul role="list" className="mt-4 grid gap-4 sm:grid-cols-3">
             {certificates.map((certificate) => (
               <li key={certificate.name}>
                 <CertificateCard certificate={certificate} />
@@ -89,9 +91,7 @@ function Entry({
 }) {
   return (
     <>
-      <h4 className="font-heading text-small-heading font-semibold text-balance">
-        {title}
-      </h4>
+      <h4>{title}</h4>
       <p className="flex flex-wrap items-baseline justify-between gap-x-4 font-heading text-small text-muted">
         <span translate="no">{place}</span>
         <span className="font-mono text-data">{dates}</span>

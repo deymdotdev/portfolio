@@ -31,9 +31,7 @@ export function ProjectsSection() {
           <ul className="mt-4 flex flex-col gap-4 sm:mt-0 sm:px-6">
             {upNext.map(({ title, line }) => (
               <li key={title}>
-                <h4 className="font-heading font-semibold text-balance">
-                  {title}
-                </h4>
+                <h4>{title}</h4>
                 <p className="max-w-[65ch]">{line}</p>
               </li>
             ))}

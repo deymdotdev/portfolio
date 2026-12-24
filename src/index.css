@@ -176,7 +176,8 @@
 
   h1,
   h2,
-  h3 {
+  h3,
+  h4 {
     font-family: var(--font-heading);
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -194,7 +195,8 @@
     line-height: var(--text-section--line-height);
     letter-spacing: var(--text-section--letter-spacing);
   }
-  h3 {
+  h3,
+  h4 {
     font-size: var(--text-small-heading);
     line-height: var(--text-small-heading--line-height);
     letter-spacing: normal; /* as in the prototype */

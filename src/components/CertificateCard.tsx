@@ -14,11 +14,7 @@ export function CertificateCard({ certificate }: { certificate: Certificate }) {
       aria-labelledby={headingId}
       className="flex h-full flex-col rounded-[2px] bg-card p-4"
     >
-      <h4
-        id={headingId}
-        className="font-heading text-small-heading font-semibold text-balance"
-        translate="no"
-      >
+      <h4 id={headingId} translate="no">
         {name}
       </h4>
       <p className="font-heading text-small text-muted" translate="no">
