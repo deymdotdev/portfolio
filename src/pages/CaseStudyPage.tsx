@@ -82,7 +82,9 @@ function Block({ block }: { block: CaseStudyBlock }) {
     return <p className="max-w-[65ch]">{block}</p>;
   }
   return (
-    <ul className="case-study-list max-w-[65ch]">
+    // role="list": Safari stops announcing a list once its markers are
+    // removed, and Tailwind removes them.
+    <ul role="list" className="case-study-list max-w-[65ch]">
       {block.list.map((item) => (
         <li key={item}>{item}</li>
       ))}
@@ -107,7 +109,13 @@ function MetaRow({ project }: { project: Project }) {
     tools &&
       tools.length > 0 && {
         label: caseStudyPage.toolsLabel,
-        value: tools.join(", "),
+        // Each tool stays whole on a line ("Gemini API"), as on the card.
+        value: tools.map((tool, index) => (
+          <span key={tool}>
+            {index > 0 && ", "}
+            <span className="whitespace-nowrap">{tool}</span>
+          </span>
+        )),
         // Tool names are brand names: not for auto-translation.
         translate: "no" as const,
       },

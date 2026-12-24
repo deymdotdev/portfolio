@@ -49,8 +49,14 @@ export function ProjectCard({ project }: { project: Project }) {
         )}
         {caseStudy && (
           <p className="mt-4 font-heading text-small">
-            {/* The card's title tells the link apart from other cards' links. */}
-            <Link to={caseStudyPath(slug)} aria-describedby={headingId}>
+            {/* The title is in the link's name, so it makes sense on its own,
+                as in a screen reader's list of links. The name starts with
+                the visible words. (Hidden text inside the link would add a
+                stray space before the colon.) */}
+            <Link
+              to={caseStudyPath(slug)}
+              aria-label={`${caseStudyPage.cardLinkLabel}: ${shortTitle}`}
+            >
               {caseStudyPage.cardLinkLabel}
             </Link>
           </p>

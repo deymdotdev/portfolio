@@ -426,7 +426,10 @@
     position: relative;
   }
   & > li::before {
+    /* Decorative: the empty alt text keeps screen readers from reading
+       "en dash". Browsers without the alt syntax use the first line. */
     content: "–";
+    content: "–" / "";
     position: absolute;
     right: calc(100% + --spacing(2));
     color: var(--color-muted);

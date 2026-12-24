@@ -21,7 +21,10 @@ function cardLink(page: Page) {
   return page
     .getByRole("region", { name: "Projects" })
     .getByRole("article", { name: "AI Content Generator and Template Hub" })
-    .getByRole("link", { name: "Read the case study" });
+    .getByRole("link", {
+      name: "Read the case study: AI Content Generator and Template Hub",
+      exact: true,
+    });
 }
 
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
