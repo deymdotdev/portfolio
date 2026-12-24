@@ -91,6 +91,22 @@ export const emailContact = {
     "Couldn’t copy. The address is selected, so you can copy it yourself.",
 };
 
+/** The words every case study page shares. Its text is in caseStudies.ts. */
+export const caseStudyPage = {
+  title: (shortTitle: string) => `${shortTitle} · ${name}`,
+  /** Shown after a left arrow, which is drawn, not typed: the fonts have no "←". */
+  backLinkLabel: "Projects",
+  /** Labels over the values in the meta row under the title. */
+  yearsLabel: "Years",
+  roleLabel: "Role",
+  statusLabel: "Status",
+  toolsLabel: "Tools",
+  ending:
+    "If you’d like to talk about this project, or about a role on your team, email me.",
+  /** The card link's text, after the card's title. */
+  cardLinkLabel: "Read the case study",
+};
+
 export const notFoundPage = {
   title: `Page not found · ${name}`,
   heading: "Page not found",
