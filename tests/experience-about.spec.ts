@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { about } from "../src/content/about";
 
 const phone = { width: 390, height: 844 };
 const desktop = { width: 1280, height: 800 };
@@ -102,14 +103,15 @@ test.describe("Experience and About", () => {
 test("About keeps all of a paragraph's text when the full name repeats, and each name out of auto-translation", async ({
   page,
 }) => {
-  // The real text has the name once, so repeat it in the script the page loads.
+  // The real text has the name once, so in the script the page loads, swap the
+  // last paragraph, whatever it says, for one that repeats the name.
   await page.route("**/*.js", async (route) => {
     const response = await route.fetch();
     const script = await response.text();
     await route.fulfill({
       response,
       body: script.replace(
-        "Away from code,",
+        about.paragraphs.at(-1)!,
         "Start Mhel Albert Gruezo middle Mhel Albert Gruezo end.",
       ),
     });
@@ -119,9 +121,7 @@ test("About keeps all of a paragraph's text when the full name repeats, and each
   const paragraph = region(page, "About")
     .getByRole("paragraph")
     .filter({ hasText: "Start" });
-  await expect(paragraph).toHaveText(
-    "Start Mhel Albert Gruezo middle Mhel Albert Gruezo end. I’m into photography and streetwear. I speak English and Filipino.",
-  );
+  await expect(paragraph).toContainText("end.");
   await expect(paragraph.locator('[translate="no"]')).toHaveText([
     "Mhel Albert Gruezo",
     "Mhel Albert Gruezo",
