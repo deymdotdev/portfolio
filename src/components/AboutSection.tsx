@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { about } from "../content/about";
 
 /**
@@ -42,15 +43,12 @@ export function AboutSection() {
   );
 }
 
-/** The text, with the owner's full name kept out of auto-translation. */
+/** All of the text, with the owner's full name kept out of auto-translation. */
 function WithFullName({ text }: { text: string }) {
-  const [before, after] = text.split(about.fullName);
-  if (after === undefined) return text;
-  return (
-    <>
-      {before}
-      <span translate="no">{about.fullName}</span>
-      {after}
-    </>
-  );
+  return text.split(about.fullName).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <span translate="no">{about.fullName}</span>}
+      {part}
+    </Fragment>
+  ));
 }
