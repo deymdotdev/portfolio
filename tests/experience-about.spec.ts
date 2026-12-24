@@ -69,10 +69,7 @@ test.describe("Experience and About", () => {
   }) => {
     await expect(
       region(page, "Experience").getByRole("link", { name: "on Credly" }),
-    ).toHaveAttribute(
-      "href",
-      "https://www.credly.com/users/mhel-albert-gruezo",
-    );
+    ).toHaveAttribute("href", "https://www.credly.com/users/mhelgruezo");
   });
 
   test("About lists the current stack", async ({ page }) => {

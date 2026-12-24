@@ -43,7 +43,7 @@ export const site: Site = {
   links: {
     github: "https://github.com/deymdotdev",
     linkedin: "https://www.linkedin.com/in/mhelgruezo",
-    credly: "https://www.credly.com/users/mhel-albert-gruezo",
+    credly: "https://www.credly.com/users/mhelgruezo",
     repo: "https://github.com/deymdotdev/portfolio",
   },
   homeTitle: `${name} · ${role}`,
