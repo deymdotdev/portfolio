@@ -78,7 +78,7 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
     heading: "How the AI step works",
     body: [
       "A fixed prompt is written into the PHP code. When a client sends the form, the PHP code takes their answers and sends them, with that prompt, to the Gemini API.",
-      "Gemini sends back a draft: content suggestions and ideas for the client’s site, written with search results in mind. The draft appears in the admin dashboard, next to the rest of what the client sent.",
+      "Gemini sends back a draft: content suggestions and ideas for the client’s site, written with search engines in mind. The draft appears in the admin dashboard, next to the rest of what the client sent.",
       "The prompt is the same for every client; only the answers change. The draft is a starting point for the developer, not finished copy.",
     ],
   },
@@ -114,7 +114,7 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
     heading: "How I’d build it today",
     body: [
       "I’d start with a written spec, before any code. It would cover the company’s goals and strategy, who uses each side, what the form asks, what the prompt sends and what a useful draft looks like, so every feature traces back to a real need.",
-      "Then I’d choose the technical approach to fit those goals: the architecture, the tech stack, and the tools and frameworks, picked for being current, reliable and easy to maintain, not just familiar.",
+      "Then I’d choose the technical approach to fit those goals: the architecture, the tech stack, and the tools and frameworks, picked for being current, reliable and easy to maintain.",
       "And I’d rethink the AI itself. Instead of one prompt and one draft, I’d look at newer methods, like agents that gather what a business needs before writing, or automation that handles the steady work. I’d test which approach really solves the core problem, then build that, with every change checked and reviewed before it merges.",
     ],
   },
