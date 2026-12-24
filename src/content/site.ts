@@ -57,6 +57,7 @@ export const site: Site = {
 export type SectionId = "projects" | "how-i-work" | "experience" | "about";
 export const sections: { id: SectionId; label: string }[] = [
   { id: "projects", label: "Projects" },
+  { id: "how-i-work", label: "How I work" },
   { id: "experience", label: "Experience" },
   { id: "about", label: "About" },
 ];
