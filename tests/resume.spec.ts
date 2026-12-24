@@ -40,9 +40,7 @@ test.describe("resume link", () => {
     });
   }
 
-  test("ends the work list in Experience, with its own words", async ({
-    page,
-  }) => {
+  test("is in Experience too, with its own words", async ({ page }) => {
     await page.goto("/");
     await expectResumeLink(
       page.getByRole("region", { name: "Experience" }),

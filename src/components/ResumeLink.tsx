@@ -2,8 +2,8 @@ import { resumeLink, site } from "../content/site";
 
 /**
  * A link to the resume PDF, the same everywhere: it opens in a new tab, and
- * hidden text after the label says so to screen readers. `label` changes the
- * visible words, `className` the look.
+ * its name says so to screen readers. `label` changes the visible words,
+ * `className` the look.
  */
 export function ResumeLink({
   label = resumeLink.label,
@@ -17,8 +17,8 @@ export function ResumeLink({
       href={site.resumeFile}
       target="_blank"
       rel="noopener"
-      // Browsers put a space before the hidden text, which would make the name
-      // "Resume (PDF) , opens in a new tab". This sets it without the space.
+      // Sets the name screen readers use. From the hidden text alone, browsers
+      // add a space: "Resume (PDF) , opens in a new tab".
       aria-label={`${label}${resumeLink.newTabNote}`}
       className={className}
     >

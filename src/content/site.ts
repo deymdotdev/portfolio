@@ -105,7 +105,7 @@ export const frame = {
 /** The resume link's words. Experience has its own label. */
 export const resumeLink = {
   label: "Resume (PDF)",
-  /** Read by screen readers right after the label. */
+  /** Follows the label for screen readers. Never visible. */
   newTabNote: ", opens in a new tab",
 };
 
