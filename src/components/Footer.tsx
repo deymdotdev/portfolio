@@ -1,5 +1,6 @@
 import { frame, site } from "../content/site";
 import { EmailContact } from "./EmailContact";
+import { ResumeLink } from "./ResumeLink";
 import { StatusLine } from "./StatusLine";
 
 /** The end of every page, at #contact: contact and availability, one step away. */
@@ -25,6 +26,9 @@ export function Footer() {
           <a href={site.links.github} translate="no">
             {frame.githubLabel}
           </a>
+        </li>
+        <li>
+          <ResumeLink />
         </li>
         <li>
           <a href={site.links.repo}>{frame.repoLinkLabel}</a>

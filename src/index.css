@@ -271,8 +271,8 @@
 
 /* ---------- Components ---------- */
 
-/* The main action ("Email me"): inverted ink, accent only on hover and press. */
-@utility main-action {
+/* The shape shared by the hero's two actions, so they always match in size. */
+@utility action-shape {
   display: inline-flex;
   align-items: center;
   font-family: var(--font-heading);
@@ -280,11 +280,18 @@
   font-size: 0.9375rem;
   line-height: 1;
   padding: 0.8em 1.15em;
-  border: 1px solid var(--color-ink);
+  border-width: 1px;
+  border-style: solid;
   border-radius: 2px;
+  text-decoration-line: none;
+}
+
+/* The main action ("Email me"): inverted ink, accent only on hover and press. */
+@utility main-action {
+  @apply action-shape;
+  border-color: var(--color-ink);
   background-color: var(--color-ink);
   color: var(--color-page);
-  text-decoration-line: none;
   transition:
     background-color 120ms ease,
     color 120ms ease,
@@ -307,6 +314,27 @@
     border-color: var(--accent-fill);
     color: var(--on-fill);
     box-shadow: var(--button-hover-frame);
+  }
+}
+
+/*
+ * The second action (the hero's "Resume (PDF)"): no fill and a hairline
+ * border, accent only on hover and press. The text stays ink, so the border
+ * alone answers.
+ */
+@utility quiet-action {
+  @apply action-shape;
+  border-color: var(--color-hairline);
+  color: var(--color-ink);
+  transition: border-color 120ms ease;
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--accent-line);
+    }
+  }
+  &:active {
+    border-color: var(--accent-line);
   }
 }
 

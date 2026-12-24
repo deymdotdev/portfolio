@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 import { frame, site } from "../content/site";
+import { ResumeLink } from "./ResumeLink";
 import { SectionLinks } from "./SectionLinks";
 
 /**
@@ -94,6 +95,9 @@ export function TopBar() {
               <a href={`mailto:${site.email}`} translate="no">
                 {site.email}
               </a>
+            </li>
+            <li>
+              <ResumeLink />
             </li>
             <li>
               <a href={site.links.github} translate="no">
