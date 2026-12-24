@@ -475,6 +475,10 @@
  * is a plain image (npm run make:grain), so the content security policy needs
  * no SVG filter or data URL. The card is see-through (--color-card), so the
  * grain shows on it too.
+ * It blends with the page color because <html> has no background of its own
+ * (body's moves up to the whole canvas) and <body> starts no stacking
+ * context. A background on <html>, or isolation, z-index or a transform on
+ * <body>, would hide the grain or change its look.
  */
 @utility grain {
   position: relative;

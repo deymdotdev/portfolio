@@ -10,7 +10,7 @@ import { crc32, deflateSync } from "node:zlib";
 // change the tile, then review it like any other visual change.
 
 /** The tile's size in CSS pixels, as in the prototype. */
-const tile = 240;
+const tileSize = 240;
 /** Drawn at 2× and shown at 240px, so it stays sharp on phones. */
 const scale = 2;
 /**
@@ -22,14 +22,14 @@ const levels = 8;
 
 // The prototype's grain filter (portfolio-prototype, commit 072de8f,
 // src/index.css), unchanged.
-const noiseSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${tile}" height="${tile}"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="2.4" intercept="-0.7"/><feFuncG type="linear" slope="2.4" intercept="-0.7"/><feFuncB type="linear" slope="2.4" intercept="-0.7"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`;
+const noiseSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${tileSize}" height="${tileSize}"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="2.4" intercept="-0.7"/><feFuncG type="linear" slope="2.4" intercept="-0.7"/><feFuncB type="linear" slope="2.4" intercept="-0.7"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`;
 
 /** The noise as one gray value (0–255) per pixel, row by row. */
 async function renderNoise(): Promise<number[]> {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({
-      viewport: { width: tile, height: tile },
+      viewport: { width: tileSize, height: tileSize },
       deviceScaleFactor: scale,
     });
     await page.setContent(
@@ -89,7 +89,7 @@ function grayPng4(values: number[], side: number) {
   ]);
 }
 
-const side = tile * scale;
+const side = tileSize * scale;
 const noise = await renderNoise();
 if (noise.length !== side * side) {
   throw new Error(`Expected ${side * side} pixels, got ${noise.length}`);
