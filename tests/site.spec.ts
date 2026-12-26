@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { pages } from "./pages";
+import { collectPolicyViolations } from "./policyViolations";
 
 // Read straight from vercel.json, not through vercel-headers.ts, which the
 // preview server uses to send the headers (see CODING_STANDARDS.md).
@@ -86,24 +87,3 @@ test.describe("indexing and headers", () => {
     });
   }
 });
-
-declare global {
-  interface Window {
-    /** Filled in the browser by collectPolicyViolations. */
-    __cspViolations: string[];
-  }
-}
-
-/** Records content security policy violations from the moment the page starts loading. */
-async function collectPolicyViolations(page: Page) {
-  await page.addInitScript(() => {
-    const found: string[] = [];
-    window.__cspViolations = found;
-    document.addEventListener("securitypolicyviolation", (event) => {
-      found.push(
-        `${event.violatedDirective} blocked ${event.blockedURI || "inline code"}`,
-      );
-    });
-  });
-  return () => page.evaluate(() => window.__cspViolations);
-}

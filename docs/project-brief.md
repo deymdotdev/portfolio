@@ -74,7 +74,7 @@ Milestone 1's questions were settled in planning on 2026-12-23 (see Solution).
 - Facts about the Daily Time Record app (name, problem, role, tools, images).
 
 **Shared**
-- Milestone 2 · Projects section layout, How I work diagram, certificate card, placeholder look, sidebar presentation and scroll highlight, theme toggle
+- Milestone 2 · Projects section layout, certificate card, placeholder look, sidebar presentation and scroll highlight, theme toggle
 - Milestone 2 · Portrait: whether to use one, then which, for the hero and About
 - Milestone 2 · The capstone's shot list, and where its video lives
 - After milestone 2 · Which effects belong in version 1: texture, lines, portrait treatment, changing identity, spotlight, theme toggle animation, fire button

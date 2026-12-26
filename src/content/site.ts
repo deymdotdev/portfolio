@@ -1,7 +1,5 @@
 const name = "Mhel Gruezo";
 const role = "Front-end Developer";
-/** The site's own public repo. How I work builds its permalinks on it. */
-export const repoUrl = "https://github.com/deymdotdev/portfolio";
 
 /** The owner's details and the hero's words, reused across the site. */
 export interface Site {
@@ -49,7 +47,7 @@ export const site: Site = {
     github: "https://github.com/deymdotdev",
     linkedin: "https://www.linkedin.com/in/mhelgruezo",
     credly: "https://www.credly.com/users/mhelgruezo",
-    repo: repoUrl,
+    repo: "https://github.com/deymdotdev/portfolio",
   },
   homeTitle: `${name} · ${role}`,
   emailLinkLabel: "Email me",

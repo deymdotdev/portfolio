@@ -73,7 +73,7 @@ The home page section that holds the **project cards** and the **Up next** list.
 _Avoid_: Work section, gallery, portfolio section
 
 **How I work**:
-The home page section that shows the owner's current workflow as steps, each backed by a real example from the public repo.
+The home page section that shows the owner's current workflow as four phases (Discover, Plan, Build, Ship), beside a drawing that the visitor can replay.
 _Avoid_: Process, workflow section, approach
 
 **Experience**:

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./how-i-work/how-i-work.css" layer(components);
 
 /* ---------- Fonts: self-hosted, Latin subset (licenses in public/fonts) ---------- */
 
