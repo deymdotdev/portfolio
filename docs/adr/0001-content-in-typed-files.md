@@ -1,6 +1,6 @@
 # Site content lives in typed TypeScript files
 
-All of the site's words and lists live in typed TypeScript files under `src/content/`, kept apart from the components that lay them out: projects, case studies (as structured sections), experience, certificates, How I work steps and site settings. We chose this over Markdown or MDX files and over a content management system. The owner can change words without touching layout, TypeScript catches a missing or misnamed field at build time, and it adds no dependency or outside service for the owner to maintain and explain.
+All of the site's words and lists live in typed TypeScript files under `src/content/`, kept apart from the components that lay them out: projects, case studies (as structured sections), experience, certificates, How I work phases and site settings. We chose this over Markdown or MDX files and over a content management system. The owner can change words without touching layout, TypeScript catches a missing or misnamed field at build time, and it adds no dependency or outside service for the owner to maintain and explain.
 
 ## Considered Options
 

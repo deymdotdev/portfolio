@@ -13,18 +13,13 @@ test.describe("Experience and About", () => {
     await page.goto("/");
   });
 
-  test("come after Projects, in home order", async ({ page }) => {
+  test("come after How I work, in home order", async ({ page }) => {
     await expect(region(page, "About")).toBeVisible();
-    // The How I work ticket adds its section between Projects and Experience.
-    const headings = await page
-      .getByRole("main")
-      .getByRole("heading", { level: 2 })
-      .allTextContents();
-    expect(
-      headings.filter((heading) =>
-        ["Projects", "Experience", "About"].includes(heading),
-      ),
-    ).toEqual(["Projects", "Experience", "About"]);
+    // The hero's heading is the name, at level 1, so the level-2 headings
+    // are the home sections, in order.
+    await expect(
+      page.getByRole("main").getByRole("heading", { level: 2 }),
+    ).toHaveText(["Projects", "How I work", "Experience", "About"]);
   });
 
   test("there are three certificate cards, and none is a C++ course", async ({

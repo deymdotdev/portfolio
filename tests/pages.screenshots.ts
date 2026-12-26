@@ -7,7 +7,8 @@ import { pages } from "./pages";
 for (const { name, path } of pages) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`${name} in ${colorScheme} mode`, async ({ page }, testInfo) => {
-      await page.emulateMedia({ colorScheme });
+      // Reduced motion shows How I work's finished drawing, not a random moment.
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 

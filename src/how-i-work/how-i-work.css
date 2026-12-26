@@ -1,0 +1,446 @@
+/*
+ * The How I work section: its layout, the phase buttons, and the drawing's
+ * colors. index.css imports it into the components layer. The drawing's lines
+ * and tones are adapted from the Anatomy kit (see kit.ts).
+ *
+ * The breakpoints measure the section, not the window.
+ */
+
+.how-i-work {
+  container-type: inline-size;
+
+  /* The drawing's own neutrals. The rest are the site's color tokens. */
+  --draw-top: #fbfaf7;
+  --draw-shade-0: #dedad2;
+  --draw-shade-1: #e5e1da;
+  --draw-shade-2: #ebe8e2;
+  --draw-shade-3: #f0eee9;
+  --draw-page: #fff; /* the finished page */
+  --draw-page-shade: #f0ede7;
+  --draw-hi: #3a3733;
+  --draw-mid: #8c867d;
+  --draw-lo: #b5afa5;
+  --draw-faint: #d3cec5;
+  --draw-strong: var(--color-ink);
+  --draw-shadow: #8a8478;
+  --draw-shadow-opacity: 0.26;
+  --draw-soft: var(--draw-faint);
+  --draw-sun: var(--draw-page);
+  --draw-note: var(--draw-shade-1);
+
+  @media (prefers-color-scheme: dark) {
+    --draw-top: #232322;
+    --draw-shade-0: #131313;
+    --draw-shade-1: #171716;
+    --draw-shade-2: #1b1b1a;
+    --draw-shade-3: #1f1f1e;
+    --draw-page: #2d2c2a;
+    --draw-page-shade: #232220;
+    --draw-hi: #c9c6c0;
+    --draw-mid: #76736d;
+    --draw-lo: #4c4a46;
+    --draw-faint: #33322f;
+    --draw-strong: #f4f2ee;
+    --draw-shadow: #050505;
+    --draw-shadow-opacity: 0.8;
+    --draw-soft: var(--draw-lo);
+    --draw-sun: var(--draw-hi);
+    --draw-note: var(--draw-faint);
+  }
+}
+
+/* ---------- Layout ---------- */
+
+.board-area {
+  position: relative;
+}
+.board-figure {
+  /* Two steps wider than the column on phones, never wider than 32.5rem. */
+  width: min(100% + --spacing(6), 32.5rem);
+  margin: --spacing(3) 0 --spacing(6) 50%;
+  transform: translateX(-50%);
+
+  /* Kept here for parts that fade back: see "Pointing at a phase". */
+  --rest-mid: var(--draw-mid);
+  --rest-lo: var(--draw-lo);
+  --rest-faint: var(--draw-faint);
+}
+.board-svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 0.8;
+  overflow: visible;
+}
+/* Quick taps don't zoom, and the press style replaces the phone's tap flash. */
+.board-svg,
+.board-phase {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.board-phases {
+  display: grid;
+  gap: --spacing(4) --spacing(6);
+}
+.board-lines {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+@container (min-width: 592.02px) {
+  .board-figure {
+    width: min(100%, 32.5rem);
+    margin-top: --spacing(4);
+  }
+  .board-phases {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@container (min-width: 672px) {
+  .board-area {
+    display: grid;
+    grid-template-columns: minmax(0, 57fr) minmax(0, 43fr);
+    column-gap: --spacing(4);
+    margin-top: --spacing(4);
+  }
+  .board-figure {
+    align-self: center;
+    width: auto;
+    margin: 0;
+    transform: none;
+  }
+  .board-phases {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(4, 1fr);
+    gap: 0;
+  }
+  .board-lines {
+    display: block;
+  }
+}
+
+/* ---------- Phases: each one is a large play button ---------- */
+
+.board-phase {
+  position: relative;
+  --indent: 2.75rem;
+  --title: var(--color-ink);
+  --icon: var(--color-muted);
+  --icon-box: var(--draw-mid);
+
+  & button {
+    display: flex;
+    align-items: center;
+    gap: --spacing(3);
+    width: 100%;
+    padding: --spacing(3) 0 --spacing(1);
+    border-top: 1px solid var(--color-hairline);
+    font: inherit;
+    letter-spacing: inherit;
+    color: var(--title);
+    text-align: left;
+    cursor: pointer;
+    transition: color 120ms ease;
+  }
+  /* Makes the whole phase clickable, text included. */
+  & button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  /* The site's focus ring, round the whole phase instead of the title row. */
+  & button:focus-visible {
+    outline: none;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: var(--ring-inset, 0) 0;
+      border-radius: 2px;
+      outline: 2px solid var(--ring);
+      outline-offset: 3px;
+    }
+  }
+  & p {
+    padding-left: var(--indent);
+    text-wrap: pretty;
+  }
+  &[data-current] button {
+    border-top-color: var(--color-ink);
+  }
+}
+@container (min-width: 672px) {
+  .board-phase {
+    --indent: 2.375rem;
+    /* The phases touch here. This keeps the ring, 5px out, inside its own. */
+    --ring-inset: 5px;
+    padding-bottom: --spacing(2);
+
+    & button,
+    &[data-current] button {
+      gap: --spacing(2);
+      padding-top: --spacing(2);
+      border-top-color: transparent;
+    }
+  }
+  .board-icon {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+}
+
+/* The icon: a drafted square whose outline fills with ink as the phase plays. */
+.board-icon {
+  flex: none;
+  color: var(--icon);
+
+  & path {
+    fill: none;
+    transition:
+      fill 120ms ease,
+      stroke 120ms ease;
+  }
+  & .board-icon-box {
+    stroke: var(--icon-box);
+    stroke-width: 0.9;
+  }
+  & .board-icon-progress {
+    stroke-width: 1.75;
+    stroke-dasharray: var(--part, 0) 2;
+    transition: none;
+  }
+  & .board-icon-play {
+    fill: currentColor;
+  }
+  & .board-icon-replay {
+    display: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+}
+.board-phase[data-playing] .board-icon-progress {
+  stroke: var(--color-ink);
+}
+.board-phase:is([data-playing], [data-done]) {
+  --icon: var(--color-ink);
+}
+.board-phase[data-done] {
+  & .board-icon-play {
+    display: none;
+  }
+  & .board-icon-replay {
+    display: inline;
+  }
+}
+
+/* The accent: hover, press and keyboard focus only. */
+.board-phase:is([data-pointed], :active, :has(button:focus-visible)) {
+  --title: var(--hover-text);
+  --icon: var(--accent-line);
+  --icon-box: var(--accent-line);
+}
+@media (hover: hover) {
+  .board-phase:hover {
+    --title: var(--hover-text);
+    --icon: var(--accent-line);
+    --icon-box: var(--accent-line);
+  }
+}
+
+/* ---------- The drawing ---------- */
+
+.board-svg :is(path, circle) {
+  vector-effect: non-scaling-stroke;
+}
+.board-svg [data-phase] {
+  cursor: pointer;
+
+  & path {
+    transition:
+      stroke 250ms,
+      fill 250ms;
+  }
+}
+.iso-fill {
+  fill: var(--color-page);
+}
+.iso-top {
+  fill: var(--draw-top);
+}
+.iso-shade[data-shade="0"] {
+  fill: var(--draw-shade-0);
+}
+.iso-shade[data-shade="1"] {
+  fill: var(--draw-shade-1);
+}
+.iso-shade[data-shade="2"] {
+  fill: var(--draw-shade-2);
+}
+.iso-shade[data-shade="3"] {
+  fill: var(--draw-shade-3);
+}
+.iso-line {
+  fill: none;
+  stroke: var(--draw-lo);
+  stroke-width: 0.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  &[data-tone="hi"] {
+    stroke: var(--draw-hi);
+  }
+  &[data-tone="mid"] {
+    stroke: var(--draw-mid);
+  }
+  &[data-tone="faint"] {
+    stroke: var(--draw-faint);
+  }
+}
+/* The finished page is the brightest thing on the board. */
+.iso-solid[data-lit] {
+  & > .iso-fill {
+    fill: var(--draw-top);
+  }
+  & > .iso-top {
+    fill: var(--draw-page);
+  }
+  & > .iso-shade {
+    fill: var(--draw-page-shade);
+  }
+  & > .iso-edge {
+    stroke: var(--draw-strong);
+  }
+}
+/* The board's soft shadow. Its blur is the SVG filter in scene.ts. */
+.iso-halo {
+  fill: var(--draw-shadow);
+  opacity: var(--draw-shadow-opacity);
+  transform: translateY(3px);
+}
+
+.board-wood > .iso-top {
+  fill: var(--draw-shade-2);
+}
+.board-note > .iso-top {
+  fill: var(--draw-note);
+}
+:is(.board-sketch, .board-film) > :is(.iso-shade, .iso-fill) {
+  fill: var(--draw-top);
+}
+.board-light {
+  opacity: 0.7;
+}
+.board-pencil {
+  stroke-width: 0.85;
+  opacity: 0.8;
+}
+
+/* Printed shapes */
+.board-ink {
+  fill: var(--draw-hi);
+}
+.board-mid {
+  fill: var(--draw-mid);
+}
+.board-soft {
+  fill: var(--draw-soft);
+}
+.board-paper {
+  fill: var(--draw-page);
+}
+.board-sun {
+  fill: var(--draw-sun);
+}
+.board-mark {
+  fill: none;
+  stroke: var(--draw-hi);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.board-hand {
+  fill: var(--draw-hi);
+  stroke: var(--draw-page);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* Guides and floor: weaker than any object, and never in the pointer's way. */
+.board-guide {
+  pointer-events: none;
+  opacity: 0.8;
+}
+.board-axis {
+  stroke-dasharray: 9 3 1.5 3;
+  stroke-linecap: butt;
+}
+.board-grid,
+.board-construction {
+  fill: none;
+  pointer-events: none;
+}
+/*
+ * Safari puts a gradient in the wrong place on a non-scaling stroke, so these
+ * lines scale, and board.ts sets --pixel to undo it.
+ */
+.board-svg :is(.board-grid, .board-construction) {
+  vector-effect: none;
+}
+.board-grid {
+  stroke-width: calc(0.5 * var(--pixel, 1px));
+}
+.board-major {
+  stroke-width: calc(0.6 * var(--pixel, 1px));
+  opacity: 0.7;
+}
+.board-construction {
+  stroke-width: calc(0.7 * var(--pixel, 1px));
+}
+/* Their colors: gradients in parts.ts that fade the lines out. */
+#board-grid {
+  stop-color: var(--draw-faint);
+}
+:is(#board-major, #board-construction) {
+  stop-color: var(--draw-lo);
+}
+:is(#board-grid, #board-major, #board-construction) stop {
+  stop-color: inherit;
+}
+
+/* The construction lines from the drawing to the phases */
+.board-lines {
+  & path {
+    fill: none;
+    stroke-width: 0.8px;
+  }
+  & g {
+    color: var(--draw-lo);
+    transition: color 250ms;
+  }
+  & .board-cross {
+    stroke: var(--draw-mid);
+  }
+  & g[data-on] {
+    color: var(--draw-hi);
+  }
+}
+
+/* Pointing at a phase: its parts keep their ink, the others step one tone back. */
+.board-svg [data-away] {
+  --draw-hi: var(--rest-mid);
+  --draw-strong: var(--rest-mid);
+  --draw-mid: var(--rest-lo);
+  --draw-lo: var(--rest-faint);
+}
+/* These two follow another tone only in dark mode, so they step back only there. */
+@media (prefers-color-scheme: dark) {
+  .board-svg [data-away] {
+    --draw-soft: var(--rest-faint);
+    --draw-sun: var(--rest-mid);
+  }
+}
