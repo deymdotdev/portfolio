@@ -14,16 +14,21 @@ export interface Playback {
   phase: number;
   /** How much of that phase has run, 0 to 1. */
   part: number;
+  /** Has anything played yet? */
+  started: boolean;
 }
 
 export function createPlayer({
   figure,
   phaseEnds,
+  ready,
   paint,
 }: {
   /** Autoplay starts when half of this is in view. Off screen, nothing runs. */
   figure: Element;
   phaseEnds: number[];
+  /** Asked before each frame. While it says no, the drawing waits. */
+  ready: () => boolean;
   paint: (playback: Playback) => void;
 }) {
   const end = phaseEnds[phaseEnds.length - 1];
@@ -50,10 +55,15 @@ export function createPlayer({
     if (playing) mode = "pause";
     else if (T >= end) mode = "replay";
     const part = (T - start) / (phaseEnds[phase] - start);
-    paint({ T, mode, playing, phase, part });
+    paint({ T, mode, playing, phase, part, started });
   }
 
   function tick(now: number) {
+    frame = 0;
+    if (!ready()) {
+      lastFrame = 0;
+      return run();
+    }
     // After a slow frame, move on by 1/30 s at most, so nothing jumps.
     const elapsed = lastFrame
       ? Math.min((now - lastFrame) / 1000, 1 / 30)
@@ -62,7 +72,6 @@ export function createPlayer({
     T = Math.min(goal, T + elapsed);
     if (T === goal) playing = false;
     show();
-    frame = 0;
     run();
   }
   function run() {

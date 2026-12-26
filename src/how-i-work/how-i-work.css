@@ -138,6 +138,7 @@
     color: var(--title);
     text-align: left;
     cursor: pointer;
+    transition: color 120ms ease;
   }
   /* Makes the whole phase clickable, text included. */
   & button::after {
@@ -216,7 +217,7 @@
 }
 
 /* The accent: hover, press and keyboard focus only. */
-.board-phase:is([data-pointed], :active) {
+.board-phase:is([data-pointed], :active, :has(button:focus-visible)) {
   --title: var(--hover-text);
   --icon: var(--accent-line);
   --icon-box: var(--accent-line);

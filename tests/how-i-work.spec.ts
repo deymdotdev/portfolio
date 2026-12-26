@@ -100,6 +100,7 @@ test.describe("with reduced motion", () => {
     page,
   }) => {
     await expect(mainButton(page, "Replay all")).toBeVisible();
+    await expect(section(page).locator("[aria-current]")).toHaveCount(0);
     expect(await drawingMoves(page)).toBe(false);
 
     await mainButton(page, "Replay all").click();
@@ -181,6 +182,88 @@ test("plays once by itself when it comes into view, and never breaks the securit
   await page.clock.runFor(100);
   await expect(mainButton(page, "Replay all")).toBeVisible();
   expect(await violations()).toEqual([]);
+});
+
+test("a phase's title turns the hover-text color on hover and keyboard focus, with no underline", async ({
+  page,
+}) => {
+  test.skip(!!test.info().project.use.hasTouch, "touch has no hover");
+  const hoverText = { light: "rgb(96, 16, 26)", dark: "rgb(233, 231, 227)" };
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.goto("/");
+    const plan = phaseButton(page, "Plan");
+    const expectHoverText = async () => {
+      await expect(plan).toHaveCSS("color", hoverText[scheme]);
+      await expect(plan).toHaveCSS("text-decoration-line", "none");
+    };
+    await plan.hover();
+    await expectHoverText();
+
+    await page.mouse.move(0, 0);
+    await phaseButton(page, "Discover").focus();
+    await page.keyboard.press("Tab");
+    await expectHoverText();
+    // Still focused after a press, so it keeps the color.
+    await page.keyboard.press("Enter");
+    await expectHoverText();
+  }
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`at 390px, pressing Ship while the drawing is off screen brings it into view and plays Ship (reduced motion: ${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(phone);
+    await page.emulateMedia({ reducedMotion });
+    await openWithStoppedClock(page);
+    const ship = phaseButton(page, "Ship");
+    await ship.evaluate((button) =>
+      button.scrollIntoView({ block: "start", behavior: "instant" }),
+    );
+    await expect(drawing(page)).not.toBeInViewport();
+
+    // Only an instant scroll has already arrived when the press returns.
+    const start = await page.evaluate(() => window.scrollY);
+    const afterPress = await ship.evaluate((button: HTMLElement) => {
+      button.click();
+      return window.scrollY;
+    });
+    expect(afterPress < start).toBe(reducedMotion === "reduce");
+
+    await expect(drawing(page)).toBeInViewport({ ratio: 0.99 });
+    await expect(ship).toHaveAttribute("aria-current", "true");
+    await expect(mainButton(page, "Pause")).toBeVisible();
+    // Just into view: right under the fixed top bar, which is 56px high, with
+    // 24px of room.
+    await expect
+      .poll(async () => Math.round((await drawing(page).boundingBox())!.y))
+      .toBe(80);
+    await page.clock.runFor(300);
+    expect(await drawingMoves(page)).toBe(true);
+
+    // Ship takes 2.9 seconds, then it has just finished.
+    await page.clock.runFor(3000);
+    await expect(mainButton(page, "Replay all")).toBeVisible();
+    await expect(ship).toHaveAttribute("aria-current", "true");
+  });
+}
+
+test("pressing a phase doesn't scroll when part of the drawing is in view", async ({
+  page,
+}) => {
+  await page.setViewportSize(phone);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openWithStoppedClock(page);
+  // Leaves the lower half of the drawing in view.
+  await drawing(page).evaluate((svg) => {
+    const { top, height } = svg.getBoundingClientRect();
+    window.scrollBy({ top: top + height / 2, behavior: "instant" });
+  });
+  const before = await page.evaluate(() => window.scrollY);
+  await phaseButton(page, "Discover").click();
+  await expect(mainButton(page, "Pause")).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 
 test.describe("layout", () => {

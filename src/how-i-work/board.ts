@@ -324,7 +324,7 @@ export function mountBoard({
 
   // ---------- Playing ----------
 
-  function paint({ T: time, mode, playing, phase, part }: Playback) {
+  function paint({ T: time, mode, playing, phase, part, started }: Playback) {
     T = time;
     drawBoard();
     drawLines();
@@ -341,13 +341,46 @@ export function mountBoard({
         current && (playing || done) ? part.toFixed(3) : "0",
       );
       const button = element.querySelector("button")!;
-      if (current) button.setAttribute("aria-current", "true");
+      // Under reduced motion the drawing starts out finished, but no phase
+      // has played, so none is the current one.
+      if ((current && playing) || (done && started))
+        button.setAttribute("aria-current", "true");
       else button.removeAttribute("aria-current");
     });
   }
+
+  /** The drawing's place at the last frame of a scroll to it. Null when there's no scroll. */
+  let scrollingFrom: number | null = null;
+  let stillFrames = 0;
+  /** On phones the phases are under the drawing, so a press can find it off screen. */
+  function scrollToDrawing() {
+    const { top, bottom } = svg.getBoundingClientRect();
+    // The page's scroll padding: the fixed top bar covers this part.
+    const { scrollPaddingTop } = getComputedStyle(document.documentElement);
+    scrollingFrom = null;
+    if (bottom > parseFloat(scrollPaddingTop) && top < innerHeight) return;
+    scrollingFrom = top;
+    stillFrames = 0;
+    const { matches } = matchMedia("(prefers-reduced-motion: reduce)");
+    // The box around the drawing: Safari scrolls to the wrong place for an SVG.
+    svg.parentElement!.scrollIntoView({
+      block: "nearest",
+      behavior: matches ? "instant" : "smooth",
+    });
+  }
+  /** False until that scroll has stopped, so the visitor sees the whole phase. */
+  function scrollIsOver() {
+    if (scrollingFrom === null) return true;
+    const { top } = svg.getBoundingClientRect();
+    stillFrames = top === scrollingFrom ? stillFrames + 1 : 0;
+    scrollingFrom = stillFrames < 5 ? top : null;
+    return scrollingFrom === null;
+  }
+
   const player = createPlayer({
     figure: svg,
     phaseEnds: layout.PHASE_ENDS,
+    ready: scrollIsOver,
     paint,
   });
 
@@ -359,6 +392,7 @@ export function mountBoard({
       easing: "ease-out",
     });
     player.playPhase(phase);
+    scrollToDrawing();
   }
   svg.addEventListener(
     "click",
