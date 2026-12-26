@@ -66,6 +66,34 @@ async function drawingMoves(page: Page) {
   return !before.equals(await look());
 }
 
+/** The pixels of a screenshot, as red, green, blue and alpha from 0 to 255. */
+async function pixels(page: Page, clip: Box, scale?: "css") {
+  const image = await page.screenshot({ clip, scale });
+  const { width, height, text } = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes]));
+    const { width, height } = bitmap;
+    const canvas = document.createElement("canvas");
+    Object.assign(canvas, { width, height });
+    const context = canvas.getContext("2d")!;
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, width, height);
+    // As text, because a list of millions of numbers is slow to hand over.
+    const reader = new FileReader();
+    reader.readAsDataURL(new Blob([data]));
+    await new Promise((resolve) => (reader.onload = resolve));
+    const text = (reader.result as string).split(",")[1];
+    return { width, height, text };
+  }, image.toString("base64"));
+  return { width, height, data: Buffer.from(text, "base64") };
+}
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 test.describe("How I work", () => {
   test("has the heading How I work, the id how-i-work and the intro", async ({
     page,
@@ -215,60 +243,250 @@ for (const viewport of [desktop, phone]) {
     page,
   }) => {
     await page.setViewportSize(viewport);
-    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
     await page.goto("/");
     await mainButton(page, "Replay all").focus();
+    const items = section(page).getByRole("listitem");
 
     for (const [i, { title }] of phases.entries()) {
       await page.keyboard.press("Tab");
       await expect(phaseButton(page, title)).toBeFocused();
-      const { ring, style, words, others } = await section(page)
-        .getByRole("listitem")
-        .evaluateAll((items: HTMLElement[], i) => {
-          const edges = (element: Element) => {
-            const { left, top, right, bottom } =
-              element.getBoundingClientRect();
-            return { left, top, right, bottom };
-          };
-          // The ring is drawn on the button's ::before, placed in the phase.
-          const css = getComputedStyle(
-            items[i].querySelector("button")!,
-            "::before",
-          );
-          const phase = edges(items[i]);
-          const out =
-            parseFloat(css.outlineOffset) + parseFloat(css.outlineWidth);
-          return {
-            ring: {
-              left: phase.left + parseFloat(css.left) - out,
-              top: phase.top + parseFloat(css.top) - out,
-              right: phase.right - parseFloat(css.right) + out,
-              bottom: phase.bottom - parseFloat(css.bottom) + out,
-            },
-            style: `${css.outlineWidth} ${css.outlineStyle} ${css.outlineColor}`,
-            words: [...items[i].querySelectorAll("[data-play-icon], p")].map(
-              edges,
-            ),
-            others: items.filter((_, other) => other !== i).map(edges),
-          };
-        }, i);
+      await items
+        .nth(i)
+        .evaluate((item) =>
+          item.scrollIntoView({ block: "center", behavior: "instant" }),
+        );
+      const phase = (await items.nth(i).boundingBox())!;
+      const ring = await findRing(page, phase);
 
-      expect(style).toBe("2px solid rgb(96, 16, 26)");
-      for (const part of words) {
-        expect(ring.top).toBeLessThan(part.top);
-        expect(ring.bottom).toBeGreaterThan(part.bottom);
-        expect(ring.left).toBeLessThan(part.left);
-        expect(ring.right).toBeGreaterThan(part.right);
+      // All the way round the phase's words and icon.
+      expect(ring.left).toBeLessThan(phase.x);
+      expect(ring.right).toBeGreaterThan(phase.x + phase.width);
+      const words = await items.nth(i).evaluate((item) => {
+        const range = document.createRange();
+        const texts = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+        const edges = [];
+        while (texts.nextNode()) {
+          range.selectNodeContents(texts.currentNode);
+          const { top, bottom } = range.getBoundingClientRect();
+          edges.push({ top, bottom });
+        }
+        return edges;
+      });
+      expect(words).toHaveLength(3); // title, lead and detail
+      for (const { top, bottom } of words) {
+        expect(ring.top).toBeLessThan(top);
+        expect(ring.bottom).toBeGreaterThan(bottom);
       }
-      for (const other of others)
-        expect(
-          ring.bottom <= other.top + 0.1 || ring.top >= other.bottom - 0.1,
-        ).toBe(true);
+      // Not over the phases above and below it, give or take 2px of rounding.
+      if (i > 0) {
+        const above = (await items.nth(i - 1).boundingBox())!;
+        expect(ring.top).toBeGreaterThan(above.y + above.height - 2);
+      }
+      if (i < phases.length - 1) {
+        const below = (await items.nth(i + 1).boundingBox())!;
+        expect(ring.bottom).toBeLessThan(below.y + 2);
+      }
       expect(ring.left).toBeGreaterThan(0);
       expect(ring.right).toBeLessThan(viewport.width);
     }
   });
 }
+
+/** Finds the ring in a picture of a phase: the box that the accent color draws around it. */
+async function findRing(page: Page, phase: Box) {
+  const room = 12;
+  const clip = {
+    x: phase.x - room,
+    y: phase.y - room,
+    width: phase.width + 2 * room,
+    height: phase.height + 2 * room,
+  };
+  const { width, height, data } = await pixels(page, clip);
+  const isAccent = (x: number, y: number) =>
+    [96, 16, 26].every(
+      (value, channel) =>
+        Math.abs(data[(y * width + x) * 4 + channel] - value) < 40,
+    );
+  const rows = [...Array(height).keys()];
+  const columns = [...Array(width).keys()];
+  // A side of the ring is a line of accent color along most of the picture.
+  // The accent in the title and the icon is far shorter.
+  const across = rows.filter(
+    (y) => columns.filter((x) => isAccent(x, y)).length > width * 0.8,
+  );
+  const down = columns.filter(
+    (x) => rows.filter((y) => isAccent(x, y)).length > height * 0.6,
+  );
+  const scale = width / clip.width;
+  expect(across.length, "the ring's top and bottom").toBeGreaterThan(1);
+  expect(down.length, "the ring's left and right").toBeGreaterThan(1);
+  return {
+    left: clip.x + down[0] / scale,
+    right: clip.x + (down[down.length - 1] + 1) / scale,
+    top: clip.y + across[0] / scale,
+    bottom: clip.y + (across[across.length - 1] + 1) / scale,
+  };
+}
+
+/**
+ * A spot on each phase's part of the finished drawing, as fractions of its
+ * size: a note, the tracing's top edge, the plan on the board, the page.
+ */
+const spots = {
+  Discover: { x: 0.73, y: 0.66, width: 0.06, height: 0.07 },
+  Plan: { x: 0.46, y: 0.155, width: 0.12, height: 0.03 },
+  Build: { x: 0.3, y: 0.62, width: 0.3, height: 0.08 },
+  Ship: { x: 0.3, y: 0.3, width: 0.4, height: 0.2 },
+};
+type Title = keyof typeof spots;
+const titles = Object.keys(spots) as Title[];
+
+for (const title of titles)
+  test(`clicking ${title}'s part of the drawing plays ${title}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openWithStoppedClock(page);
+    await drawing(page).scrollIntoViewIfNeeded();
+    const { width, height } = (await drawing(page).boundingBox())!;
+    const spot = spots[title];
+    await drawing(page).click({
+      position: {
+        x: (spot.x + spot.width / 2) * width,
+        y: (spot.y + spot.height / 2) * height,
+      },
+    });
+    await expect(mainButton(page, "Pause")).toBeVisible();
+    await expect(phaseButton(page, title)).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(await drawingMoves(page)).toBe(true);
+  });
+
+test.describe("pointing at a phase", () => {
+  test.use({ viewport: desktop, colorScheme: "light" });
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openWithStoppedClock(page);
+    // Puts the whole section in the window, so nothing scrolls below.
+    await section(page).evaluate((element) =>
+      element.scrollIntoView({ block: "start", behavior: "instant" }),
+    );
+    await page.mouse.move(0, 0);
+  });
+
+  /** How dark each phase's part of the drawing looks, and the line that joins it to the phase. */
+  async function look(page: Page) {
+    const figure = (await drawing(page).boundingBox())!;
+    // One picture of the whole window, one pixel to a CSS pixel.
+    const window = { x: 0, y: 0, ...desktop };
+    const { width, data } = await pixels(page, window, "css");
+    const darkness = (box: Box) => {
+      let light = 0;
+      let count = 0;
+      for (let y = Math.round(box.y); y < box.y + box.height; y++)
+        for (let x = Math.round(box.x); x < box.x + box.width; x++) {
+          const i = (y * width + x) * 4;
+          light += (data[i] + data[i + 1] + data[i + 2]) / 3;
+          count++;
+        }
+      return 255 - light / count;
+    };
+    const looks = {} as Record<Title, { part: number; line: number }>;
+    for (const [i, title] of titles.entries()) {
+      const spot = spots[title];
+      const phase = (await section(page)
+        .getByRole("listitem")
+        .nth(i)
+        .boundingBox())!;
+      looks[title] = {
+        part: darkness({
+          x: figure.x + spot.x * figure.width,
+          y: figure.y + spot.y * figure.height,
+          width: spot.width * figure.width,
+          height: spot.height * figure.height,
+        }),
+        // The gap between the drawing and the phase, clear of the focus ring.
+        line: darkness({
+          x: phase.x - 16,
+          y: phase.y,
+          width: 10,
+          height: 44,
+        }),
+      };
+    }
+    return looks;
+  }
+  type Looks = Awaited<ReturnType<typeof look>>;
+
+  /** `title` keeps its ink and its line gets darker. The other parts are paler than at rest. */
+  function expectHighlight(
+    now: Looks,
+    rest: Looks,
+    title: Title,
+    others = titles.filter((other) => other !== title),
+  ) {
+    // Neighbors' lines at the edge of a spot can take a little of its ink.
+    expect(now[title].part).toBeGreaterThan(rest[title].part * 0.93);
+    expect(now[title].line).toBeGreaterThan(rest[title].line + 0.5);
+    for (const other of others) {
+      expect(now[other].part, other).toBeLessThan(rest[other].part * 0.85);
+      expect(now[other].line, other).toBeCloseTo(rest[other].line, 0);
+    }
+  }
+
+  test("hovering a phase keeps its part strong and fades the others back", async ({
+    page,
+  }) => {
+    const rest = await look(page);
+    for (const title of titles) {
+      await phaseButton(page, title).hover();
+      expectHighlight(await look(page), rest, title);
+    }
+    await page.mouse.move(0, 0);
+    const after = await look(page);
+    for (const title of titles) {
+      expect(after[title].part, title).toBeCloseTo(rest[title].part, 0);
+      expect(after[title].line, title).toBeCloseTo(rest[title].line, 0);
+    }
+  });
+
+  test("keyboard focus does the same", async ({ page }) => {
+    const rest = await look(page);
+    await mainButton(page, "Replay all").focus();
+    for (const title of titles) {
+      await page.keyboard.press("Tab");
+      await expect(phaseButton(page, title)).toBeFocused();
+      expectHighlight(await look(page), rest, title);
+    }
+  });
+
+  for (const { title, drawnBefore } of [
+    { title: "Plan", drawnBefore: ["Discover"] },
+    { title: "Ship", drawnBefore: ["Discover", "Plan", "Build"] },
+  ] as { title: Title; drawnBefore: Title[] }[])
+    test(`after a key press has played ${title}, its keyboard focus highlights it again`, async ({
+      page,
+    }) => {
+      await mainButton(page, "Replay all").focus();
+      for (let i = 0; i <= titles.indexOf(title); i++)
+        await page.keyboard.press("Tab");
+      await expect(phaseButton(page, title)).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(mainButton(page, "Pause")).toBeVisible();
+      await page.clock.runFor(3500); // the longer of the two is 3.3 seconds
+      await expect(mainButton(page, "Pause")).toHaveCount(0);
+
+      await expect(phaseButton(page, title)).toBeFocused();
+      const highlighted = await look(page);
+      // Nothing is highlighted once the focus moves to the main button.
+      await section(page).getByRole("button").first().focus();
+      const rest = await look(page);
+      expectHighlight(highlighted, rest, title, drawnBefore);
+    });
+});
 
 test.describe("bringing the drawing into view", () => {
   test.use({ viewport: phone });
@@ -421,14 +639,22 @@ test("the drawing fades briefly after a press, but not under reduced motion", as
     await page.emulateMedia({ reducedMotion });
     await page.goto("/");
     await drawing(page).scrollIntoViewIfNeeded();
-    const fades = await phaseButton(page, "Plan").evaluate(
-      (button: HTMLElement) => {
-        button.click();
-        const svg = button.closest("section")!.querySelector("[role=img]")!;
-        return svg.getAnimations().length;
-      },
+    // The fade is over in a quarter of a second, so this reads how see-through
+    // the drawing is at the press itself, not in a later screenshot.
+    const atPress = drawing(page).evaluate(
+      (element) =>
+        new Promise<number>((resolve) =>
+          document.addEventListener(
+            "click",
+            () => resolve(Number(getComputedStyle(element).opacity)),
+            { once: true },
+          ),
+        ),
     );
-    expect(fades).toBe(reducedMotion === "reduce" ? 0 : 1);
+    await phaseButton(page, "Plan").click();
+    if (reducedMotion === "reduce") expect(await atPress).toBe(1);
+    else expect(await atPress).toBeLessThan(0.5);
+    await expect(drawing(page)).toHaveCSS("opacity", "1");
   }
 });
 
@@ -448,6 +674,41 @@ test.describe("layout", () => {
     expect(phases.x).toBeGreaterThanOrEqual(drawing.x + drawing.width);
     expect(phases.y).toBeLessThan(drawing.y + drawing.height);
   });
+
+  // Two columns start where the section is about 592px wide. At these windows
+  // it is 580px and 620px.
+  for (const { width, columns } of [
+    { width: 660, columns: 1 },
+    { width: 700, columns: 2 },
+  ])
+    test(`at ${width}px the phases are under the drawing, in ${columns === 1 ? "one column" : "two columns"}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const { drawing, phases } = await boxes(page);
+      expect(phases.y).toBeGreaterThanOrEqual(drawing.y + drawing.height);
+
+      const items = await section(page).getByRole("listitem").all();
+      const [discover, plan, build, ship] = await Promise.all(
+        items.map(async (item) => (await item.boundingBox())!),
+      );
+      if (columns === 1) {
+        expect(plan.x).toBe(discover.x);
+        expect(plan.y).toBeGreaterThanOrEqual(discover.y + discover.height);
+        return;
+      }
+      // Discover and Plan side by side, Build and Ship under them.
+      for (const [left, right] of [
+        [discover, plan],
+        [build, ship],
+      ]) {
+        expect(right.y).toBe(left.y);
+        expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
+      }
+      expect(build.x).toBe(discover.x);
+      expect(build.y).toBeGreaterThanOrEqual(discover.y + discover.height);
+    });
 
   for (const viewport of [phone, smallPhone]) {
     test(`at ${viewport.width}px the phases are under the drawing, and the page doesn't scroll sideways`, async ({

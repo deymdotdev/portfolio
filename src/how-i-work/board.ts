@@ -328,8 +328,15 @@ export function mountBoard({
 
   // ---------- Playing ----------
 
+  let wasPlaying = false;
   function paint({ T: time, mode, playing, phase, part, started }: Playback) {
     T = time;
+    // A press hides the highlight. When playing stops, the phase that still
+    // has keyboard focus gets it back.
+    const focused = document.activeElement;
+    if (wasPlaying && !playing && focused?.matches(":focus-visible"))
+      pointed ??= phaseOf(focused);
+    wasPlaying = playing;
     drawBoard();
     drawLines();
     highlight();
