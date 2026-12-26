@@ -11,11 +11,12 @@ import { StatusLine } from "./StatusLine";
  * rest, like the top bar's: the accent underline shows on hover and press,
  * and it keeps the focus ring. Name and role sit level with the
  * page's first heading; the contact block sits at the foot, like the title
- * block of a drawing.
+ * block of a drawing. It clips what sticks out, so it starts 0.5rem further
+ * left than its text: room for the links' focus ring.
  */
 export function Sidebar() {
   return (
-    <header className="sticky top-0 col-span-3 hidden h-dvh flex-col self-start overflow-y-auto pt-24 pb-12 lg:flex">
+    <header className="sticky top-0 col-span-3 -ml-2 hidden h-dvh flex-col self-start overflow-y-auto pt-24 pb-12 pl-2 lg:flex">
       <p className="font-heading text-small-heading font-semibold">
         <Link
           to="/"

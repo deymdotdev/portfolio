@@ -4,7 +4,9 @@ import { about } from "../content/about";
 /**
  * Who the owner is, and the current stack as a plain list. From 640px the
  * list sits in the narrow left column and the text starts where the project
- * cards' text starts. On phones the text comes first, as in the HTML.
+ * cards' text starts. On phones the text comes first, as in the HTML, and the
+ * list has two columns, or one where large browser text leaves no room for two:
+ * 4.75rem just fits the longest single word, "TypeScript".
  */
 export function AboutSection() {
   return (
@@ -29,7 +31,7 @@ export function AboutSection() {
             role="list"
             aria-labelledby="stack-heading"
             translate="no"
-            className="mt-4 columns-2 font-heading text-small sm:columns-1"
+            className="mt-4 columns-[2_4.75rem] font-heading text-small sm:columns-1"
           >
             {about.stack.map((item) => (
               <li key={item} className="break-inside-avoid pb-1">

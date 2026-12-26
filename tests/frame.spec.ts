@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { pages } from "./pages";
 
 const email = "mhelgruezo@gmail.com";
@@ -15,6 +15,53 @@ const desktop = { width: 1280, height: 800 };
 
 function menuButton(page: Page) {
   return page.getByRole("button", { name: "Menu" });
+}
+
+function sidebarOf(page: Page) {
+  return page.getByRole("banner").filter({ hasText: sidebarRole });
+}
+
+/**
+ * How wide the focus ring is on the left of a control, in whole CSS pixels, at
+ * its narrowest: 0 if it is missing anywhere along the control's height.
+ * Light mode only, where the ring is #60101a.
+ */
+async function narrowestLeftRing(page: Page, control: Locator) {
+  const box = (await control.boundingBox())!;
+  // The ring is 2px wide, 3px away from the control: 7px holds its left side.
+  const top = Math.ceil(box.y);
+  const clip = {
+    x: Math.floor(box.x) - 7,
+    y: top,
+    width: 7,
+    height: Math.floor(box.y + box.height) - top,
+  };
+  const image = await page.screenshot({ clip });
+  const narrowest = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes]));
+    const { width, height } = bitmap;
+    const context = new OffscreenCanvas(width, height).getContext("2d")!;
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, width, height);
+    // The page is about 227 away from the ring's color. The limit lets in the
+    // blended pixels where the ring's corners start to curve.
+    const isRing = (x: number, y: number) =>
+      [0x60, 0x10, 0x1a].every(
+        (value, channel) =>
+          Math.abs(data[(y * width + x) * 4 + channel] - value) < 150,
+      );
+    const widths = Array.from(
+      { length: height },
+      (_, y) =>
+        Array.from({ length: width }, (_, x) => isRing(x, y)).filter(Boolean)
+          .length,
+    );
+    return Math.min(...widths);
+  }, image.toString("base64"));
+  // Phones have more than one screen pixel per CSS pixel.
+  const scale = await page.evaluate(() => devicePixelRatio);
+  return Math.round(narrowest / scale);
 }
 
 /**
@@ -147,7 +194,7 @@ test.describe("sidebar at 1280px", () => {
   test("has the email, GitHub and LinkedIn", async ({ page }) => {
     await page.setViewportSize(desktop);
     await page.goto("/");
-    const sidebar = page.getByRole("banner").filter({ hasText: sidebarRole });
+    const sidebar = sidebarOf(page);
     await expect(sidebar.getByRole("link", { name: email })).toHaveAttribute(
       "href",
       `mailto:${email}`,
@@ -159,6 +206,29 @@ test.describe("sidebar at 1280px", () => {
     await expect(
       sidebar.getByRole("link", { name: "LinkedIn" }),
     ).toHaveAttribute("href", linkedin);
+  });
+
+  test("the focus ring shows on the left of every link and button, not cut off", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === "webkit", "In Safari, Tab skips links.");
+    await page.setViewportSize(desktop);
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    const sidebar = sidebarOf(page);
+    const controls = await sidebar.locator("a, button").all();
+    expect(controls.length).toBeGreaterThan(0);
+
+    await page.keyboard.press("Tab"); // the skip link, before the sidebar
+    for (const control of controls) {
+      await page.keyboard.press("Tab");
+      await expect(control).toBeFocused();
+      expect(
+        await narrowestLeftRing(page, control),
+        `the ring's left side, beside "${await control.innerText()}"`,
+      ).toBeGreaterThanOrEqual(2);
+    }
   });
 });
 

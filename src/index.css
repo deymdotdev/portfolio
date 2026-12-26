@@ -184,6 +184,7 @@
     font-weight: 600;
     letter-spacing: -0.02em;
     text-wrap: balance;
+    overflow-wrap: break-word; /* large browser text on a narrow phone */
   }
   h1 {
     font-size: var(--text-display-phone);
