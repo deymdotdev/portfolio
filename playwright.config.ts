@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 4173;
+// Not 4173, Vite's own preview port, so the tests also run while a preview is open.
+const port = 4273;
 
 export default defineConfig({
   testDir: "./tests",
@@ -19,8 +20,9 @@ export default defineConfig({
   ],
   // A fresh production build, served by Vite's preview server with the headers
   // from vercel.json. Building here means the tests never run against an old dist/.
+  // --bypass-lock: Vite otherwise refuses a second preview of the same project.
   webServer: {
-    command: `npm run build && npm run preview -- --port ${port} --strictPort`,
+    command: `npm run build && npm run preview -- --port ${port} --strictPort --bypass-lock`,
     port,
     reuseExistingServer: false,
   },
