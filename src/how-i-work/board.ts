@@ -15,6 +15,9 @@ import { scene } from "./scene";
 
 const SVG = "http://www.w3.org/2000/svg";
 
+/** The click event of a button or of the drawing. */
+type Press = Pick<MouseEvent, "detail">;
+
 export function mountBoard({
   area,
   svg,
@@ -32,6 +35,7 @@ export function mountBoard({
   const cleanup = new AbortController();
   const { signal } = cleanup;
   let T = 0;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   svg.innerHTML = scene();
   const layers = [...svg.querySelectorAll<SVGElement>("[data-phase]")];
@@ -352,22 +356,27 @@ export function mountBoard({
   /** The drawing's place at the last frame of a scroll to it. Null when there's no scroll. */
   let scrollingFrom: number | null = null;
   let stillFrames = 0;
-  /** On phones the phases are under the drawing, so a press can find it cut off or off screen. */
-  function scrollToDrawing() {
+  /**
+   * On phones the phases are under the drawing, so a press can find it cut off
+   * or off screen. Only a tap or click scrolls to it. A key press doesn't, so
+   * the focused button stays in view.
+   */
+  function scrollToDrawing(press: Press) {
+    scrollingFrom = null;
+    // The browser counts taps and clicks here. For a key press it's 0.
+    if (press.detail === 0) return;
     const { top, bottom } = svg.getBoundingClientRect();
     // The page's scroll padding: the fixed top bar covers this part.
     const { scrollPaddingTop } = getComputedStyle(document.documentElement);
-    scrollingFrom = null;
     // Already all in view, give or take a pixel of rounding.
     if (top > parseFloat(scrollPaddingTop) - 1 && bottom < innerHeight + 1)
       return;
     scrollingFrom = top;
     stillFrames = 0;
-    const { matches } = matchMedia("(prefers-reduced-motion: reduce)");
     // The box around the drawing: Safari scrolls to the wrong place for an SVG.
     svg.parentElement!.scrollIntoView({
       block: "nearest",
-      behavior: matches ? "instant" : "smooth",
+      behavior: reducedMotion.matches ? "instant" : "smooth",
     });
   }
   /** False until that scroll has stopped, so the visitor sees the whole phase. */
@@ -386,21 +395,26 @@ export function mountBoard({
     paint,
   });
 
-  function playPhase(phase: number) {
+  function playPhase(phase: number, press: Press) {
     point(null);
     // A short fade softens the jump back to the phase's start.
-    svg.animate([{ opacity: 0.25 }, { opacity: 1 }], {
-      duration: 260,
-      easing: "ease-out",
-    });
+    if (!reducedMotion.matches)
+      svg.animate([{ opacity: 0.25 }, { opacity: 1 }], {
+        duration: 260,
+        easing: "ease-out",
+      });
     player.playPhase(phase);
-    scrollToDrawing();
+    scrollToDrawing(press);
+  }
+  /** The main button. Pausing doesn't scroll. */
+  function toggle(press: Press) {
+    if (player.toggle() === "playing") scrollToDrawing(press);
   }
   svg.addEventListener(
     "click",
-    ({ target }) => {
-      const phase = phaseOf(target);
-      if (phase !== null) playPhase(phase);
+    (press) => {
+      const phase = phaseOf(press.target);
+      if (phase !== null) playPhase(phase, press);
     },
     { signal },
   );
@@ -413,7 +427,7 @@ export function mountBoard({
 
   return {
     playPhase,
-    toggle: player.toggle,
+    toggle,
     destroy() {
       cleanup.abort();
       resize.disconnect();

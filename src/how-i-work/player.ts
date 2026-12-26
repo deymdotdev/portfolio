@@ -124,12 +124,16 @@ export function createPlayer({
       playTo(phaseEnds[phase]);
     },
     /** The main button: pauses, or plays on to the end, or replays from the start. */
-    toggle() {
-      if (playing) return stop(T);
+    toggle(): "playing" | "paused" {
+      if (playing) {
+        stop(T);
+        return "paused";
+      }
       asked = true;
       solo = null;
       if (T >= end) T = 0;
       playTo(end);
+      return "playing";
     },
     destroy() {
       cancelAnimationFrame(frame);

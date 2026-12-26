@@ -270,67 +270,166 @@ for (const viewport of [desktop, phone]) {
   });
 }
 
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`at 390px, pressing Ship while the drawing is off screen brings it into view and plays Ship (reduced motion: ${reducedMotion})`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(phone);
-    await page.emulateMedia({ reducedMotion });
-    await openWithStoppedClock(page);
-    const ship = phaseButton(page, "Ship");
-    await ship.evaluate((button) =>
+test.describe("bringing the drawing into view", () => {
+  test.use({ viewport: phone });
+
+  const drawingTop = async (page: Page) =>
+    Math.round((await drawing(page).boundingBox())!.y);
+  const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
+  /** Puts Ship at the top of the window, so the drawing is off screen above it. */
+  async function scrollToShip(page: Page) {
+    await phaseButton(page, "Ship").evaluate((button) =>
       button.scrollIntoView({ block: "start", behavior: "instant" }),
     );
     await expect(drawing(page)).not.toBeInViewport();
+  }
 
-    // Only an instant scroll has already arrived when the press returns.
-    const start = await page.evaluate(() => window.scrollY);
-    const afterPress = await ship.evaluate((button: HTMLElement) => {
-      button.click();
-      return window.scrollY;
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`tapping Ship while the drawing is off screen scrolls to it and plays Ship (reduced motion: ${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await openWithStoppedClock(page);
+      await scrollToShip(page);
+      // Notes the place right after the press is handled: only an instant
+      // scroll has already arrived by then.
+      await page.evaluate(() =>
+        document.addEventListener(
+          "click",
+          () =>
+            (document.body.dataset.placeAfterPress = String(window.scrollY)),
+          { once: true },
+        ),
+      );
+      const start = await scrollY(page);
+      const ship = phaseButton(page, "Ship");
+      await ship.click();
+      const placeAfterPress = Number(
+        await page.locator("body").getAttribute("data-place-after-press"),
+      );
+      expect(placeAfterPress < start).toBe(reducedMotion === "reduce");
+
+      // Just into view: right under the fixed top bar, which is 56px high,
+      // with 24px of room.
+      await expect.poll(() => drawingTop(page)).toBe(80);
+      await expect(ship).toHaveAttribute("aria-current", "true");
+      await expect(mainButton(page, "Pause")).toBeVisible();
+      await page.clock.runFor(300);
+      expect(await drawingMoves(page)).toBe(true);
+
+      // Ship takes 2.9 seconds, then it has just finished.
+      await page.clock.runFor(3000);
+      await expect(mainButton(page, "Replay all")).toBeVisible();
+      await expect(ship).toHaveAttribute("aria-current", "true");
     });
-    expect(afterPress < start).toBe(reducedMotion === "reduce");
+  }
 
-    await expect(drawing(page)).toBeInViewport({ ratio: 0.99 });
-    await expect(ship).toHaveAttribute("aria-current", "true");
+  test("tapping a phase brings a cut-off drawing fully into view, and then doesn't scroll again", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openWithStoppedClock(page);
+    // Leaves only the lower half of the drawing in view.
+    await drawing(page).evaluate((svg) => {
+      const { top, height } = svg.getBoundingClientRect();
+      window.scrollBy({ top: top + height / 2, behavior: "instant" });
+    });
+    expect(await drawingTop(page)).toBeLessThan(0);
+    await phaseButton(page, "Discover").click();
+    await expect.poll(() => drawingTop(page)).toBe(80);
+
+    // All of it is in view now, further down than a scroll would put it.
+    await page.evaluate(() =>
+      window.scrollBy({ top: -60, behavior: "instant" }),
+    );
+    await phaseButton(page, "Discover").click();
     await expect(mainButton(page, "Pause")).toBeVisible();
-    // Just into view: right under the fixed top bar, which is 56px high, with
-    // 24px of room.
-    await expect
-      .poll(async () => Math.round((await drawing(page).boundingBox())!.y))
-      .toBe(80);
-    await page.clock.runFor(300);
-    expect(await drawingMoves(page)).toBe(true);
-
-    // Ship takes 2.9 seconds, then it has just finished.
-    await page.clock.runFor(3000);
-    await expect(mainButton(page, "Replay all")).toBeVisible();
-    await expect(ship).toHaveAttribute("aria-current", "true");
+    expect(await drawingTop(page)).toBe(140);
   });
-}
 
-test("pressing a phase brings a cut-off drawing fully into view, and then doesn't scroll again", async ({
+  test("tapping Replay all or Play all scrolls to the drawing, and tapping Pause doesn't", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openWithStoppedClock(page);
+    /** Puts the main button low in the window, so the drawing is cut off below it. */
+    const cutOff = async () => {
+      await section(page)
+        .getByRole("button")
+        .first()
+        .evaluate((button) => {
+          const { bottom } = button.getBoundingClientRect();
+          window.scrollBy({
+            top: bottom - window.innerHeight + 200,
+            behavior: "instant",
+          });
+        });
+      await expect(drawing(page)).not.toBeInViewport({ ratio: 0.5 });
+    };
+
+    await cutOff();
+    await mainButton(page, "Replay all").click();
+    await expect(drawing(page)).toBeInViewport({ ratio: 0.99 });
+    await expect(mainButton(page, "Pause")).toBeVisible();
+
+    await cutOff();
+    const before = await scrollY(page);
+    await mainButton(page, "Pause").click();
+    await expect(mainButton(page, "Play all")).toBeVisible();
+    expect(await scrollY(page)).toBe(before);
+
+    await mainButton(page, "Play all").click();
+    await expect(drawing(page)).toBeInViewport({ ratio: 0.99 });
+  });
+
+  test("a keyboard press never scrolls, so the focused button stays in view", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openWithStoppedClock(page);
+    const press = async (
+      button: ReturnType<typeof phaseButton>,
+      key: string,
+    ) => {
+      const before = await scrollY(page);
+      await button.focus();
+      await page.keyboard.press(key);
+      await expect(mainButton(page, "Pause")).toHaveCount(1);
+      expect(await scrollY(page)).toBe(before);
+      await expect(button).toBeInViewport();
+    };
+
+    await scrollToShip(page);
+    await press(phaseButton(page, "Ship"), "Enter");
+    await press(phaseButton(page, "Ship"), "Space");
+
+    // The main button at the bottom of the window, the drawing below it.
+    await page.reload();
+    const main = section(page).getByRole("button").first();
+    await main.evaluate((button) =>
+      button.scrollIntoView({ block: "end", behavior: "instant" }),
+    );
+    await expect(drawing(page)).not.toBeInViewport();
+    await press(main, "Enter");
+  });
+});
+
+test("the drawing fades briefly after a press, but not under reduced motion", async ({
   page,
 }) => {
-  await page.setViewportSize(phone);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await openWithStoppedClock(page);
-  // Leaves only the lower half of the drawing in view.
-  await drawing(page).evaluate((svg) => {
-    const { top, height } = svg.getBoundingClientRect();
-    window.scrollBy({ top: top + height / 2, behavior: "instant" });
-  });
-  const top = async () => Math.round((await drawing(page).boundingBox())!.y);
-  expect(await top()).toBeLessThan(0);
-
-  await phaseButton(page, "Discover").click();
-  await expect.poll(top).toBe(80);
-
-  // All of it is in view now, further down than a scroll would put it.
-  await page.evaluate(() => window.scrollBy({ top: -60, behavior: "instant" }));
-  await phaseButton(page, "Discover").click();
-  await expect(mainButton(page, "Pause")).toBeVisible();
-  expect(await top()).toBe(140);
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/");
+    await drawing(page).scrollIntoViewIfNeeded();
+    const fades = await phaseButton(page, "Plan").evaluate(
+      (button: HTMLElement) => {
+        button.click();
+        const svg = button.closest("section")!.querySelector("[role=img]")!;
+        return svg.getAnimations().length;
+      },
+    );
+    expect(fades).toBe(reducedMotion === "reduce" ? 0 : 1);
+  }
 });
 
 test.describe("layout", () => {

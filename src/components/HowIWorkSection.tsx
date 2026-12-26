@@ -39,7 +39,7 @@ export function HowIWorkSection() {
         <button
           type="button"
           className="small-button shrink-0 rounded-none border-(--draw-mid)"
-          onClick={() => board.current?.toggle()}
+          onClick={(event) => board.current?.toggle(event)}
         >
           {howIWork.mainButton[mode]}
         </button>
@@ -66,7 +66,7 @@ export function HowIWorkSection() {
                 <button
                   type="button"
                   aria-label={howIWork.phaseButtonLabel(title)}
-                  onClick={() => board.current?.playPhase(i)}
+                  onClick={(event) => board.current?.playPhase(i, event)}
                 >
                   <PlayIcon />
                   {title}
