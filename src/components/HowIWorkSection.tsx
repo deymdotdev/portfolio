@@ -34,7 +34,7 @@ export function HowIWorkSection() {
       aria-labelledby="how-i-work-heading"
       className="how-i-work mt-24"
     >
-      <div className="flex items-baseline justify-between gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-3">
         <h2 id="how-i-work-heading">{howIWork.heading}</h2>
         <button
           type="button"

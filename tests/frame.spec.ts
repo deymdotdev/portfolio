@@ -160,6 +160,30 @@ test.describe("sidebar at 1280px", () => {
       sidebar.getByRole("link", { name: "LinkedIn" }),
     ).toHaveAttribute("href", linkedin);
   });
+
+  test("the focus ring shows on the left of every link and button, not cut off", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === "webkit", "In Safari, Tab skips links.");
+    await page.setViewportSize(desktop);
+    await page.goto("/");
+    const sidebar = page.getByRole("banner").filter({ hasText: sidebarRole });
+    const controls = await sidebar.locator("a, button").all();
+    expect(controls.length).toBeGreaterThan(0);
+
+    await page.keyboard.press("Tab"); // the skip link, before the sidebar
+    for (const control of controls) {
+      // Where the ring's left side goes: 2px wide, 3px away from the control.
+      const box = (await control.boundingBox())!;
+      const clip = { x: box.x - 5, y: box.y, width: 2, height: box.height };
+      const before = await page.screenshot({ clip });
+      await page.keyboard.press("Tab");
+      await expect(control).toBeFocused();
+      const after = await page.screenshot({ clip });
+      expect(after.equals(before), await control.innerText()).toBe(false);
+    }
+  });
 });
 
 test.describe("the name goes to the top of home", () => {

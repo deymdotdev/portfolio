@@ -92,7 +92,11 @@ export function TopBar() {
             className="flex flex-col gap-3 font-heading text-small"
           >
             <li>
-              <a href={`mailto:${site.email}`} translate="no">
+              <a
+                href={`mailto:${site.email}`}
+                translate="no"
+                className="wrap-anywhere"
+              >
                 {site.email}
               </a>
             </li>

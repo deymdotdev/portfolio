@@ -71,11 +71,10 @@
   aspect-ratio: 1 / 0.8;
   overflow: visible;
 }
-/* Quick taps don't zoom, and the press style replaces the phone's tap flash. */
+/* Quick taps don't zoom. Tailwind's base styles turn off the tap flash site-wide. */
 .board-svg,
 .board-phase {
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
 }
 .board-phases {
   display: grid;
