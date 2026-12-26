@@ -17,6 +17,10 @@ function menuButton(page: Page) {
   return page.getByRole("button", { name: "Menu" });
 }
 
+function sidebarOf(page: Page) {
+  return page.getByRole("banner").filter({ hasText: sidebarRole });
+}
+
 /**
  * Makes the page longer than the screen, as it is once the sections arrive.
  * The filler goes at the very end, so even the footer can scroll to the top.
@@ -147,7 +151,7 @@ test.describe("sidebar at 1280px", () => {
   test("has the email, GitHub and LinkedIn", async ({ page }) => {
     await page.setViewportSize(desktop);
     await page.goto("/");
-    const sidebar = page.getByRole("banner").filter({ hasText: sidebarRole });
+    const sidebar = sidebarOf(page);
     await expect(sidebar.getByRole("link", { name: email })).toHaveAttribute(
       "href",
       `mailto:${email}`,
@@ -168,7 +172,7 @@ test.describe("sidebar at 1280px", () => {
     test.skip(browserName === "webkit", "In Safari, Tab skips links.");
     await page.setViewportSize(desktop);
     await page.goto("/");
-    const sidebar = page.getByRole("banner").filter({ hasText: sidebarRole });
+    const sidebar = sidebarOf(page);
     const controls = await sidebar.locator("a, button").all();
     expect(controls.length).toBeGreaterThan(0);
 

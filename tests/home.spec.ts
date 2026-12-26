@@ -8,9 +8,7 @@ const sections = ["Projects", "How I work", "Experience", "About"];
 
 /** The links of the sidebar or the open menu: only one of them is ever visible. */
 function sectionLinks(page: Page) {
-  return page
-    .getByRole("navigation", { name: "Sections" })
-    .getByRole("listitem");
+  return page.getByRole("navigation", { name: "Sections" }).getByRole("link");
 }
 
 test.describe("home page order", () => {

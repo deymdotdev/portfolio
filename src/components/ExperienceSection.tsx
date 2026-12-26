@@ -46,6 +46,8 @@ export function ExperienceSection() {
 
         <div>
           <h3>{experienceSection.certificatesHeading}</h3>
+          {/* grid-cols-1 lets the cards get narrower than their longest word,
+              for large browser text on a narrow phone. */}
           <ul
             role="list"
             className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3"
