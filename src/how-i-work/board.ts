@@ -8,7 +8,7 @@
  */
 import * as kit from "./kit";
 import type { Point, Point3 } from "./kit";
-import * as W from "./layout";
+import * as layout from "./layout";
 import * as parts from "./parts";
 import { createPlayer, type Mode, type Playback } from "./player";
 import { scene } from "./scene";
@@ -73,43 +73,45 @@ export function mountBoard({
     setAttribute(name, "display", visible ? "inline" : "none");
 
   function drawBoard() {
-    const sketch = W.sketchAt(T);
-    const film = W.filmAt(T);
+    const sketch = layout.sketchAt(T);
+    const film = layout.filmAt(T);
     const filmUp = film.angle > 0;
-    const behind = W.sketchBehind(T);
-    const rule = W.ruleAt(T);
-    const pencil = W.pencilAt(T);
-    const over = W.pencilOver(T);
-    const square = W.squareAt(T);
-    const page = W.pageAt(T);
-    const seated = W.seated(T);
+    const behind = layout.sketchBehind(T);
+    const rule = layout.ruleAt(T);
+    const pencil = layout.pencilAt(T);
+    const over = layout.pencilOver(T);
+    const square = layout.squareAt(T);
+    const page = layout.pageAt(T);
+    const seated = layout.seated(T);
 
     svg.setAttribute("viewBox", parts.viewBox(T));
-    W.NOTES.forEach((_, i) =>
-      redraw(`note-${i}`, W.noteAt(i, T), (pose) => parts.note(i, pose)),
+    layout.NOTES.forEach((_, i) =>
+      redraw(`note-${i}`, layout.noteAt(i, T), (pose) => parts.note(i, pose)),
     );
-    const drawSketch = (pose: W.SheetPose) => parts.sheet(pose, "sketch");
+    const drawSketch = (pose: layout.SheetPose) => parts.sheet(pose, "sketch");
     redraw("sketch-behind", behind ? sketch : null, drawSketch);
     redraw("sketch-over", behind ? null : sketch, drawSketch);
     showIf("film-flat", !filmUp);
     redraw("film-up", filmUp ? film : null, (pose) =>
       parts.sheet(pose, "film"),
     );
-    setAttribute("trace", "opacity", W.traceAt(T).toFixed(2));
+    setAttribute("trace", "opacity", layout.traceAt(T).toFixed(2));
     setAttribute("exact", "d", parts.exactArea(rule));
     setAttribute("rough", "d", parts.roughArea(rule));
     setAttribute("rule", "transform", kit.moveBy([0, rule, 0]));
     redraw("pencil-under", over ? null : pencil, parts.pencil);
     redraw("pencil-over", over ? pencil : null, parts.pencil);
-    W.BLOCKS.forEach(({ id }, i) =>
-      redraw(id, W.blockAt(i, T), (pose) => parts.block(i, pose)),
+    layout.BLOCKS.forEach(({ id }, i) =>
+      redraw(id, layout.blockAt(i, T), (pose) => parts.block(i, pose)),
     );
     setAttribute("square", "transform", kit.moveBy([square.x, 0, square.z]));
     redraw("page", page, parts.page);
     showIf("lip-under", !seated);
     showIf("lip-over", seated);
-    redraw("guides", [W.guideAt(1, T), W.linkAt(T), sketch, film, page], () =>
-      parts.guides(T),
+    redraw(
+      "guides",
+      [layout.guideAt(1, T), layout.linkAt(T), sketch, film, page],
+      () => parts.guides(T),
     );
   }
 
@@ -143,7 +145,7 @@ export function mountBoard({
   function measure() {
     const figure = svg.getBoundingClientRect();
     // One screen pixel in the drawing's own units, for the floor's lines.
-    const viewWidth = Number(parts.viewBox(T).split(" ")[2]);
+    const viewWidth = layout.viewAt(T).w * kit.SCALE;
     if (figure.width)
       svg.style.setProperty("--pixel", `${viewWidth / figure.width}px`);
 
@@ -166,21 +168,21 @@ export function mountBoard({
 
   /** The edge that is drawn on: its corner, then a point further out. */
   function edgeOf(phase: number): [Point3, Point3] {
-    const right = W.SHEET.x + W.SHEET.w;
-    const corner = W.BOARD.x + W.BOARD.w;
-    const alongSheet = (pose: W.SheetPose): [Point3, Point3] => [
-      parts.onSheet(pose, right, W.SHEET.d),
-      parts.onSheet(pose, right, W.SHEET.d + 40),
+    const right = layout.SHEET.x + layout.SHEET.w;
+    const corner = layout.BOARD.x + layout.BOARD.w;
+    const alongSheet = (pose: layout.SheetPose): [Point3, Point3] => [
+      parts.onSheet(pose, right, layout.SHEET.d),
+      parts.onSheet(pose, right, layout.SHEET.d + 40),
     ];
-    if (phase === 0) return alongSheet(W.sketchAt(T));
-    if (phase === 1) return alongSheet(W.filmAt(T));
+    if (phase === 0) return alongSheet(layout.sketchAt(T));
+    if (phase === 1) return alongSheet(layout.filmAt(T));
     if (phase === 2)
       return [
-        [corner, W.BOARD.y, 0],
-        [corner, W.BOARD.y, 40],
+        [corner, layout.BOARD.y, 0],
+        [corner, layout.BOARD.y, 40],
       ];
-    const page = W.pageAt(T);
-    const pageRight = W.FRAME.x + W.FRAME.w;
+    const page = layout.pageAt(T);
+    const pageRight = layout.BROWSER.x + layout.BROWSER.w;
     return [
       parts.onSheet(page, pageRight, 0),
       parts.onSheet(page, pageRight, -40),
@@ -201,7 +203,7 @@ export function mountBoard({
 
     buttons.forEach(([bx, by], i) => {
       const { group, edge, button, cross } = rows[i];
-      const progress = W.guideAt(i, T);
+      const progress = layout.guideAt(i, T);
       group.style.display = progress < 0.01 ? "none" : "";
       if (progress < 0.01) return;
       // The first half draws the edge, the second half draws the button's line.
@@ -274,7 +276,9 @@ export function mountBoard({
   function highlight() {
     // A phase that hasn't been drawn yet has nothing to show.
     const shown =
-      pointed !== null && T >= W.PHASE_ENDS[pointed] - 0.05 ? pointed : null;
+      pointed !== null && T >= layout.PHASE_ENDS[pointed] - 0.05
+        ? pointed
+        : null;
     for (const layer of layers)
       layer.toggleAttribute(
         "data-away",
@@ -343,7 +347,7 @@ export function mountBoard({
   }
   const player = createPlayer({
     figure: svg,
-    phaseEnds: W.PHASE_ENDS,
+    phaseEnds: layout.PHASE_ENDS,
     paint,
   });
 

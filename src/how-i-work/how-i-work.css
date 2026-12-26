@@ -1,7 +1,7 @@
 /*
  * The How I work section: its layout, the phase buttons, and the drawing's
  * colors. index.css imports it into the components layer. The drawing's lines
- * and tones are adapted from the Anatomy kit (see LICENSE).
+ * and tones are adapted from the Anatomy kit (see kit.ts).
  *
  * The breakpoints measure the section, not the window.
  */
@@ -414,4 +414,11 @@
   --draw-strong: var(--rest-mid);
   --draw-mid: var(--rest-lo);
   --draw-lo: var(--rest-faint);
+}
+/* These two follow another tone only in dark mode, so they step back only there. */
+@media (prefers-color-scheme: dark) {
+  .board-svg [data-away] {
+    --draw-soft: var(--rest-faint);
+    --draw-sun: var(--rest-mid);
+  }
 }

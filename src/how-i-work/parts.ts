@@ -3,27 +3,33 @@
  * Every function depends only on what it is given.
  */
 import * as kit from "./kit";
-import type { Placement, Plan, Point, Point3 } from "./kit";
-import * as W from "./layout";
+import type { Placement, Footprint, Point, Point3 } from "./kit";
+import * as layout from "./layout";
 
 /** Turns a point on the plan into a world point: on the board, or on a tilted sheet. */
-type Surface = (x: number, y: number) => Point3;
+type Placer = (x: number, y: number) => Point3;
 /** The colors of printed shapes, as the classes in how-i-work.css. */
 type Print = "ink" | "mid" | "soft" | "paper" | "sun";
 
-const plan = (x: number, y: number, w: number, d: number, r = 0): Plan => ({
+const plan = (
+  x: number,
+  y: number,
+  w: number,
+  d: number,
+  r = 0,
+): Footprint => ({
   x,
   y,
   w,
   d,
   r,
 });
-const draw = (on: Surface, points: Point[], closed = true) =>
+const draw = (on: Placer, points: Point[], closed = true) =>
   kit.pathOf(
     points.map(([x, y]) => kit.iso(on(x, y))),
     closed,
   );
-const shape = (on: Surface, p: Plan) => draw(on, kit.ringOf(p, 5));
+const shape = (on: Placer, p: Footprint) => draw(on, kit.ringOf(p, 5));
 const printed = (print: Print, d: string, opacity = 1) => {
   if (opacity <= 0.01) return "";
   const fade = opacity < 0.995 ? ` opacity="${opacity.toFixed(2)}"` : "";
@@ -33,17 +39,17 @@ const printed = (print: Print, d: string, opacity = 1) => {
 // ---------- Surfaces ----------
 
 const level =
-  (z: number): Surface =>
+  (z: number): Placer =>
   (x, y) => [x, y, z];
 
-function placementOf({ y, z, angle }: W.SheetPose): Placement {
+function placementOf({ y, z, angle }: layout.SheetPose): Placement {
   const c = Math.cos((angle * Math.PI) / 180);
   const s = Math.sin((angle * Math.PI) / 180);
   return { o: [0, y, z], a: [0, s, c], u: [1, 0, 0], v: [0, c, -s] };
 }
 /** A point on a tilted sheet: `up` from its bottom edge, `above` its underside. */
 export function onSheet(
-  pose: W.SheetPose,
+  pose: layout.SheetPose,
   x: number,
   up: number,
   above = 0,
@@ -52,19 +58,21 @@ export function onSheet(
   return [x, o[1] - v[1] * up + a[1] * above, o[2] - v[2] * up + a[2] * above];
 }
 const tilted =
-  (pose: W.SheetPose, bottom: number, above: number): Surface =>
+  (pose: layout.SheetPose, bottom: number, above: number): Placer =>
   (x, y) =>
     onSheet(pose, x, bottom - y, above);
 
-const SHEET_BOTTOM = W.SHEET.y + W.SHEET.d;
-const PAGE_BOTTOM = W.FRAME.y + W.FRAME.d;
+const PAGE_BOTTOM = layout.BROWSER.y + layout.BROWSER.d;
 
 // ---------- The page's design: plan, sketch, blocks and finished page ----------
 
-const SOLID_INK: W.BlockId[] = ["title-1", "title-2", "button"];
+const SOLID_INK: layout.BlockId[] = ["title-1", "title-2", "button"];
 
 /** What is printed on a block. Plan, block and page all draw the same marks. */
-function details(b: (typeof W.BLOCKS)[number], on: Surface): [Print, string][] {
+function details(
+  b: (typeof layout.BLOCKS)[number],
+  on: Placer,
+): [Print, string][] {
   const pill = (x: number, y: number, w: number, d: number, r?: number) =>
     shape(on, plan(b.x + x, b.y + y, w, d, r ?? Math.min(w, d) / 2));
   const polygon = (points: Point[]) =>
@@ -124,7 +132,7 @@ function details(b: (typeof W.BLOCKS)[number], on: Surface): [Print, string][] {
       return [];
   }
 }
-const detailLines = (b: (typeof W.BLOCKS)[number], on: Surface) =>
+const detailLines = (b: (typeof layout.BLOCKS)[number], on: Placer) =>
   kit.lineSvg(
     details(b, on)
       .map(([, d]) => d)
@@ -133,9 +141,9 @@ const detailLines = (b: (typeof W.BLOCKS)[number], on: Surface) =>
   );
 
 /** The browser window round the page: a line under its bar, and three dots. */
-function browser(on: Surface) {
-  const { x, y, w } = W.FRAME;
-  const under = y + W.CHROME;
+function browser(on: Placer) {
+  const { x, y, w } = layout.BROWSER;
+  const under = y + layout.CHROME;
   return {
     bar: draw(
       on,
@@ -146,18 +154,20 @@ function browser(on: Surface) {
       false,
     ),
     dots: [6, 12, 18]
-      .map((dx) => draw(on, kit.circleRing(x + dx, y + W.CHROME / 2, 1.45, 16)))
+      .map((dx) =>
+        draw(on, kit.circleRing(x + dx, y + layout.CHROME / 2, 1.45, 16)),
+      )
       .join(""),
   };
 }
 
 /** The exact plan. */
-function ruled(on: Surface) {
+function ruled(on: Placer) {
   const { bar, dots } = browser(on);
   return (
-    kit.lineSvg(shape(on, W.FRAME) + bar, "mid") +
+    kit.lineSvg(shape(on, layout.BROWSER) + bar, "mid") +
     kit.lineSvg(dots, "mid") +
-    W.BLOCKS.map(
+    layout.BLOCKS.map(
       (b) => detailLines(b, on) + kit.lineSvg(shape(on, b), "hi"),
     ).join("")
   );
@@ -169,7 +179,7 @@ function ruled(on: Surface) {
  * looks random, so every redraw gives the same sketch. The order of the
  * strokes matters: each one takes the next numbers from the list.
  */
-function sketched(on: Surface) {
+function sketched(on: Placer) {
   let seed = 7;
   const wobble = (size: number) => {
     seed = (seed * 16807) % 2147483647;
@@ -228,12 +238,12 @@ function sketched(on: Surface) {
       return [x + reach * Math.cos(angle) * 1.1, y + reach * Math.sin(angle)];
     });
 
-  const { x, y, w, d } = W.FRAME;
+  const { x, y, w, d } = layout.BROWSER;
   box(x + 1, y + 1.5, w - 3, d - 2, 1.6);
   line(x, y + 7.6, x + w - 1, y + 6.8);
   for (const at of [6, 12.5, 18]) loop(x + at, y + 4.4, 1.3);
 
-  for (const b of W.BLOCKS) {
+  for (const b of layout.BLOCKS) {
     const bx = b.x + wobble(2.4);
     const by = b.y + wobble(1);
     if (b.id === "title-1" || b.id === "title-2") {
@@ -271,10 +281,10 @@ function sketched(on: Surface) {
   return kit.lineSvg(out, "hi", "board-pencil");
 }
 
-export function block(i: number, { base, h, dx, ink }: W.BlockPose) {
+export function block(i: number, { base, h, dx, ink }: layout.BlockPose) {
   if (h < 0.05) return "";
-  const b = { ...W.BLOCKS[i], x: W.BLOCKS[i].x + dx };
-  const z = W.PAPER + base;
+  const b = { ...layout.BLOCKS[i], x: layout.BLOCKS[i].x + dx };
+  const z = layout.PAPER + base;
   const on = level(z + h);
   return (
     kit.solidSvg(kit.slabOf(b, z, h, 5), {
@@ -290,23 +300,24 @@ export function block(i: number, { base, h, dx, ink }: W.BlockPose) {
 }
 
 /** The finished page: one thin panel, turned about its bottom edge. */
-export function page(pose: W.PagePose) {
+export function page(pose: layout.PagePose) {
   if (!pose.on || pose.t < 0.03) return "";
   const F = placementOf(pose);
   const on = tilted(pose, PAGE_BOTTOM, pose.t);
-  const standing = (p: Plan) =>
+  const standing = (p: Footprint) =>
     kit.ringOf(p, 5).map(([x, y]): Point => [x, y - PAGE_BOTTOM]);
   const { bar, dots } = browser(on);
   const panel =
-    kit.solidSvg(kit.prismOf(F, standing(W.FRAME), 0, pose.t), {
+    kit.solidSvg(kit.prismOf(F, standing(layout.BROWSER), 0, pose.t), {
       tone: "hi",
       crease: "mid",
       lit: pose.lit,
-      inner: printed("paper", shape(on, W.FRAME)) + kit.lineSvg(bar, "mid"),
+      inner:
+        printed("paper", shape(on, layout.BROWSER)) + kit.lineSvg(bar, "mid"),
     }) + printed("ink", dots);
   if (!pose.lit) return panel;
 
-  const contents = W.BLOCKS.filter(({ id }) => id !== "button")
+  const contents = layout.BLOCKS.filter(({ id }) => id !== "button")
     .map(
       (b) =>
         (SOLID_INK.includes(b.id)
@@ -319,7 +330,7 @@ export function page(pose: W.PagePose) {
     .join("");
 
   // The page's button stands out a little, and the pointer comes in to press it.
-  const button = W.BLOCKS.find(({ id }) => id === "button")!;
+  const button = layout.BLOCKS.find(({ id }) => id === "button")!;
   const top = pose.t + 0.1 + 1.5 * pose.raise * (1 - 0.85 * pose.press);
   const onButton = tilted(pose, PAGE_BOTTOM, top);
   const raised =
@@ -348,8 +359,8 @@ export function page(pose: W.PagePose) {
 // ---------- Sheets ----------
 
 /** The faint layout grid on the tracing film. */
-function filmGrid(on: Surface) {
-  const { x, y, w, d } = W.SHEET;
+function filmGrid(on: Placer) {
+  const { x, y, w, d } = layout.SHEET;
   const down = [-84, -32, -26, 26, 32, 84].map((at): Point[] => [
     [at, y],
     [at, y + d],
@@ -365,13 +376,13 @@ function filmGrid(on: Surface) {
 }
 
 /** The sketch or the film, lifted off the board. */
-export function sheet(pose: W.SheetPose, kind: "sketch" | "film") {
+export function sheet(pose: layout.SheetPose, kind: "sketch" | "film") {
   const ring = kit
-    .ringOf(W.SHEET, 2)
-    .map(([x, y]): Point => [x, y - SHEET_BOTTOM]);
-  const on = tilted(pose, SHEET_BOTTOM, W.PAPER);
+    .ringOf(layout.SHEET, 2)
+    .map(([x, y]): Point => [x, y - layout.SHEET_BOTTOM]);
+  const on = tilted(pose, layout.SHEET_BOTTOM, layout.PAPER);
   return (
-    kit.solidSvg(kit.prismOf(placementOf(pose), ring, 0, W.PAPER), {
+    kit.solidSvg(kit.prismOf(placementOf(pose), ring, 0, layout.PAPER), {
       tone: "hi",
       crease: "none",
       className: `board-${kind}`,
@@ -381,19 +392,19 @@ export function sheet(pose: W.SheetPose, kind: "sketch" | "film") {
 
 /** The sheet on the board, with the plan the blocks rise from. */
 export const boardSheet = () =>
-  kit.solidSvg(kit.slabOf(W.SHEET, 0, W.PAPER, 2), {
+  kit.solidSvg(kit.slabOf(layout.SHEET, 0, layout.PAPER, 2), {
     tone: "hi",
     crease: "none",
-  }) + `<g>${ruled(level(W.PAPER))}</g>`;
+  }) + `<g>${ruled(level(layout.PAPER))}</g>`;
 
 /**
  * The film while it lies flat. The rule hides the seam between its two
  * halves: exact lines behind the rule, the sketch showing through in front.
  */
 export function flatFilm() {
-  const on = level(W.FILM + W.PAPER);
+  const on = level(layout.FILM + layout.PAPER);
   return (
-    kit.solidSvg(kit.slabOf(W.SHEET, W.FILM, W.PAPER, 2), {
+    kit.solidSvg(kit.slabOf(layout.SHEET, layout.FILM, layout.PAPER, 2), {
       tone: "hi",
       crease: "none",
       className: "board-film",
@@ -413,7 +424,7 @@ const band = (from: number, to: number) =>
       [130, to],
       [-130, to],
     ],
-    W.PAPER,
+    layout.PAPER,
     true,
   );
 export const exactArea = (rule: number) => band(-90, rule + 0.5);
@@ -424,16 +435,22 @@ export const roughArea = (rule: number) => band(rule + 0.5, 80);
 export const lip = () =>
   kit.solidSvg(
     kit.slabOf(
-      plan(W.STAND.x, W.STAND.lip.y, W.STAND.w, W.STAND.lip.d, 0.5),
-      W.STEPS[2].h,
-      W.STAND.lip.h,
+      plan(
+        layout.STAND.x,
+        layout.STAND.lip.y,
+        layout.STAND.w,
+        layout.STAND.lip.d,
+        0.5,
+      ),
+      layout.STEPS[2].h,
+      layout.STAND.lip.h,
       2,
     ),
     { tone: "mid", crease: "lo" },
   );
 
-export function note(i: number, pose: W.NotePose) {
-  const { w, d, h, r } = W.NOTE;
+export function note(i: number, pose: layout.NotePose) {
+  const { w, d, h, r } = layout.NOTE;
   const c = Math.cos((pose.turn * Math.PI) / 180);
   const s = Math.sin((pose.turn * Math.PI) / 180);
   const turned = ([u, v]: Point): Point => [
@@ -455,7 +472,7 @@ export function note(i: number, pose: W.NotePose) {
     className: "board-note",
   });
 
-  if (W.NOTES[i].question) {
+  if (layout.NOTES[i].question) {
     const hook = Array.from({ length: 13 }, (_, j): Point => {
       const angle = Math.PI * (1.05 + (j / 12) * 1.3);
       return [-6 + 3 * Math.cos(angle), -2.4 + 3 * Math.sin(angle)];
@@ -485,7 +502,7 @@ export function note(i: number, pose: W.NotePose) {
 
 /** The set square: three mitred bars. Its long straight edge faces the page. */
 export function square() {
-  const { long, wide, bar, y, h } = W.SQUARE;
+  const { long, wide, bar, y, h } = layout.SQUARE;
   // The hole is the same triangle, shrunk around the center of its inner circle.
   const radius = (long + wide - Math.hypot(long, wide)) / 2;
   const shrink = (radius - bar) / radius;
@@ -522,11 +539,11 @@ export function square() {
 
 /** The sliding rule, drawn with its drawing edge at y = 0. */
 export function rule() {
-  const { x, w, d, z, h } = W.RULE;
+  const { x, w, d, z, h } = layout.RULE;
   const top = z + h;
   const { minor, major } = kit.topTicks(-90, 90, 6, 5, top, [1.8, 3.2]);
   const groove = kit.segment([x, d - 3, top], [x + w, d - 3, top]);
-  const knobs = W.RAILS.map((rail) => {
+  const knobs = layout.RAILS.map((rail) => {
     const at: Point = [rail + 1.5, d / 2];
     return (
       kit.solidSvg(kit.cylinder(at, 3, top, 2.2, 24), { tone: "hi" }) +
@@ -553,19 +570,19 @@ const PENCIL_PROFILE: Point[] = [
   [0, 0.3],
   [2, 0.5],
   [2, 0.9],
-  [8, W.PENCIL.r],
-  [22, W.PENCIL.r],
+  [8, layout.PENCIL.r],
+  [22, layout.PENCIL.r],
   [22, 1.8],
   [46, 1.8],
   [46, 1.4],
-  [W.PENCIL.len, 1.4],
+  [layout.PENCIL.len, 1.4],
 ];
-export function pencil({ tip, axis }: W.PencilPose) {
+export function pencil({ tip, axis }: layout.PencilPose) {
   const F = kit.frameAlong(tip, axis);
   return kit.solidSvg(kit.turned(PENCIL_PROFILE, F, 28), {
     tone: "hi",
     crease: "lo",
-    inner: kit.lineSvg(kit.ribsOf(F, 9.5, 20.5, W.PENCIL.r, 14), "lo"),
+    inner: kit.lineSvg(kit.ribsOf(F, 9.5, 20.5, layout.PENCIL.r, 14), "lo"),
   });
 }
 
@@ -576,9 +593,9 @@ export function pencil({ tip, axis }: W.PencilPose) {
  * the board to the page that came from it.
  */
 export function guides(T: number) {
-  const toFilm = W.guideAt(1, T);
-  const toPage = W.linkAt(T);
-  const pose = W.pageAt(T);
+  const toFilm = layout.guideAt(1, T);
+  const toPage = layout.linkAt(T);
+  const pose = layout.pageAt(T);
   let out = "";
   const run = (from: Point3, to: Point3, part: number) => {
     if (part <= 0.01) return;
@@ -586,16 +603,30 @@ export function guides(T: number) {
     out += kit.segment(from, [reach(0), reach(1), reach(2)]);
   };
   for (const right of [false, true]) {
-    const sx = right ? W.SHEET.x + W.SHEET.w - 0.4 : W.SHEET.x + 0.4;
-    const fx = right ? W.FRAME.x + W.FRAME.w - 0.6 : W.FRAME.x + 0.6;
-    const fy = W.FRAME.y + 0.6;
-    const sketch = onSheet(W.sketchAt(T), sx, W.SHEET.d - 0.4, W.PAPER);
-    const film = onSheet(W.filmAt(T), sx, W.SHEET.d - 0.4, W.PAPER);
-    const page = onSheet(pose, fx, PAGE_BOTTOM - fy, W.PANEL);
+    const sx = right
+      ? layout.SHEET.x + layout.SHEET.w - 0.4
+      : layout.SHEET.x + 0.4;
+    const fx = right
+      ? layout.BROWSER.x + layout.BROWSER.w - 0.6
+      : layout.BROWSER.x + 0.6;
+    const fy = layout.BROWSER.y + 0.6;
+    const sketch = onSheet(
+      layout.sketchAt(T),
+      sx,
+      layout.SHEET.d - 0.4,
+      layout.PAPER,
+    );
+    const film = onSheet(
+      layout.filmAt(T),
+      sx,
+      layout.SHEET.d - 0.4,
+      layout.PAPER,
+    );
+    const page = onSheet(pose, fx, PAGE_BOTTOM - fy, layout.PANEL);
     run(sketch, film, toFilm);
     run(film, page, toPage);
-    run([fx, fy, W.PAPER], [fx, pose.y, W.PAPER], toPage);
-    if (toPage > 0.99) run([fx, pose.y, W.PAPER], [fx, pose.y, pose.z], 1);
+    run([fx, fy, layout.PAPER], [fx, pose.y, layout.PAPER], toPage);
+    if (toPage > 0.99) run([fx, pose.y, layout.PAPER], [fx, pose.y, pose.z], 1);
   }
   return kit.lineSvg(out, "mid", "board-axis");
 }
@@ -606,10 +637,10 @@ export function guides(T: number) {
  */
 export function ground() {
   const floor = -11;
-  const x0 = W.BOARD.x;
-  const y0 = W.BOARD.y;
-  const x1 = x0 + W.BOARD.w;
-  const y1 = y0 + W.BOARD.d;
+  const x0 = layout.BOARD.x;
+  const y0 = layout.BOARD.y;
+  const x1 = x0 + layout.BOARD.w;
+  const y1 = y0 + layout.BOARD.d;
   const [left, right] = [x0 - 260, x1 + 260];
   const [back, front] = [y0 - 260, y1 + 260];
   const grid = (step: number) => {
@@ -647,7 +678,7 @@ export function ground() {
 
 /** The SVG's viewBox: x, y, width and height. */
 export function viewBox(T: number) {
-  const { cx, cy, w, h } = W.viewAt(T);
+  const { cx, cy, w, h } = layout.viewAt(T);
   return [cx - w / 2, cy - h / 2, w, h]
     .map((value) => (value * kit.SCALE).toFixed(1))
     .join(" ");

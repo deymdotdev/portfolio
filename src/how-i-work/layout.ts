@@ -3,19 +3,19 @@
  * y toward the viewer, z up. T is the time in seconds: the whole drawing
  * depends on T alone, so playing it is only changing T.
  */
-import type { Plan, Point, Point3 } from "./kit";
+import type { Footprint, Point, Point3 } from "./kit";
 
 /** When each phase is finished: Discover, Plan, Build, Ship. */
 export const PHASE_ENDS = [3.8, 7.1, 10.4, 13.3];
 
 // ---------- Fixed places and sizes ----------
 
-export const BOARD: Plan = { x: -114, y: -101, w: 302, d: 170, r: 3 };
-export const SHEET: Plan = { x: -97, y: -56.5, w: 194, d: 105, r: 0.6 };
+export const BOARD: Footprint = { x: -114, y: -101, w: 302, d: 170, r: 3 };
+export const SHEET: Footprint = { x: -97, y: -56.5, w: 194, d: 105, r: 0.6 };
 /** The thickness of a sheet. */
 export const PAPER = 0.6;
 /** The browser window drawn on the sheets, and the height of its top bar. */
-export const FRAME: Plan = { x: -90, y: -52, w: 180, d: 96, r: 2 };
+export const BROWSER: Footprint = { x: -90, y: -52, w: 180, d: 96, r: 2 };
 export const CHROME = 7;
 export const RAILS = [-108, 104.2];
 export const RAIL = { y: -72, w: 3, d: 138, h: 1.6 };
@@ -40,7 +40,7 @@ export type BlockId =
   | "card-3"
   | "footer";
 /** The page's parts: each one's place on the plan, and its height as a block. */
-export const BLOCKS: (Plan & { id: BlockId; h: number })[] = [
+export const BLOCKS: (Footprint & { id: BlockId; h: number })[] = [
   { id: "header", x: -84, y: -42, w: 168, d: 9.5, r: 1.5, h: 5 },
   { id: "title-1", x: -84, y: -28.5, w: 72, d: 7.5, r: 1.2, h: 4 },
   { id: "title-2", x: -84, y: -18, w: 48, d: 7.5, r: 1.2, h: 4 },
@@ -179,7 +179,7 @@ export function noteAt(i: number, T: number): NotePose {
   };
 }
 
-const SHEET_BOTTOM = SHEET.y + SHEET.d;
+export const SHEET_BOTTOM = SHEET.y + SHEET.d;
 export const sketchAt = (T: number) =>
   toHolder(T, 2.3, 0, SHEET_BOTTOM, SKETCH);
 /** On the board the sketch lies over the film. In the holder it is behind it. */
@@ -276,7 +276,7 @@ export interface PagePose extends SheetPose {
   press: number;
 }
 export const pageAt = (T: number): PagePose => ({
-  ...toHolder(T, 11, 2, FRAME.y + FRAME.d, PAPER),
+  ...toHolder(T, 11, 2, BROWSER.y + BROWSER.d, PAPER),
   on: T > 10.45,
   t: panelAt(T),
   lit: T > 11,

@@ -110,7 +110,8 @@
 /*
  * The accent is not a Tailwind color on purpose: it may appear only on link
  * underlines, hover, focus and selection, never as a fill or text at rest.
- * Only the interaction rules below use these.
+ * Only interaction rules use these: the ones below, and those in
+ * how-i-work/how-i-work.css.
  */
 :root {
   color-scheme: light;

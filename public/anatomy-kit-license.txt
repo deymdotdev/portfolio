@@ -1,5 +1,5 @@
-The file kit.ts in this folder is adapted from the Anatomy drawing kit,
-which is under this license:
+The drawing in the How I work section uses code adapted from the Anatomy
+drawing kit, which is under this license:
 
 MIT License
 

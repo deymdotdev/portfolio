@@ -4,8 +4,8 @@
  * hide the parts behind it. Changing it makes parts overlap wrongly.
  */
 import * as kit from "./kit";
-import type { Plan, Point } from "./kit";
-import * as W from "./layout";
+import type { Footprint, Point } from "./kit";
+import * as layout from "./layout";
 import * as parts from "./parts";
 
 const DISCOVER = 1;
@@ -15,7 +15,7 @@ const SHIP = 4;
 const NO_PHASE = 0;
 
 type Style = Partial<Parameters<typeof kit.solidSvg>[1]>;
-const box = (plan: Plan, z: number, h: number, style: Style = {}) =>
+const box = (plan: Footprint, z: number, h: number, style: Style = {}) =>
   kit.solidSvg(kit.slabOf(plan, z, h, 4), { tone: "mid", ...style });
 
 /** One layer. Pointing at it or pressing it belongs to its phase. */
@@ -25,7 +25,7 @@ const layer = (phase: number, svg: string) =>
 const live = (name: string, svg = "") => `<g data-live="${name}">${svg}</g>`;
 
 function board() {
-  const { x, y, w, d } = W.BOARD;
+  const { x, y, w, d } = layout.BOARD;
   const feet: Point[] = [
     [x + 8, y + 8],
     [x + w - 8, y + 8],
@@ -43,13 +43,13 @@ function board() {
   return (
     // An SVG blur, not a CSS one: Safari ignores CSS blur inside an SVG.
     `<filter id="board-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>` +
-    `<path class="iso-halo" filter="url(#board-blur)" d="${kit.slabOf(W.BOARD, -11, 6).fill}"/>` +
+    `<path class="iso-halo" filter="url(#board-blur)" d="${kit.slabOf(layout.BOARD, -11, 6).fill}"/>` +
     feet
       .map((foot) =>
         kit.solidSvg(kit.cylinder(foot, 6, -11, 4, 28), { tone: "mid" }),
       )
       .join("") +
-    box(W.BOARD, -7, 7, {
+    box(layout.BOARD, -7, 7, {
       tone: "hi",
       crease: "lo",
       className: "board-wood",
@@ -60,8 +60,8 @@ function board() {
 }
 
 const step = (n: number) => {
-  const { y, d, h } = W.STEPS[n];
-  return box({ x: W.STAND.x, y, w: W.STAND.w, d, r: 0 }, 0, h, {
+  const { y, d, h } = layout.STEPS[n];
+  return box({ x: layout.STAND.x, y, w: layout.STAND.w, d, r: 0 }, 0, h, {
     tone: "hi",
     crease: "lo",
   });
@@ -69,10 +69,10 @@ const step = (n: number) => {
 
 /** The top step, and the two arms and the bar that lean like the sheets do. */
 function stand() {
-  const { seat, h } = W.STEPS[0];
-  const { arms, arm, reach, thick } = W.STAND;
-  const c = Math.cos((W.LEAN * Math.PI) / 180);
-  const s = Math.sin((W.LEAN * Math.PI) / 180);
+  const { seat, h } = layout.STEPS[0];
+  const { arms, arm, reach, thick } = layout.STAND;
+  const c = Math.cos((layout.LEAN * Math.PI) / 180);
+  const s = Math.sin((layout.LEAN * Math.PI) / 180);
   const at = (up: number, behind: number): Point => [
     seat - c * up - s * behind,
     h + s * up - c * behind,
@@ -104,12 +104,16 @@ function stand() {
 }
 
 const rail = (x: number) =>
-  box({ x, y: W.RAIL.y, w: W.RAIL.w, d: W.RAIL.d, r: 0.6 }, 0, W.RAIL.h);
+  box(
+    { x, y: layout.RAIL.y, w: layout.RAIL.w, d: layout.RAIL.d, r: 0.6 },
+    0,
+    layout.RAIL.h,
+  );
 
 /** The tray for the open question. Its back is behind the notes, its front is over them. */
 function tray() {
-  const { x, y, w, d, floor, h, wall } = W.TRAY;
-  const side = (plan: Omit<Plan, "r">) =>
+  const { x, y, w, d, floor, h, wall } = layout.TRAY;
+  const side = (plan: Omit<Footprint, "r">) =>
     box({ ...plan, r: 0 }, floor, h - floor, { crease: "lo" });
   const inside = { y: y + wall, w: wall, d: d - 2 * wall };
   return {
@@ -142,7 +146,7 @@ export function scene() {
     layer(SHIP, stand()),
     layer(SHIP, step(1)),
     layer(SHIP, step(2)),
-    ...W.RAILS.map((x) => layer(PLAN, rail(x))),
+    ...layout.RAILS.map((x) => layer(PLAN, rail(x))),
     layer(BUILD, parts.boardSheet()),
     // Parts that pass in front of or behind another part are here twice, and
     // only one of the two shows at a time.
@@ -151,7 +155,7 @@ export function scene() {
     layer(PLAN, live("film-flat", parts.flatFilm())),
     layer(PLAN, live("film-up")),
     layer(SHIP, live("page")),
-    ...W.BLOCKS.map(({ id }) => layer(BUILD, live(id))),
+    ...layout.BLOCKS.map(({ id }) => layer(BUILD, live(id))),
     layer(SHIP, live("lip-over", parts.lip())),
     layer(BUILD, live("square", parts.square())),
     layer(PLAN, live("pencil-under")),
@@ -159,7 +163,7 @@ export function scene() {
     layer(PLAN, live("pencil-over")),
     layer(DISCOVER, live("sketch-over")),
     layer(DISCOVER, back),
-    ...W.NOTES.map((_, i) => layer(DISCOVER, live(`note-${i}`))),
+    ...layout.NOTES.map((_, i) => layer(DISCOVER, live(`note-${i}`))),
     layer(DISCOVER, front),
     layer(PLAN, eraser()),
     layer(NO_PHASE, `<g class="board-guide">${live("guides")}</g>`),

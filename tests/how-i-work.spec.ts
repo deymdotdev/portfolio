@@ -57,7 +57,6 @@ async function openWithStoppedClock(page: Page) {
   await page.goto("/");
   await expect(drawing(page)).toBeAttached();
   await page.clock.pauseAt(60_000);
-  await drawing(page).scrollIntoViewIfNeeded();
 }
 /** Does the drawing look different half a second later? */
 async function drawingMoves(page: Page) {
@@ -94,6 +93,7 @@ test.describe("with reduced motion", () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openWithStoppedClock(page);
+    await drawing(page).scrollIntoViewIfNeeded();
   });
 
   test("the finished drawing stays still until a button is pressed", async ({
@@ -111,13 +111,14 @@ test.describe("with reduced motion", () => {
     page,
   }) => {
     for (let press = 0; press < 2; press++) {
-      await phaseButton(page, "Discover").click();
-      await expect(mainButton(page, "Pause")).toBeVisible();
+      await phaseButton(page, "Plan").click();
       expect(await drawingMoves(page)).toBe(true);
 
-      // Discover takes 3.8 seconds. "Play all", not "Replay all", because the
-      // later phases haven't played.
-      await page.clock.runFor(3500);
+      // Plan takes 3.3 seconds. A phase in the middle shows that it starts at
+      // its own beginning and doesn't run on into Build.
+      await page.clock.runFor(2500);
+      await expect(mainButton(page, "Pause")).toBeVisible();
+      await page.clock.runFor(500);
       await expect(mainButton(page, "Play all")).toBeVisible();
       expect(await drawingMoves(page)).toBe(false);
     }
@@ -164,8 +165,20 @@ test("plays once by itself when it comes into view, and never breaks the securit
   const violations = await collectPolicyViolations(page);
   await openWithStoppedClock(page);
 
+  await expect(mainButton(page, "Play all")).toBeVisible();
+  await drawing(page).scrollIntoViewIfNeeded();
   await expect(mainButton(page, "Pause")).toBeVisible();
-  await page.clock.runFor(14_000);
+  await page.clock.runFor(12_500);
+  await expect(mainButton(page, "Pause")).toBeVisible();
+  await page.clock.runFor(1500);
+  await expect(mainButton(page, "Replay all")).toBeVisible();
+
+  // Out of view and back: it doesn't play again.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(drawing(page)).not.toBeInViewport();
+  await drawing(page).scrollIntoViewIfNeeded();
+  await expect(drawing(page)).toBeInViewport({ ratio: 0.5 });
+  await page.clock.runFor(100);
   await expect(mainButton(page, "Replay all")).toBeVisible();
   expect(await violations()).toEqual([]);
 });

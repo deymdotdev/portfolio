@@ -2,8 +2,9 @@
  * The drawing kit: turns 3D shapes into SVG paths, seen from one fixed camera.
  *
  * Adapted from the Anatomy drawing kit, MIT License, Copyright (c) 2026 Ryan.
- * The full notice is in ./LICENSE. Only what the How I work drawing uses is
- * here, typed, and fixed to this drawing's camera.
+ * The full notice is public/anatomy-kit-license.txt, so it ships with the site.
+ * Only what the How I work drawing uses is here, typed, and fixed to this
+ * drawing's camera.
  *
  * The world: x runs across the board, y toward the viewer, z up. There is no
  * perspective: iso() turns a world point into a page point with a few
@@ -15,7 +16,7 @@
 export type Point = [x: number, y: number];
 export type Point3 = [x: number, y: number, z: number];
 /** A rounded rectangle on the floor, seen from above. */
-export interface Plan {
+export interface Footprint {
   x: number;
   y: number;
   w: number;
@@ -30,7 +31,7 @@ export interface Placement {
   v: Point3;
 }
 /** The SVG paths of one solid. */
-export interface SolidPaths {
+interface SolidPaths {
   fill: string;
   outline: string;
   crease: string;
@@ -104,7 +105,7 @@ export function moveBy(by: Point3) {
 // ---------- Shapes on the floor ----------
 
 /** The outline of a rounded rectangle, with `steps` points per quarter turn. */
-export function ringOf({ x, y, w, d, r }: Plan, steps = 8): Point[] {
+export function ringOf({ x, y, w, d, r }: Footprint, steps: number): Point[] {
   const radius = Math.max(0, Math.min(r, w / 2, d / 2));
   const count = radius > 0 ? steps : 0;
   const corners = [
@@ -121,7 +122,12 @@ export function ringOf({ x, y, w, d, r }: Plan, steps = 8): Point[] {
   );
 }
 
-export function circleRing(cx: number, cy: number, radius: number, steps = 40) {
+export function circleRing(
+  cx: number,
+  cy: number,
+  radius: number,
+  steps: number,
+) {
   return Array.from({ length: steps }, (_, step): Point => {
     const angle = (step / steps) * TAU;
     return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
@@ -277,7 +283,7 @@ export function extrude(ring: Point[], z: number, height: number): SolidPaths {
   };
 }
 
-export const slabOf = (plan: Plan, z: number, height: number, steps = 8) =>
+export const slabOf = (plan: Footprint, z: number, height: number, steps = 8) =>
   extrude(ringOf(plan, steps), z, height);
 
 export const cylinder = (
