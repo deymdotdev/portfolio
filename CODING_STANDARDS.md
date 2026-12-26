@@ -9,3 +9,11 @@ A test states its expected value literally, or reads it from the source of truth
 **Why:** if the expected value comes from the code under test, a bug there makes the code and the test agree, and the test passes while proving nothing.
 
 **Example:** the content security policy test reads the policy from `vercel.json` itself, not from `vercel-headers.ts`, the module the preview server uses to send it.
+
+## A test checks for the result it names
+
+A test looks for the wanted result itself, on the element it names. "Something changed" is enough only when change is the behavior being tested. For each new test, the reviewer names one way to break the feature that the test would miss.
+
+**Why:** a before-and-after comparison passes on any side effect, so the test can pass while the feature is broken.
+
+**Example:** the sidebar focus ring test first passed when a neighbor's ring disappeared. It now looks for the ring's color beside the focused control.
