@@ -18,16 +18,24 @@ My only finished project is an older PHP capstone, so a hiring manager can't yet
 A milestone is one result someone can use: one main grilling session, one spec, its tickets and one version. It's a group of work, not a date.
 
 One milestone at a time: grill it, build it, then choose the next. Later milestones can change.
-- **Milestone 1, now:** foundation. Ends when a hiring manager can read my work and contact me, on any device. Project work is shown as text; images come in milestone 2.
-- **Milestone 2, next:** page parts. Ends when a hiring manager can find and judge my projects quickly, on any device. Covers the hero, links, Projects section, sidebar, top bar, and the other sections chosen in milestone 1.
-- **Candidates:** milestone 3, surface and images; milestone 4, sidebar character and appreciation button. I choose which effects belong in version 1 after milestone 2 is live.
+- **Milestone 1, done (v0.1.0):** foundation. A hiring manager can read my work and contact me, on any device.
+- **Milestone 2, next:** project images. Done when a hiring manager can see my capstone working in real screens and judge it from its case study, on any device. Covers the project card, the case study images and how a project without images looks. The hero, sidebar and top bar stay as they are.
+- **Candidates after milestone 2:**
+  - milestone 3, finishing the look: portrait, final grain, decorative lines, How I work on phones;
+  - milestone 4, sidebar character and appreciation button;
+  - other effects: theme toggle, spotlight, changing identity.
+
+  I choose which of them belong in version 1 at my effects checkpoint, after milestone 2 is live.
+- **After the portfolio milestones:** the Daily Time Record app, in its own repo with its own planning. I plan to build it once the portfolio is finished or I'm satisfied with it, and I can start it anytime. Its card says "Building" until it's finished.
+- **Last:** ready to send. The site can reach version 1 without the app, but I don't send it until the app is finished and on the site (see the list below).
 
 ## Before the site is sent
 Live, version 1 and sent are three separate moments. Before I send the site to any company:
-- at least one finished project besides the capstone is on the site;
+- at least one finished project besides the capstone is on the site. I plan for this to be the Daily Time Record app;
 - noindex is removed (a small ticket);
 - the one-story check: resume, LinkedIn, GitHub and Credly describe me the same way;
 - my GitHub profile has a README, and the portfolio repo is pinned;
+- this repo's README tells how I built the site, because "How I built this" links to it;
 - I decide on analytics.
 
 ## Non-goals
@@ -74,13 +82,13 @@ Milestone 1's questions were settled in planning on 2026-12-23 (see Solution).
 - Facts about the Daily Time Record app (name, problem, role, tools, images).
 
 **Shared**
-- Milestone 2 · Projects section layout, certificate card, placeholder look, sidebar presentation and scroll highlight, theme toggle
-- Milestone 2 · Portrait: whether to use one, then which, for the hero and About
-- Milestone 2 · The capstone's shot list, and where its video lives
-- After milestone 2 · Which effects belong in version 1: texture, lines, portrait treatment, changing identity, spotlight, theme toggle animation, fire button
-- Milestone 3 · Surface and images, including the final grain; whether decorative lines stay (checkpoint)
-- Milestone 4 · The spotlight, if kept
+- Milestone 2 · Project card layout with real images, and how a project without images looks
+- Milestone 2 · The capstone's shot list; whether it needs a video, and where that lives
+- After milestone 2 · Which effects belong in version 1: texture, lines, portrait treatment, changing identity, spotlight, theme toggle and its animation, fire button
+- Milestone 3 · Portrait: whether to use one, then which, and where
+- Milestone 3 · The final grain; whether decorative lines stay (checkpoint)
+- Milestone 3 · Whether the certificate card or sidebar needs any change, including a scroll highlight
 
 **Delegated**
-- Milestone 3 · How to build the background texture
-- Milestone 4 · Where the appreciation button's tap count is stored
+- Milestone 3 · How to build the background texture, if the current grain isn't kept
+- After milestone 2 · Where the appreciation button's tap count is stored, if the button is kept

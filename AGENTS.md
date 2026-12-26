@@ -39,7 +39,7 @@ For design work, read docs/design/visual-direction.md first. It sets the directi
 
 ## Tools and dependencies
 
-Before adding a tool or dependency, explain what problem it solves here and wait for my OK. I have to be able to explain and maintain everything in this project.
+Before adding a tool, explain what problem it solves here and wait for my OK. A tool here means a new dependency, an outside service or a CI action. Using what's already installed needs no approval. I have to be able to explain and maintain everything in this project.
 
 ## Checks
 
