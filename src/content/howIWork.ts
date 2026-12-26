@@ -47,7 +47,7 @@ export const howIWork: HowIWork = {
       title: "Ship",
       lead: "Launch smoothly, ready for real users.",
       detail:
-        "Enforce code reviews, automated CI/CD checks, and clean releases.",
+        "Review every change, pass automated checks, and publish clean releases.",
     },
   ],
   mainButton: { play: "Play all", pause: "Pause", replay: "Replay all" },

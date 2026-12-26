@@ -22,7 +22,8 @@ const phases = [
   {
     title: "Ship",
     lead: "Launch smoothly, ready for real users.",
-    detail: "Enforce code reviews, automated CI/CD checks, and clean releases.",
+    detail:
+      "Review every change, pass automated checks, and publish clean releases.",
   },
 ];
 const intro =
