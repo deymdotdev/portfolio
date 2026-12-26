@@ -210,6 +210,66 @@ test("a phase's title turns the hover-text color on hover and keyboard focus, wi
   }
 });
 
+for (const viewport of [desktop, phone]) {
+  test(`at ${viewport.width}px the keyboard focus ring surrounds the whole phase, clear of the others and the window's edges`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await mainButton(page, "Replay all").focus();
+
+    for (const [i, { title }] of phases.entries()) {
+      await page.keyboard.press("Tab");
+      await expect(phaseButton(page, title)).toBeFocused();
+      const { ring, style, words, others } = await section(page)
+        .getByRole("listitem")
+        .evaluateAll((items: HTMLElement[], i) => {
+          const edges = (element: Element) => {
+            const { left, top, right, bottom } =
+              element.getBoundingClientRect();
+            return { left, top, right, bottom };
+          };
+          // The ring is drawn on the button's ::before, placed in the phase.
+          const css = getComputedStyle(
+            items[i].querySelector("button")!,
+            "::before",
+          );
+          const phase = edges(items[i]);
+          const out =
+            parseFloat(css.outlineOffset) + parseFloat(css.outlineWidth);
+          return {
+            ring: {
+              left: phase.left + parseFloat(css.left) - out,
+              top: phase.top + parseFloat(css.top) - out,
+              right: phase.right - parseFloat(css.right) + out,
+              bottom: phase.bottom - parseFloat(css.bottom) + out,
+            },
+            style: `${css.outlineWidth} ${css.outlineStyle} ${css.outlineColor}`,
+            words: [...items[i].querySelectorAll("[data-play-icon], p")].map(
+              edges,
+            ),
+            others: items.filter((_, other) => other !== i).map(edges),
+          };
+        }, i);
+
+      expect(style).toBe("2px solid rgb(96, 16, 26)");
+      for (const part of words) {
+        expect(ring.top).toBeLessThan(part.top);
+        expect(ring.bottom).toBeGreaterThan(part.bottom);
+        expect(ring.left).toBeLessThan(part.left);
+        expect(ring.right).toBeGreaterThan(part.right);
+      }
+      for (const other of others)
+        expect(
+          ring.bottom <= other.top + 0.1 || ring.top >= other.bottom - 0.1,
+        ).toBe(true);
+      expect(ring.left).toBeGreaterThan(0);
+      expect(ring.right).toBeLessThan(viewport.width);
+    }
+  });
+}
+
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   test(`at 390px, pressing Ship while the drawing is off screen brings it into view and plays Ship (reduced motion: ${reducedMotion})`, async ({
     page,

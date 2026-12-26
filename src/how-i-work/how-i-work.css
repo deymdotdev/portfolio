@@ -146,6 +146,19 @@
     position: absolute;
     inset: 0;
   }
+  /* The site's focus ring, round the whole phase instead of the title row. */
+  & button:focus-visible {
+    outline: none;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: var(--ring-inset, 0) 0;
+      border-radius: 2px;
+      outline: 2px solid var(--ring);
+      outline-offset: 3px;
+    }
+  }
   & p {
     padding-left: var(--indent);
     text-wrap: pretty;
@@ -157,6 +170,8 @@
 @container (min-width: 672px) {
   .board-phase {
     --indent: 2.375rem;
+    /* The phases touch here. This keeps the ring, 5px out, inside its own. */
+    --ring-inset: 5px;
     padding-bottom: --spacing(2);
 
     & button,
