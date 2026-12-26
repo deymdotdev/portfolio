@@ -352,13 +352,15 @@ export function mountBoard({
   /** The drawing's place at the last frame of a scroll to it. Null when there's no scroll. */
   let scrollingFrom: number | null = null;
   let stillFrames = 0;
-  /** On phones the phases are under the drawing, so a press can find it off screen. */
+  /** On phones the phases are under the drawing, so a press can find it cut off or off screen. */
   function scrollToDrawing() {
     const { top, bottom } = svg.getBoundingClientRect();
     // The page's scroll padding: the fixed top bar covers this part.
     const { scrollPaddingTop } = getComputedStyle(document.documentElement);
     scrollingFrom = null;
-    if (bottom > parseFloat(scrollPaddingTop) && top < innerHeight) return;
+    // Already all in view, give or take a pixel of rounding.
+    if (top > parseFloat(scrollPaddingTop) - 1 && bottom < innerHeight + 1)
+      return;
     scrollingFrom = top;
     stillFrames = 0;
     const { matches } = matchMedia("(prefers-reduced-motion: reduce)");

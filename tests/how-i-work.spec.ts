@@ -249,21 +249,28 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
   });
 }
 
-test("pressing a phase doesn't scroll when part of the drawing is in view", async ({
+test("pressing a phase brings a cut-off drawing fully into view, and then doesn't scroll again", async ({
   page,
 }) => {
   await page.setViewportSize(phone);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openWithStoppedClock(page);
-  // Leaves the lower half of the drawing in view.
+  // Leaves only the lower half of the drawing in view.
   await drawing(page).evaluate((svg) => {
     const { top, height } = svg.getBoundingClientRect();
     window.scrollBy({ top: top + height / 2, behavior: "instant" });
   });
-  const before = await page.evaluate(() => window.scrollY);
+  const top = async () => Math.round((await drawing(page).boundingBox())!.y);
+  expect(await top()).toBeLessThan(0);
+
+  await phaseButton(page, "Discover").click();
+  await expect.poll(top).toBe(80);
+
+  // All of it is in view now, further down than a scroll would put it.
+  await page.evaluate(() => window.scrollBy({ top: -60, behavior: "instant" }));
   await phaseButton(page, "Discover").click();
   await expect(mainButton(page, "Pause")).toBeVisible();
-  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  expect(await top()).toBe(140);
 });
 
 test.describe("layout", () => {
