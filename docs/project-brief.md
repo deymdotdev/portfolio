@@ -25,8 +25,8 @@ One milestone at a time: grill it, build it, then choose the next. Later milesto
   - **Done:** the screens go live without waiting for the video, but the milestone isn't done until the video is live.
   - **If time runs long,** these move out, in this order: the portrait's parallax, the bottom bar, the theme switch, the portrait. The capstone work never waits for them.
 - **Candidates after milestone 2:**
-  - milestone 3, finishing the look: final grain, page-wide decorative lines, How I work on phones, the theme switch's animation, the certificate card;
-  - milestone 4, sidebar character and appreciation button;
+  - milestone 3, finishing the look: final grain, page-wide decorative lines, How I work on phones, the certificate card;
+  - milestone 4, sidebar character and appreciation button, with the theme switch's animation;
   - other effects: spotlight, changing identity.
 
   I choose which of them belong in version 1 at my effects checkpoint, after milestone 2 is live.
