@@ -19,11 +19,15 @@ A milestone is one result someone can use: one main grilling session, one spec, 
 
 One milestone at a time: grill it, build it, then choose the next. Later milestones can change.
 - **Milestone 1, done (v0.1.0):** foundation. A hiring manager can read my work and contact me, on any device.
-- **Milestone 2, next:** project images. Done when a hiring manager can see my capstone working in real screens and judge it from its case study, on any device. Covers the project card, the case study images and how a project without images looks. The hero, sidebar and top bar stay as they are.
+- **Milestone 2, next:** the capstone in real screens. On any device, a hiring manager quickly sees who I am, watches my capstone work in real screens and a short video, and can judge it from its case study.
+  - **Capstone:** its screens, its video, a corrected case study, and the Projects section with its new cards.
+  - **Page parts:** link states, the sidebar, a Light / System / Dark theme switch, a bottom bar below 1024px, the hero, and a portrait with its treatment.
+  - **Done:** the screens go live without waiting for the video, but the milestone isn't done until the video is live.
+  - **If time runs long,** these move out, in this order: the portrait's parallax, the bottom bar, the theme switch, the portrait. The capstone work never waits for them.
 - **Candidates after milestone 2:**
-  - milestone 3, finishing the look: portrait, final grain, decorative lines, How I work on phones;
-  - milestone 4, sidebar character and appreciation button;
-  - other effects: theme toggle, spotlight, changing identity.
+  - milestone 3, finishing the look: final grain, page-wide decorative lines, How I work on phones, the certificate card;
+  - milestone 4, sidebar character and appreciation button, with the theme switch's animation;
+  - other effects: spotlight, changing identity.
 
   I choose which of them belong in version 1 at my effects checkpoint, after milestone 2 is live.
 - **After the portfolio milestones:** the Daily Time Record app, in its own repo with its own planning. I plan to build it once the portfolio is finished or I'm satisfied with it, and I can start it anytime. Its card says "Building" until it's finished.
@@ -57,10 +61,8 @@ Decided unless planning finds a serious problem. If it does, say so and explain 
 
 ## Constraints
 - **Privacy:** `context/` is private and never committed. Nothing from the "Keep private" list in my context file goes into commits, issues, pull requests or public docs.
-- **Images and PDFs:** a photo or PDF has its metadata removed before it becomes public, and a photo is also compressed, because my photos carry location data and a PDF can carry my name, software and file paths.
-- **Demo data:** screenshots and videos use made-up data only, because real client and employee data is confidential.
+- **Public files, demo data and new tools:** the rules are in `AGENTS.md`, under Private sources and Tools and dependencies.
 - **Cost:** free plans only, because this is a personal project with no budget.
-- **Dependencies:** explain the problem a new one solves here, and wait for my OK.
 
 ## Solution
 Decided in milestone 1 planning. The spec holds the decisions: milestone 1 spec, issue #1. Terms are in `GLOSSARY.md`, and the hard-to-reverse choices are in `docs/adr/`.
@@ -76,18 +78,15 @@ Decided in milestone 1 planning. The spec holds the decisions: milestone 1 spec,
 - **Delegated:** recommend one option. Explain in plain words what problem it solves here, what it costs me, and what happens if I skip it. I approve. Record hard-to-reverse choices as ADRs.
 
 ## Open questions
-Milestone 1's questions were settled in planning on 2026-12-23 (see Solution).
+Milestone 1's questions were settled in planning on 2026-12-23 (see Solution), and milestone 2's on 2026-12-27. How milestone 2's parts look is chosen in its prototype, before its spec.
 
 **Owner**
 - Facts about the Daily Time Record app (name, problem, role, tools, images).
 
 **Shared**
-- Milestone 2 · Project card layout with real images, and how a project without images looks
-- Milestone 2 · The capstone's shot list; whether it needs a video, and where that lives
-- After milestone 2 · Which effects belong in version 1: texture, lines, portrait treatment, changing identity, spotlight, theme toggle and its animation, fire button
-- Milestone 3 · Portrait: whether to use one, then which, and where
-- Milestone 3 · The final grain; whether decorative lines stay (checkpoint)
-- Milestone 3 · Whether the certificate card or sidebar needs any change, including a scroll highlight
+- After milestone 2 · Which of the remaining effects belong in version 1: texture, page-wide lines, changing identity, spotlight, the theme switch's animation, fire button
+- Milestone 3 · The final grain; whether page-wide decorative lines stay (checkpoint)
+- Milestone 3 · How the certificate card should look
 
 **Delegated**
 - Milestone 3 · How to build the background texture, if the current grain isn't kept

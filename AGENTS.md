@@ -19,6 +19,9 @@ Read what a task needs. Each fact has one home: point to it instead of copying i
 - docs/project-brief.md: my problem, goals, decisions, constraints and open questions. Read it before planning or any decision.
 - docs/design/visual-direction.md: visual direction (see Visual design).
 - context/project-context.md: my private facts and options (see Private sources).
+- CODING_STANDARDS.md: the rules a reviewer applies to every pull request. Read it before writing or reviewing code.
+
+The brief wins on goals, scope and constraints. The newest spec wins on the details of what it covers. If they disagree, tell me.
 
 ## Visual design
 
@@ -34,8 +37,8 @@ For design work, read docs/design/visual-direction.md first. It sets the directi
 
 - context/ holds my private sources: my context file, portrait candidates and documents. Read them when a task needs them.
 - This repo is public, and its history keeps whatever was pushed. Never copy personal details, file paths or anything from the context file's "Keep private" list into committed files, issues, pull requests or commit messages.
-- Never commit anything from context/. The only exceptions go through a ticket I approved: the contact details the site shows, the final resume, and one cleaned portrait. Before a photo or PDF goes into public/, remove its metadata, which can hold a location, a name or file paths, and compress a photo.
-- Screenshots and demos use made-up data only. Capstone screenshots and video come only from the files I approved, made from the capstone's demo copy.
+- Never commit anything from context/. The only exceptions go through a ticket I approved: the contact details the site shows, the final resume, and one cleaned portrait. Before a photo, video or PDF goes into public/, remove its metadata, which can hold a location, a name or file paths, and compress a photo.
+- Screenshots, videos and demos use made-up data only, because real client and employee data is confidential. Capstone screenshots and video come only from the files I approved, made from the capstone's demo copy.
 
 ## Tools and dependencies
 
