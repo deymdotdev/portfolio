@@ -43,8 +43,20 @@ A one-line mention of a **project** that is only planned. It has no image, no **
 _Avoid_: Planned card, roadmap, coming soon
 
 **Placeholder**:
-What fills a **project card**'s image area until real screens exist. It says plainly that it is not a screenshot.
+What fills a **project card**'s image area until real screens exist. It says plainly that there are no **screens** yet, and never suggests an interface.
 _Avoid_: FPO image, dummy image, mock screenshot
+
+**Screen**:
+A picture of a **project**'s real, working app, taken from the app itself. It may be cropped, but what it shows is never redrawn or edited.
+_Avoid_: Mockup, screengrab, render
+
+**Demo copy**:
+The private copy of the **capstone** that runs with made-up data. Every capstone **screen** and all app footage in its video come from it.
+_Avoid_: Live site, live demo, staging
+
+**Explanation**:
+A part of a **project**'s video that is not app footage, such as a diagram or a sketch. It is always labelled as one.
+_Avoid_: Animation, b-roll, simulation
 
 **Capstone**:
 The owner's university capstone **project**: their first finished **project**, built alone for a real company. On cards it goes by its short title, "AI Content Generator and Template Hub".
@@ -53,7 +65,7 @@ _Avoid_: Thesis, BoydTech project
 ## Page parts
 
 **Frame**:
-What every page sits in: the **sidebar** on wide screens, the **top bar** on phones.
+What every page sits in: the **sidebar** from 1024px, the **top bar** below it.
 _Avoid_: Layout, shell, chrome
 
 **Sidebar**:
@@ -61,12 +73,28 @@ The part of the **frame** on wide screens that always shows the owner's name, ro
 _Avoid_: Nav, side menu, rail
 
 **Top bar**:
-The part of the **frame** on phones: the owner's name and a Menu button that opens the section and contact links.
+The part of the **frame** below 1024px: the owner's name and a Menu button that opens the section and contact links. The **bottom bar** will replace it.
 _Avoid_: Header, hamburger, mobile nav
 
+**Bottom bar**:
+The planned replacement for the **top bar**: one row of links at the bottom of the screen, to the top of the home page, its sections and the contact details.
+_Avoid_: Tab bar, dock, mobile nav
+
+**Theme switch**:
+The small control for choosing Light, System or Dark. System follows the visitor's device.
+_Avoid_: Theme toggle, dark mode button
+
 **Hero**:
-The top of the home page: name, role line, a short introduction, the **main action** and the **resume**.
+The top of the home page: name, role line, a short introduction, the **main action**, the **resume**, the **facts row** and the **portrait**.
 _Avoid_: Banner, splash, intro section
+
+**Facts row**:
+Three short facts in words at the foot of the **hero**: availability, place and main tools.
+_Avoid_: Stats row, badges
+
+**Portrait**:
+The one photo of the owner, in the **hero**. It is always shown with its treatment, never as a plain photo.
+_Avoid_: Headshot, avatar, profile picture
 
 **Projects section**:
 The home page section that holds the **project cards** and the **Up next** list.
@@ -83,7 +111,7 @@ _Avoid_: Job history, resume section, background
 ## Look
 
 **Accent**:
-The site's one color. It appears only on things that respond to the visitor, such as link underlines, hover, focus and selection, and never at rest.
+The site's one color. It appears only on things that respond to the visitor: hover, focus, press and selection. At rest, the accent appears only as the thin underline on links.
 _Avoid_: Brand color, highlight, primary color
 
 **Hairline**:
