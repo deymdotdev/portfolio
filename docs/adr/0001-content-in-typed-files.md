@@ -11,4 +11,4 @@ All of the site's words and lists live in typed TypeScript files under `src/cont
 
 - Editing text means editing a `.ts` file and opening a pull request, like any other change.
 - If case studies grow long and full of images, moving them to MDX would touch every case study and its rendering. That is the point to revisit this decision.
-- Checked on 2026-12-27, while planning milestone 2: one case study with four screens and a video still fits typed files, as one new kind of block. Check again when a second case study arrives.
+- Checked on 2026-12-30, while planning milestone 2: one case study with eleven screens and a video still fits typed files, as one new kind of block. Check again when a second case study arrives.
