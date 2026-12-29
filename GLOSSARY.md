@@ -31,7 +31,7 @@ The one word that says where a **project** stands: *Finished* or *Building*.
 _Avoid_: Stage, progress, state
 
 **Project card**:
-The short summary of one **project** in the **Projects section**: title, one-line summary, **status**, years, role and a few tools. Only a finished **project**'s card links to a **case study**.
+The short view of one **project** in the **Projects section**: a picture, its title and one line with its years, or its **status** while it's being built. Only a finished **project**'s card opens a **case study**.
 _Avoid_: Tile, thumbnail, gallery item
 
 **Case study**:
@@ -85,15 +85,11 @@ The small control for choosing Light, System or Dark. System follows the visitor
 _Avoid_: Theme toggle, dark mode button
 
 **Hero**:
-The top of the home page: name, role line, a short introduction, the **main action**, the **resume**, the **facts row** and the **portrait**.
+The top of the home page: name, role line, a short introduction, the **main action**, the **resume** and the **portrait**. Below 1024px it also shows the **status line**.
 _Avoid_: Banner, splash, intro section
 
-**Facts row**:
-Three short facts in words at the foot of the **hero**: availability, place and main tools.
-_Avoid_: Stats row, badges
-
 **Portrait**:
-The one photo of the owner, in the **hero**. It is always shown with its treatment, never as a plain photo.
+The one photo of the owner, in the **hero** on tablets and computers. It is always shown with its treatment, never as a plain photo.
 _Avoid_: Headshot, avatar, profile picture
 
 **Projects section**:

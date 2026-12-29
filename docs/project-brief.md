@@ -15,17 +15,17 @@ My only finished project is an older PHP capstone, so a hiring manager can't yet
 - **Version 1 is ready when:** I'm satisfied with the whole look and would share the site without changing it first. A hiring manager can read my work, judge its quality and contact me. It has my real content (unfinished projects may show an honest status and a placeholder image), and is readable, fast, and usable by keyboard and on a phone. After that, the main thing I add is projects.
 
 ## Milestones
-A milestone is one result someone can use: one main grilling session, one spec, its tickets and one version. It's a group of work, not a date.
+A milestone is one piece of the project that a single grilling session can plan: one spec, its tickets and one version. It can hold one result or several, as long as they make a reasonable piece to plan together. It's a group of work, not a date.
 
 One milestone at a time: grill it, build it, then choose the next. Later milestones can change.
 - **Milestone 1, done (v0.1.0):** foundation. A hiring manager can read my work and contact me, on any device.
-- **Milestone 2, next:** the capstone in real screens. On any device, a hiring manager quickly sees who I am, watches my capstone work in real screens and a short video, and can judge it from its case study.
+- **Milestone 2, next:** the capstone and the first impression. On any device, a hiring manager quickly sees who I am, finds their way around easily, watches my capstone work in real screens and a short video, and can judge it from its case study.
+  - **Why it holds two results:** their look was chosen together in one prototype, they share the same pieces (corners, links, focus and dark mode), and the portrait's lines end at the project cards.
   - **Capstone:** its screens, its video, a corrected case study, and the Projects section with its new cards.
   - **Page parts:** link states, the sidebar, a Light / System / Dark theme switch, a bottom bar below 1024px, the hero, and a portrait with its treatment.
-  - **Done:** the screens go live without waiting for the video, but the milestone isn't done until the video is live.
-  - **If time runs long,** these move out, in this order: the portrait's parallax, the bottom bar, the theme switch, the portrait. The capstone work never waits for them.
+  - **Done:** both results are live, the video included, and the done check has passed. The screens can go live before the video.
 - **Candidates after milestone 2:**
-  - milestone 3, finishing the look: final grain, page-wide decorative lines, How I work on phones, the certificate card;
+  - milestone 3, finishing the look: final grain, decorative lines beyond the first screen, How I work on phones, the certificate card;
   - milestone 4, sidebar character and appreciation button, with the theme switch's animation;
   - other effects: spotlight, changing identity.
 
@@ -78,14 +78,14 @@ Decided in milestone 1 planning. The spec holds the decisions: milestone 1 spec,
 - **Delegated:** recommend one option. Explain in plain words what problem it solves here, what it costs me, and what happens if I skip it. I approve. Record hard-to-reverse choices as ADRs.
 
 ## Open questions
-Milestone 1's questions were settled in planning on 2026-12-23 (see Solution), and milestone 2's on 2026-12-27. How milestone 2's parts look is chosen in its prototype, before its spec.
+Milestone 1's questions were settled in planning on 2026-12-23 (see Solution), and milestone 2's on 2026-12-27. How milestone 2's parts look was chosen in its prototype on 2026-12-29.
 
 **Owner**
 - Facts about the Daily Time Record app (name, problem, role, tools, images).
 
 **Shared**
-- After milestone 2 · Which of the remaining effects belong in version 1: texture, page-wide lines, changing identity, spotlight, the theme switch's animation, fire button
-- Milestone 3 · The final grain; whether page-wide decorative lines stay (checkpoint)
+- After milestone 2 · Which of the remaining effects belong in version 1: texture, decorative lines beyond the first screen, changing identity, spotlight, the theme switch's animation, fire button
+- Milestone 3 · The final grain; whether there are decorative lines beyond the first screen (checkpoint)
 - Milestone 3 · How the certificate card should look
 
 **Delegated**
