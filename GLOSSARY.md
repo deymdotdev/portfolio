@@ -125,7 +125,7 @@ _Avoid_: Background, theme, skin
 ## Planning
 
 **Milestone**:
-One result someone can use, planned in one grilling session, one spec and its tickets, and released as one version.
+One piece of the project that a single grilling session can plan, with one spec and its tickets, released as one version. It can hold one result or several.
 _Avoid_: Sprint, release
 
 **Version 1**:
