@@ -19,14 +19,17 @@ const publicFolder = process.argv[2]
 
 const KB = 1024;
 const MB = 1024 * KB;
-const screenLimit = 150 * KB;
-const coverLimit = 150 * KB;
-const videoLimit = 6 * MB;
+/**
+ * The only folders a WebP or MP4 may be in, each with the limit it sets for one
+ * file of a type.
+ */
+const mediaFolders = new Map<string, (type: string) => number>([
+  ["screens", () => 150 * KB],
+  ["video", (type) => (type === ".mp4" ? 6 * MB : 150 * KB)], // its cover
+  ["portrait", () => Infinity], // its files are added up instead, below
+]);
 /** For everything the portrait loads in one mode, together. */
 const portraitLimit = 100 * KB;
-
-/** The only folders a WebP or MP4 may be in. Each one sets a size limit. */
-const mediaFolders = ["screens", "portrait", "video"];
 
 /* ---------- What each file type needs ---------- */
 
@@ -42,6 +45,26 @@ const readers: Record<string, Reader> = {
 /** Allowed without a metadata check. Any type in neither list fails. */
 const uncheckedTypes = [".woff2", ".txt", ".svg", ".ico", ".json"];
 
+/* ---------- Metadata that can be found as text ---------- */
+
+/** Blocks that can sit among other data, in any kind of file. */
+const embeddedPatterns: [field: string, pattern: RegExp][] = [
+  ["XMP block", /<\?xpacket|<x:xmpmeta|<rdf:RDF/],
+  ["EXIF block", /Exif\0\0/],
+  ["IPTC block", /Photoshop 3\.0\0/],
+  ["encoder note", /x26[45] [-(]|Lavc\d|Lavf\d|HandBrake/],
+];
+
+function embeddedMetadata(data: Buffer): string[] {
+  return matches(embeddedPatterns, [data.toString("latin1")]);
+}
+
+function matches(patterns: [string, RegExp][], parts: string[]): string[] {
+  return patterns
+    .filter(([, pattern]) => parts.some((part) => pattern.test(part)))
+    .map(([field]) => field);
+}
+
 /* ---------- PDF ---------- */
 
 /** What each kind of metadata looks like in a PDF's text. */
@@ -52,16 +75,13 @@ const pdfPatterns: [field: string, pattern: RegExp][] = [
   ["producer", /\/Producer\b/],
   ["creation date", /\/CreationDate\b/],
   ["modification date", /\/ModDate\b/],
-  ["XMP block", /\/Metadata\b|<\?xpacket|<x:xmpmeta|<rdf:RDF/],
+  ["XMP block", /\/Metadata\b/],
   ["file ID", /\/ID\s*(\[|\d+\s+\d+\s+R)/],
-  ["EXIF block in a photo", /Exif\0\0/],
+  ...embeddedPatterns,
 ];
 
 function pdfMetadata(file: Buffer): string[] {
-  const parts = readablePdfParts(file).map(decodeNames);
-  return pdfPatterns
-    .filter(([, pattern]) => parts.some((part) => pattern.test(part)))
-    .map(([field]) => field);
+  return matches(pdfPatterns, readablePdfParts(file).map(decodeNames));
 }
 
 /**
@@ -74,26 +94,48 @@ function readablePdfParts(file: Buffer): string[] {
   if (/\/Encrypt\b/.test(text)) throw new Error("it is encrypted");
 
   const parts = [text];
-  for (const { index, 0: keyword } of text.matchAll(/(?<!end)stream\r?\n/g)) {
+  for (const { index, 0: keyword } of text.matchAll(
+    /(?<!end)stream(\r\n|\n|\r)/g,
+  )) {
     const start = index + keyword.length;
     const end = text.indexOf("endstream", start);
     const dictionary = decodeNames(
-      text.slice(text.lastIndexOf(" obj", index), index),
+      text.slice(text.lastIndexOf("obj", index), index),
     );
-    // The first filter is the outermost one, so it is undone first.
-    const filter = dictionary.match(/\/Filter\s*\[?\s*\/(\w+)/)?.[1];
-    if (!filter || filter === "DCTDecode") continue; // plain text, or a JPEG
-    if (filter !== "FlateDecode") {
-      throw new Error(`it has a stream packed with ${filter}`);
+    let data = file.subarray(start, end);
+    for (const filter of pdfFilters(dictionary)) {
+      if (filter === "DCTDecode") break; // a JPEG, searched as it is
+      if (filter !== "FlateDecode") {
+        throw new Error(`it has a stream packed with ${filter}`);
+      }
+      try {
+        data = inflateSync(data);
+      } catch {
+        throw new Error("it has a compressed stream that doesn't open");
+      }
     }
-    try {
-      const inflated = inflateSync(file.subarray(start, end));
-      parts.push(inflated.toString("latin1"));
-    } catch {
-      throw new Error("it has a compressed stream that doesn't open");
-    }
+    parts.push(data.toString("latin1"));
   }
   return parts;
+}
+
+/** How a stream is packed. The first filter is the outermost one. */
+function pdfFilters(dictionary: string): string[] {
+  if (!/\/Filter\b/.test(dictionary)) return [];
+  const list = dictionary.match(/\/Filter\s*(\[[^\]]*\]|\/\w+)/)?.[1];
+  const filters = list?.match(/\/\w+/g)?.map((name) => name.slice(1));
+  // A list may point to a filter written elsewhere in the file, as "3 0 R".
+  if (!filters || /\d\s+R\b/.test(list!)) {
+    throw new Error("it has a stream that doesn't say how it is packed");
+  }
+  // A predictor also scrambles the text. In an image or an index there is none.
+  if (
+    /\/Predictor\s+(?!1\b)/.test(dictionary) &&
+    !/\/(Image|XRef)\b/.test(dictionary)
+  ) {
+    throw new Error("it has scrambled text");
+  }
+  return filters;
 }
 
 /** A PDF may write any letter of a name as "#" and its code: /#41uthor. */
@@ -156,7 +198,7 @@ function pngMetadata(file: Buffer): string[] {
     throw new Error("it doesn't stop where the picture ends");
   }
   return chunks.flatMap(({ name, data }) => {
-    if (pngPicture.has(name)) return [];
+    if (pngPicture.has(name)) return embeddedMetadata(data);
     if (name === "iCCP") return pngProfileMetadata(data);
     if (pngFields[name]) return [pngFields[name]];
     throw unknownBlock(name);
@@ -203,7 +245,7 @@ function webpMetadata(file: Buffer): string[] {
     throw new Error("it has no picture");
   }
   return chunks.flatMap(({ name, data }) => {
-    if (webpPicture.has(name)) return [];
+    if (webpPicture.has(name)) return embeddedMetadata(data);
     if (name === "ICCP") return profileMetadata(data);
     if (webpFields[name]) return [webpFields[name]];
     throw unknownBlock(name);
@@ -244,23 +286,18 @@ function profileMetadata(profile: Buffer): string[] {
 
 /** Boxes that only hold other boxes. */
 const mp4Containers = new Set("moov trak edts mdia minf dinf stbl".split(" "));
-/** Boxes that say where each frame is, how long it shows and how to draw it. */
+/** The frames, and where each one is, how long it shows and how to draw it. */
 const mp4Picture = new Set(
   (
     "ftyp vmhd elst stts ctts cslg stss stsc stsz stco co64 sdtp sgpd sbgp " +
-    "avcC hvcC av1C vpcC pasp btrt fiel"
+    "avcC hvcC av1C vpcC pasp btrt fiel mdat"
   ).split(" "),
 );
 const mp4Fields: Record<string, string> = {
-  udta: "user data (title, encoder, location)",
   meta: "metadata block",
   uuid: "uuid block (XMP or a tool's own data)",
 };
 const mp4VideoFormats = new Set("avc1 hvc1 hev1 av01 vp09".split(" "));
-/** Notes that encoders leave among the frames themselves, and any XMP. */
-const encoderNote = /x26[45] [-(]|x265|Lavc\d|Lavf\d|HandBrake/;
-const xmpText = /<\?xpacket|<x:xmpmeta|<rdf:RDF/;
-
 function mp4Metadata(file: Buffer): string[] {
   const boxes = mp4Boxes(file);
   if (boxes[0]?.name !== "ftyp") throw new Error("it isn't an MP4");
@@ -291,17 +328,10 @@ function mp4Boxes(data: Buffer): Block[] {
 
 function mp4BoxMetadata({ name, data }: Block): string[] {
   if (mp4Containers.has(name)) return mp4Boxes(data).flatMap(mp4BoxMetadata);
-  if (mp4Picture.has(name)) return [];
+  if (mp4Picture.has(name)) return embeddedMetadata(data);
   if (mp4Fields[name]) return [mp4Fields[name]];
 
   switch (name) {
-    case "mdat": {
-      const text = data.toString("latin1");
-      return [
-        ...(encoderNote.test(text) ? ["encoder note in the frames"] : []),
-        ...(xmpText.test(text) ? ["XMP block"] : []),
-      ];
-    }
     case "free":
     case "skip":
       if (data.some((byte) => byte !== 0)) {
@@ -315,6 +345,11 @@ function mp4BoxMetadata({ name, data }: Block): string[] {
       const dates = slice(data, 4, data[0] === 1 ? 20 : 12);
       return dates.some((byte) => byte !== 0) ? ["creation date"] : [];
     }
+    case "udta":
+      // FFmpeg writes a list of tags even when there are none.
+      return mp4Boxes(data).every(isEmptyTagList)
+        ? []
+        : ["user data (title, encoder, location)"];
     case "hdlr":
       return mp4TrackMetadata(data);
     case "dref":
@@ -334,6 +369,15 @@ function mp4BoxMetadata({ name, data }: Block): string[] {
     default:
       throw unknownBlock(name);
   }
+}
+
+function isEmptyTagList({ name, data }: Block): boolean {
+  if (name !== "meta") return false;
+  return mp4Boxes(slice(data, 4, data.length)).every((box) =>
+    box.name === "hdlr"
+      ? box.data.toString("latin1").replaceAll("\0", "") === "mdirappl"
+      : box.name === "ilst" && box.data.length === 0,
+  );
 }
 
 /** A track's kind and name. The name can be the source file's. */
@@ -376,18 +420,11 @@ function problemsWith(path: string, file: Buffer): string[] {
     problems.push("is of a type that isn't allowed in public/");
   }
 
-  if ([".webp", ".mp4"].includes(type) && !mediaFolders.includes(folder)) {
-    problems.push(`belongs in one of: ${mediaFolders.join(", ")}`);
+  if ([".webp", ".mp4"].includes(type) && !mediaFolders.has(folder)) {
+    problems.push(`belongs in one of: ${[...mediaFolders.keys()].join(", ")}`);
   }
 
-  const limit =
-    folder === "screens"
-      ? screenLimit
-      : folder === "video"
-        ? type === ".mp4"
-          ? videoLimit
-          : coverLimit
-        : Infinity; // the portrait's files are added up below
+  const limit = mediaFolders.get(folder)?.(type) ?? Infinity;
   if (file.length > limit) {
     problems.push(`is ${size(file.length)}, over its limit of ${size(limit)}`);
   }

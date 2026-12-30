@@ -57,7 +57,10 @@ export async function followSectionLink(
   await page.setViewportSize(viewport);
   await page.goto(path);
   const navigation = await open(page);
-  await navigation.getByRole("link", { name: label }).click();
+  await navigation
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("link", { name: label })
+    .click();
 }
 
 /** The jump landed: the address, keyboard focus on the section, and its heading in view. */

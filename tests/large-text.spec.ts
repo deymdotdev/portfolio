@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { pages } from "./pages";
-import { openPhoneNavigation, smallPhone } from "./steps";
+import { openPhoneNavigation, phone, smallPhone } from "./steps";
 
 // Every page with the browser's own text size at 200%. Only Chromium lets a
 // test change that setting, so Safari is checked by hand.
@@ -85,15 +85,17 @@ function cutOffText(page: Page) {
   });
 }
 
-/** Every link and button in `place` can be focused, scrolled to whole, and pressed. */
-async function expectControlsReachable(place: Locator) {
-  const controls = await place
-    .locator("a, button")
-    .filter({ visible: true })
-    .all();
-  expect(controls.length).toBeGreaterThan(0);
-  for (const control of controls) {
-    const name = (await control.innerText()) || (await control.textContent());
+/** The links and buttons in `place` that a visitor can see. */
+function visibleControls(place: Locator) {
+  return place.locator("a, button").filter({ visible: true });
+}
+
+/** All the `expected` links and buttons show, and each can be focused, scrolled to whole, and pressed. */
+async function expectControlsReachable(place: Locator, expected: string[]) {
+  const controls = visibleControls(place);
+  expect(await controls.allTextContents()).toEqual(expected);
+  for (const [i, name] of expected.entries()) {
+    const control = controls.nth(i);
     // The skip link shows only while it has focus.
     await control.focus();
     // A trial click scrolls to the control and checks that a press lands on
@@ -107,6 +109,19 @@ async function expectControlsReachable(place: Locator) {
       ratio: 0.97,
     });
   }
+}
+
+/** What a phone shows at the normal text size: large text must not lose any of it. */
+async function controlsAtNormalSize(page: Page, path: string) {
+  await page.setViewportSize(phone);
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const onPage = await visibleControls(page.locator("body")).allTextContents();
+  const navigation = await openPhoneNavigation(page);
+  const inNavigation = await visibleControls(navigation).allTextContents();
+  expect(onPage).not.toEqual([]);
+  expect(inNavigation).not.toEqual([]);
+  return { onPage, inNavigation };
 }
 
 /** Nothing sticks out to the right: a scroll sideways doesn't move the page. */
@@ -131,8 +146,10 @@ test.describe("with the browser's text at 200%", () => {
       test(`${path} at ${width}px doesn't scroll sideways, cut off text or lose a control`, async ({
         page,
       }) => {
-        await doubleBrowserText(page);
         await page.emulateMedia({ reducedMotion: "reduce" });
+        const expected = await controlsAtNormalSize(page, path);
+
+        await doubleBrowserText(page);
         await page.setViewportSize({ width, height: smallPhone.height });
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -149,14 +166,14 @@ test.describe("with the browser's text at 200%", () => {
 
         await expectNoSidewaysScroll(page);
         expect(await cutOffText(page)).toEqual([]);
-        await expectControlsReachable(page.locator("body"));
+        await expectControlsReachable(page.locator("body"), expected.onPage);
 
         // The sidebar needs 2048px at this text size, so every width here has
         // the phone navigation.
         const navigation = await openPhoneNavigation(page);
         await expectNoSidewaysScroll(page);
         expect(await cutOffText(page)).toEqual([]);
-        await expectControlsReachable(navigation);
+        await expectControlsReachable(navigation, expected.inNavigation);
       });
     }
   }
