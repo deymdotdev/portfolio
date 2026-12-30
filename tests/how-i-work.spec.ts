@@ -235,11 +235,11 @@ for (const viewport of [desktop, phone]) {
           item.scrollIntoView({ block: "center", behavior: "instant" }),
         );
       const phase = (await items.nth(i).boundingBox())!;
-      const ring = await findRing(page, phase);
+      const focusFrame = await findFocusFrame(page, phase);
 
       // All the way round the phase's words and icon.
-      expect(ring.left).toBeLessThan(phase.x);
-      expect(ring.right).toBeGreaterThan(phase.x + phase.width);
+      expect(focusFrame.left).toBeLessThan(phase.x);
+      expect(focusFrame.right).toBeGreaterThan(phase.x + phase.width);
       const words = await items.nth(i).evaluate((item) => {
         const range = document.createRange();
         const texts = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
@@ -253,26 +253,26 @@ for (const viewport of [desktop, phone]) {
       });
       expect(words).toHaveLength(3); // title, lead and detail
       for (const { top, bottom } of words) {
-        expect(ring.top).toBeLessThan(top);
-        expect(ring.bottom).toBeGreaterThan(bottom);
+        expect(focusFrame.top).toBeLessThan(top);
+        expect(focusFrame.bottom).toBeGreaterThan(bottom);
       }
       // Not over the phases above and below it, give or take 2px of rounding.
       if (i > 0) {
         const above = (await items.nth(i - 1).boundingBox())!;
-        expect(ring.top).toBeGreaterThan(above.y + above.height - 2);
+        expect(focusFrame.top).toBeGreaterThan(above.y + above.height - 2);
       }
       if (i < phases.length - 1) {
         const below = (await items.nth(i + 1).boundingBox())!;
-        expect(ring.bottom).toBeLessThan(below.y + 2);
+        expect(focusFrame.bottom).toBeLessThan(below.y + 2);
       }
-      expect(ring.left).toBeGreaterThan(0);
-      expect(ring.right).toBeLessThan(viewport.width);
+      expect(focusFrame.left).toBeGreaterThan(0);
+      expect(focusFrame.right).toBeLessThan(viewport.width);
     }
   });
 }
 
-/** Finds the ring in a picture of a phase: the box that the accent color draws around it. */
-async function findRing(page: Page, phase: Box) {
+/** Finds the focus frame in a picture of a phase: the box that the accent color draws around it. */
+async function findFocusFrame(page: Page, phase: Box) {
   const room = 12;
   const clip = {
     x: phase.x - room,
@@ -288,7 +288,7 @@ async function findRing(page: Page, phase: Box) {
     );
   const rows = [...Array(height).keys()];
   const columns = [...Array(width).keys()];
-  // A side of the ring is a line of accent color along most of the picture.
+  // A side of the focus frame is a line of accent color along most of the picture.
   // The accent in the title and the icon is far shorter.
   const across = rows.filter(
     (y) => columns.filter((x) => isAccent(x, y)).length > width * 0.8,
@@ -297,8 +297,8 @@ async function findRing(page: Page, phase: Box) {
     (x) => rows.filter((y) => isAccent(x, y)).length > height * 0.6,
   );
   const scale = width / clip.width;
-  expect(across.length, "the ring's top and bottom").toBeGreaterThan(1);
-  expect(down.length, "the ring's left and right").toBeGreaterThan(1);
+  expect(across.length, "the focus frame's top and bottom").toBeGreaterThan(1);
+  expect(down.length, "the focus frame's left and right").toBeGreaterThan(1);
   return {
     left: clip.x + down[0] / scale,
     right: clip.x + (down[down.length - 1] + 1) / scale,

@@ -4,19 +4,19 @@ import { pixels } from "./pixels";
 import { desktop, navigations, sidebarOf } from "./steps";
 
 // Corners, the keyboard focus frame and the links that stand alone. axe in
-// light and dark mode is covered in site.spec.ts, and the frame round a How I
+// light and dark mode is covered in site.spec.ts, and the focus frame round a How I
 // work step in how-i-work.spec.ts.
 
 type Color = readonly [red: number, green: number, blue: number];
 
 const schemes = {
   light: {
-    frame: [0x60, 0x10, 0x1a],
+    focusFrame: [0x60, 0x10, 0x1a],
     block: [0x60, 0x10, 0x1a],
     onBlock: "rgb(244, 242, 238)",
   },
   dark: {
-    frame: [0xd9, 0x25, 0x3d],
+    focusFrame: [0xd9, 0x25, 0x3d],
     block: [0x84, 0x15, 0x24],
     onBlock: "rgb(233, 231, 227)",
   },
@@ -80,19 +80,31 @@ const standAloneLinks = [
   },
 ];
 
-/** The first link in `place` whose visible words are `label`, and those words. */
-function linkIn(place: Locator, label: string) {
-  const page = place.page();
-  const link = place
-    .getByRole("link")
-    .filter({
-      has: page
-        .getByText(label, { exact: true })
-        // A link that opens a new tab also says so, to screen readers only.
-        .or(page.getByText(`${label}, opens in a new tab`, { exact: true })),
-    })
-    .first();
-  return { link, words: link.locator("span").first() };
+/** The visible words of each link in `place`, without the note for screen readers. */
+async function linkLabels(place: Locator) {
+  const labels = await place.getByRole("link").allTextContents();
+  return labels.map((label) => label.replace(", opens in a new tab", ""));
+}
+
+/** Every link in `place` whose visible words are `label`, and those words. */
+async function linksIn(place: Locator, label: string) {
+  const labels = await linkLabels(place);
+  const links = await place.getByRole("link").all();
+  return links
+    .filter((_, i) => labels[i] === label)
+    .map((link) => ({ link, words: link.locator("span").first() }));
+}
+
+/** All the links of one place in the list above. Fails when one is missing. */
+async function targetsIn(place: Locator, labels: string[]) {
+  await expect(place.getByRole("link").first()).toBeVisible();
+  const targets = [];
+  for (const label of labels) {
+    const found = await linksIn(place, label);
+    expect(found, `links called "${label}"`).not.toHaveLength(0);
+    targets.push(...found);
+  }
+  return targets;
 }
 
 /** Opens a page whose links don't go anywhere when pressed. */
@@ -103,7 +115,7 @@ async function openWithoutLeaving(page: Page, path: string) {
   );
 }
 
-type StandAloneLink = ReturnType<typeof linkIn>;
+type StandAloneLink = Awaited<ReturnType<typeof linksIn>>[number];
 
 /** Puts the control in the middle of the window, clear of the fixed top bar. */
 async function center(control: Locator) {
@@ -117,7 +129,7 @@ async function center(control: Locator) {
  * within 10px of the control, along the whole side. The thickness tells it
  * from the 4px block and from a neighbor's thin underline.
  */
-async function frameSides(
+async function focusFrameSides(
   page: Page,
   control: Locator,
   isLine: (color: Color) => boolean,
@@ -197,11 +209,11 @@ test.describe("corners", () => {
 test.describe("keyboard focus", () => {
   test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "reduce" }));
 
-  /** Focuses each control in turn and looks for the frame round it. */
-  async function expectFrameOnEach(
+  /** Focuses each control in turn and looks for the focus frame round it. */
+  async function expectFocusFrameOnEach(
     page: Page,
     controls: Locator[],
-    frame: Color,
+    focusFrame: Color,
   ) {
     expect(controls.length).toBeGreaterThan(0);
     for (const control of controls) {
@@ -209,8 +221,8 @@ test.describe("keyboard focus", () => {
       await center(control);
       expect
         .soft(
-          await frameSides(page, control, isNear(frame)),
-          `the frame round "${await control.innerText()}"`,
+          await focusFrameSides(page, control, isNear(focusFrame)),
+          `the focus frame round "${await control.innerText()}"`,
         )
         .toEqual(onAllSides);
     }
@@ -218,7 +230,7 @@ test.describe("keyboard focus", () => {
 
   for (const colorScheme of colorSchemes) {
     for (const { path } of pages) {
-      test(`the frame shows on all four sides of every link and button on ${path} in ${colorScheme} mode`, async ({
+      test(`the focus frame shows on all four sides of every link and button on ${path} in ${colorScheme} mode`, async ({
         page,
       }) => {
         await page.emulateMedia({ colorScheme });
@@ -228,16 +240,95 @@ test.describe("keyboard focus", () => {
         const controls = page
           .locator("a, button:not(.board-phase button)")
           .filter({ visible: true });
-        await expectFrameOnEach(
+        await expectFocusFrameOnEach(
           page,
           await controls.all(),
-          schemes[colorScheme].frame,
+          schemes[colorScheme].focusFrame,
         );
       });
     }
   }
 
-  test("the frame shows on all four sides of every link in the menu", async ({
+  for (const [kind, gap, find] of [
+    [
+      "the main button",
+      3,
+      (page: Page) => page.getByRole("link", { name: "Email me" }),
+    ],
+    [
+      "a small button",
+      3,
+      (page: Page) => page.getByRole("button", { name: "Replay all" }),
+    ],
+    [
+      "a link with no border",
+      3,
+      (page: Page) => page.getByRole("link", { name: "Mhel Gruezo" }),
+    ],
+    [
+      "the words of a link that stands alone",
+      6,
+      (page: Page) => inFooter(page).getByText("GitHub", { exact: true }),
+    ],
+  ] as const) {
+    test(`the focus frame is ${gap}px from ${kind}, and its lines cross and end 5px past the corners`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto("/");
+      const target = find(page);
+      await target.evaluate((element) =>
+        element.closest<HTMLElement>("a, button")!.focus(),
+      );
+      await center(target);
+      // The words themselves, without the padding that holds their block.
+      const box = await target.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const { x, y, width, height } = (
+          element.localName === "span" ? range : element
+        ).getBoundingClientRect();
+        return { x, y, width, height };
+      });
+      const room = 16; // small enough to stay in the window at the top bar
+      const x = Math.floor(box.x) - room;
+      const y = Math.floor(box.y) - room;
+      const image = await pixels(page, {
+        x,
+        y,
+        width: Math.ceil(box.width) + 2 * room + 1,
+        height: Math.ceil(box.height) + 2 * room + 1,
+      });
+      const scale = await page.evaluate(() => devicePixelRatio);
+      const isLine = isNear(schemes.dark.focusFrame);
+      const lineAt = (left: number, top: number) => {
+        const column = Math.floor((left - x) * scale);
+        const row = Math.floor((top - y) * scale);
+        const at = (row * image.width + column) * 4;
+        return isLine([image.data[at], image.data[at + 1], image.data[at + 2]]);
+      };
+      // Outward from a corner. The line lies from `gap` to `gap` + 2, and its
+      // end is 5px further: look 1px before the end and 1px after it.
+      const line = gap + 1;
+      const end = gap + 2 + 5;
+      const corners = [
+        [box.x, box.y, -1, -1],
+        [box.x + box.width, box.y, 1, -1],
+        [box.x, box.y + box.height, -1, 1],
+        [box.x + box.width, box.y + box.height, 1, 1],
+      ];
+      for (const [left, top, outX, outY] of corners) {
+        const at = (across: number, down: number) =>
+          lineAt(left + outX * across, top + outY * down);
+        expect(at(end - 1, line), "the level line runs past").toBe(true);
+        expect(at(end + 1, line), "the level line ends").toBe(false);
+        expect(at(line, end - 1), "the upright line runs past").toBe(true);
+        expect(at(line, end + 1), "the upright line ends").toBe(false);
+      }
+    });
+  }
+
+  test("the focus frame shows on all four sides of every link in the menu", async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: "light" });
@@ -245,15 +336,41 @@ test.describe("keyboard focus", () => {
     await page.goto("/");
     const menu = await navigations.menu.open(page);
     await page.keyboard.press("Tab"); // the visitor is on the keyboard now
-    await expectFrameOnEach(
+    await expectFocusFrameOnEach(
       page,
       await menu.getByRole("link").all(),
-      schemes.light.frame,
+      schemes.light.focusFrame,
     );
   });
 });
 
 test.describe("links that stand alone", () => {
+  for (const { place, path, within, links } of standAloneLinks) {
+    test(`the list above holds every link in ${place}`, async ({ page }) => {
+      await page.setViewportSize(desktop);
+      await page.goto(path);
+      await expect(within(page).getByRole("link").first()).toBeVisible();
+      // The one link there that isn't on it: the owner's name.
+      const others = place === "the sidebar" ? ["Mhel Gruezo"] : [];
+      expect(new Set(await linkLabels(within(page)))).toEqual(
+        new Set([...others, ...links]),
+      );
+    });
+  }
+
+  test("the block snaps on, with nothing fading", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    const [{ link }] = await targetsIn(inFooter(page), ["GitHub"]);
+    const fading = await link.evaluate((element) => {
+      element.getBoundingClientRect();
+      element.focus();
+      return element.getAnimations({ subtree: true }).length;
+    });
+    await expect(link).toBeFocused();
+    expect(fading).toBe(0);
+  });
+
   for (const colorScheme of colorSchemes) {
     for (const { place, path, within, atRest, links } of standAloneLinks) {
       test(`in ${place}, the block shows on hover, press and focus in ${colorScheme} mode`, async ({
@@ -280,7 +397,7 @@ test.describe("links that stand alone", () => {
           await expect(words).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
           await expect(link).toHaveCSS("text-decoration-line", atRest);
         };
-        const targets = links.map((label) => linkIn(within(page), label));
+        const targets = await targetsIn(within(page), links);
 
         // Focus first: after a mouse press, Safari no longer counts focus set
         // by a script as the keyboard's.
@@ -315,7 +432,7 @@ test.describe("links that stand alone", () => {
       await page.emulateMedia({ colorScheme: "light" });
       if (place === "the sidebar") await page.setViewportSize(desktop);
       await page.goto("/");
-      const { link, words } = linkIn(within(page), email);
+      const [{ link, words }] = await targetsIn(within(page), [email]);
       await link.evaluate((element) => (element.style.maxWidth = "7.5rem"));
       await center(link);
       await link.hover();
@@ -386,7 +503,7 @@ test.describe("in high-contrast mode", () => {
     ]) {
       await control.focus();
       await center(control);
-      expect(await frameSides(page, control, isLine)).toEqual(onAllSides);
+      expect(await focusFrameSides(page, control, isLine)).toEqual(onAllSides);
     }
   });
 
@@ -396,7 +513,9 @@ test.describe("in high-contrast mode", () => {
     }) => {
       test.skip(!!test.info().project.use.hasTouch, "touch has no hover");
       await openWithoutLeaving(page, path);
-      const targets = links.map((label) => linkIn(within(page), label).link);
+      const targets = (await targetsIn(within(page), links)).map(
+        ({ link }) => link,
+      );
       const expectThickUnderline = async (link: Locator) => {
         await expect(link).toHaveCSS("text-decoration-line", "underline");
         await expect(link).toHaveCSS("text-decoration-thickness", "3px");

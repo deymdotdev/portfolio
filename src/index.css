@@ -301,7 +301,8 @@
  * absolutely placed ::before or ::after; the box itself must be positioned.
  * Set --cross-color, --cross-width and --cross-past (how far a line runs past
  * the corner). --cross-gap is the space between the box and the lines: 3px
- * unless set. --cross-gap-y sets it apart for the top and bottom.
+ * unless set. --cross-gap-y sets it apart for the top and bottom. Browsers
+ * measure from inside the box's border, so add the border's width to the gap.
  */
 @utility crossing-lines {
   --past-corner: calc(-1 * (var(--cross-width) + var(--cross-past)));
@@ -409,6 +410,7 @@
   padding: 0.8em 1.15em;
   border-width: 1px;
   border-style: solid;
+  --cross-gap: 4px; /* 3px, and the border */
   text-decoration-line: none;
 }
 
@@ -475,6 +477,7 @@
   line-height: 1;
   padding: 0.5em 0.75em;
   border: 1px solid var(--color-muted);
+  --cross-gap: 4px; /* 3px, and the border */
   background-color: transparent;
   color: var(--color-ink);
   cursor: pointer;
