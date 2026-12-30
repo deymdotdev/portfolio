@@ -161,7 +161,7 @@
     }
   }
 
-  /* The content area, the footer and the home sections take focus from jumps, without a ring. */
+  /* The content area, the footer and the home sections take focus from jumps, without an outline. */
   #content:focus,
   #contact:focus,
   main section[id]:focus {
@@ -263,11 +263,18 @@
     outline-offset: 3px;
   }
 
+  /* On keyboard focus the browser scrolls the control into view. This adds the
+     focus frame, whose lines end at most 13px above and below it. */
+  a,
+  button {
+    scroll-margin-block: 13px;
+  }
+
   /*
-   * Links and buttons: a square frame whose lines cross at the corners. A
-   * control moves it with --cross-gap, the space between itself and the lines.
-   * The frame follows the control's box, so a link that can wrap must be an
-   * inline block: a wrapped inline link has no single box.
+   * The focus frame, on links and buttons: a square whose lines cross at the
+   * corners. A control moves it with --cross-gap, the space between itself and
+   * the lines. The focus frame follows the control's box, so a link that can
+   * wrap must be an inline block: a wrapped inline link has no single box.
    */
   :is(a, button):focus-visible {
     position: relative;

@@ -170,8 +170,8 @@
 @container (min-width: 672px) {
   .board-phase {
     --indent: 2.375rem;
-    /* The phases touch here. This keeps the frame's top and bottom lines
-       inside its own phase. */
+    /* The phases touch here. This keeps the focus frame's top and bottom
+       lines inside its own phase. */
     --cross-gap-y: -2px;
     padding-bottom: --spacing(2);
 

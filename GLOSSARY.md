@@ -65,7 +65,7 @@ _Avoid_: Thesis, BoydTech project
 ## Page parts
 
 **Frame**:
-What every page sits in: the **sidebar** from 1024px, the **top bar** below it.
+What every page sits in: the **sidebar** from 1024px, the **top bar** below it. Not the **focus frame**.
 _Avoid_: Layout, shell, chrome
 
 **Sidebar**:
@@ -109,6 +109,10 @@ _Avoid_: Job history, resume section, background
 **Accent**:
 The site's one color. It appears only on things that respond to the visitor: hover, focus, press and selection. At rest, the accent appears only as the thin underline on links.
 _Avoid_: Brand color, highlight, primary color
+
+**Focus frame**:
+The square of **accent** lines round the link or button that has keyboard focus. Its lines cross at the corners. It has nothing to do with the **frame**, the part every page sits in.
+_Avoid_: Frame (on its own), focus ring, outline
 
 **Hairline**:
 A thin line that adds to the page's structure. The structure never depends on a hairline alone; spacing carries it.
