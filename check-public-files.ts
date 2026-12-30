@@ -274,7 +274,9 @@ function profileMetadata(profile: Buffer): string[] {
     throw new Error("it has a color profile this check can't read");
   }
   const count = profile.readUInt32BE(128);
-  const tags = Array.from({ length: Math.min(count, 200) }, (_, i) =>
+  // A real profile has a few dozen at most.
+  if (count > 200) throw new Error("its color profile has over 200 tags");
+  const tags = Array.from({ length: count }, (_, i) =>
     nameAt(profile, 132 + i * 12),
   );
   return tags
