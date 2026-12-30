@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues for deymdotdev/portfolio, using the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues for deymdotdev/portfolio. Read and write them with the commands in `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

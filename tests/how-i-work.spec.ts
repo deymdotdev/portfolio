@@ -143,6 +143,7 @@ test.describe("with reduced motion", () => {
   test("a phase plays and stops at its end, and plays again when pressed again", async ({
     page,
   }) => {
+    test.slow(); // about 18 seconds in WebKit, more on a busy computer
     for (let press = 0; press < 2; press++) {
       await phaseButton(page, "Plan").click();
       expect(await drawingMoves(page)).toBe(true);
