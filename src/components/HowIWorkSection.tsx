@@ -38,7 +38,7 @@ export function HowIWorkSection() {
         <h2 id="how-i-work-heading">{howIWork.heading}</h2>
         <button
           type="button"
-          className="small-button shrink-0 rounded-none border-(--draw-mid)"
+          className="small-button shrink-0 border-(--draw-mid)"
           onClick={(event) => board.current?.toggle(event)}
         >
           {howIWork.mainButton[mode]}

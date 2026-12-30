@@ -11,7 +11,9 @@ export function NotFoundPage() {
       <h1 id="not-found-heading">{notFoundPage.heading}</h1>
       <p className="mt-4 max-w-[65ch]">{notFoundPage.message}</p>
       <p className="mt-8">
-        <Link to="/">{notFoundPage.homeLinkLabel}</Link>
+        <Link to="/" className="stand-alone-link">
+          <span>{notFoundPage.homeLinkLabel}</span>
+        </Link>
       </p>
       <div className="mt-4">
         <EmailContact variant="plain" />

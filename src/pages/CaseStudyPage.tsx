@@ -29,10 +29,12 @@ export function CaseStudyPage({
       <p className="font-heading text-small">
         <Link
           to={{ pathname: "/", hash: "projects" }}
-          className="inline-flex items-center gap-2"
+          className="stand-alone-link"
         >
-          <BackArrow />
-          {caseStudyPage.backLinkLabel}
+          <span>
+            <BackArrow />
+            {caseStudyPage.backLinkLabel}
+          </span>
         </Link>
       </p>
 
@@ -146,7 +148,7 @@ function BackArrow() {
       stroke="currentColor"
       strokeWidth="1.25"
       aria-hidden="true"
-      className="flex-none"
+      className="mr-2 inline align-[-0.15em]"
     >
       <path d="M13 7H1.5M6 2.5 1.5 7 6 11.5" />
     </svg>

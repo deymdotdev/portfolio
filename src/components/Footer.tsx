@@ -18,20 +18,30 @@ export function Footer() {
       </div>
       <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 font-heading text-small">
         <li>
-          <a href={site.links.linkedin} translate="no">
-            {frame.linkedinLabel}
+          <a
+            href={site.links.linkedin}
+            translate="no"
+            className="stand-alone-link"
+          >
+            <span>{frame.linkedinLabel}</span>
           </a>
         </li>
         <li>
-          <a href={site.links.github} translate="no">
-            {frame.githubLabel}
+          <a
+            href={site.links.github}
+            translate="no"
+            className="stand-alone-link"
+          >
+            <span>{frame.githubLabel}</span>
           </a>
         </li>
         <li>
-          <ResumeLink />
+          <ResumeLink className="stand-alone-link" />
         </li>
         <li>
-          <a href={site.links.repo}>{frame.repoLinkLabel}</a>
+          <a href={site.links.repo} className="stand-alone-link">
+            <span>{frame.repoLinkLabel}</span>
+          </a>
         </li>
       </ul>
       <StatusLine className="mt-8" />

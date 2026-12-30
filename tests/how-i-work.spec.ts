@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pixels, type Box } from "./pixels";
 import { collectPolicyViolations } from "./policyViolations";
 import {
   desktop,
@@ -68,34 +69,6 @@ async function drawingMoves(page: Page) {
   const before = await look();
   await page.clock.runFor(500);
   return !before.equals(await look());
-}
-
-/** The pixels of a screenshot, as red, green, blue and alpha from 0 to 255. */
-async function pixels(page: Page, clip: Box, scale?: "css") {
-  const image = await page.screenshot({ clip, scale });
-  const { width, height, text } = await page.evaluate(async (base64) => {
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes]));
-    const { width, height } = bitmap;
-    const canvas = document.createElement("canvas");
-    Object.assign(canvas, { width, height });
-    const context = canvas.getContext("2d")!;
-    context.drawImage(bitmap, 0, 0);
-    const { data } = context.getImageData(0, 0, width, height);
-    // As text, because a list of millions of numbers is slow to hand over.
-    const reader = new FileReader();
-    reader.readAsDataURL(new Blob([data]));
-    await new Promise((resolve) => (reader.onload = resolve));
-    const text = (reader.result as string).split(",")[1];
-    return { width, height, text };
-  }, image.toString("base64"));
-  return { width, height, data: Buffer.from(text, "base64") };
-}
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 }
 
 test.describe("How I work", () => {
@@ -244,7 +217,7 @@ test("a phase's title turns the hover-text color on hover and keyboard focus, wi
 });
 
 for (const viewport of [desktop, phone]) {
-  test(`at ${viewport.width}px the keyboard focus ring surrounds the whole phase, clear of the others and the window's edges`, async ({
+  test(`at ${viewport.width}px the keyboard focus frame surrounds the whole phase, clear of the others and the window's edges`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -413,7 +386,7 @@ test.describe("pointing at a phase", () => {
           width: spot.width * figure.width,
           height: spot.height * figure.height,
         }),
-        // The gap between the drawing and the phase, clear of the focus ring.
+        // The gap between the drawing and the phase, clear of the focus frame.
         line: darkness({
           x: phase.x - 16,
           y: phase.y,

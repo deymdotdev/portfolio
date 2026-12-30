@@ -8,15 +8,16 @@ import { StatusLine } from "./StatusLine";
 /**
  * The frame from 1024px. It stays in view while the page scrolls and scrolls
  * on its own if it is taller than the screen. The name has no underline at
- * rest, like the top bar's: the accent underline shows on hover and press,
- * and it keeps the focus ring. Name and role sit level with the
- * page's first heading; the contact block sits at the foot, like the title
- * block of a drawing. It clips what sticks out, so it starts 0.5rem further
- * left than its text: room for the links' focus ring.
+ * rest, like the top bar's: the accent underline shows on hover and press.
+ * The other links have none at rest either, and get the accent block. Name
+ * and role sit level with the page's first heading; the contact block sits at the foot, like the title
+ * block of a drawing. It clips what sticks out, so it is 1rem wider than its
+ * text on both sides: room for the focus frame, which reaches 13px out.
  */
 export function Sidebar() {
+  const linkClassName = "stand-alone-link no-underline";
   return (
-    <header className="sticky top-0 col-span-3 -ml-2 hidden h-dvh flex-col self-start overflow-y-auto pt-24 pb-12 pl-2 lg:flex">
+    <header className="sticky top-0 col-span-3 -mx-4 hidden h-dvh flex-col self-start overflow-y-auto pt-24 px-4 pb-12 lg:flex">
       <p className="font-heading text-small-heading font-semibold">
         <Link
           to="/"
@@ -28,7 +29,10 @@ export function Sidebar() {
       </p>
       <p className="mt-1 font-heading text-small text-muted">{site.role}</p>
 
-      <SectionLinks className="mt-12 text-small" />
+      <SectionLinks
+        className="mt-12 text-small"
+        linkClassName={linkClassName}
+      />
 
       <div className="mt-auto flex flex-col gap-6 pt-12">
         <StatusLine />
@@ -38,16 +42,24 @@ export function Sidebar() {
           className="flex flex-wrap gap-x-6 gap-y-2 font-heading text-small"
         >
           <li>
-            <ResumeLink />
+            <ResumeLink className={linkClassName} />
           </li>
           <li>
-            <a href={site.links.github} translate="no">
-              {frame.githubLabel}
+            <a
+              href={site.links.github}
+              translate="no"
+              className={linkClassName}
+            >
+              <span>{frame.githubLabel}</span>
             </a>
           </li>
           <li>
-            <a href={site.links.linkedin} translate="no">
-              {frame.linkedinLabel}
+            <a
+              href={site.links.linkedin}
+              translate="no"
+              className={linkClassName}
+            >
+              <span>{frame.linkedinLabel}</span>
             </a>
           </li>
         </ul>

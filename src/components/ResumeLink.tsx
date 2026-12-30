@@ -22,8 +22,11 @@ export function ResumeLink({
       aria-label={`${label}${resumeLink.newTabNote}`}
       className={className}
     >
-      {label}
-      <span className="sr-only">{resumeLink.newTabNote}</span>
+      {/* One <span> round all of it, for stand-alone-link's block. */}
+      <span>
+        {label}
+        <span className="sr-only">{resumeLink.newTabNote}</span>
+      </span>
     </a>
   );
 }

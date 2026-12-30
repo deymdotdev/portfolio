@@ -257,10 +257,32 @@
     text-decoration-thickness: 2px;
   }
 
+  /* A plain square outline, for anything but a link or a button. */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
-    border-radius: 2px;
+  }
+
+  /*
+   * Links and buttons: a square frame whose lines cross at the corners. A
+   * control moves it with --cross-gap, the space between itself and the lines.
+   * The frame follows the control's box, so a link that can wrap must be an
+   * inline block: a wrapped inline link has no single box.
+   */
+  :is(a, button):focus-visible {
+    position: relative;
+    outline: none;
+
+    &::before {
+      @apply crossing-lines;
+      --cross-color: var(--ring);
+      --cross-width: 2px;
+      --cross-past: 5px;
+      /* See-through, and exactly on the lines: high-contrast mode drops the
+         lines and gives this a color. */
+      outline: var(--cross-width) solid transparent;
+      outline-offset: calc(-1 * (var(--cross-past) + var(--cross-width)));
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -274,6 +296,108 @@
 
 /* ---------- Components ---------- */
 
+/*
+ * Lines round a box that run on past its corners, so they cross there. For an
+ * absolutely placed ::before or ::after; the box itself must be positioned.
+ * Set --cross-color, --cross-width and --cross-past (how far a line runs past
+ * the corner). --cross-gap is the space between the box and the lines: 3px
+ * unless set. --cross-gap-y sets it apart for the top and bottom.
+ */
+@utility crossing-lines {
+  --past-corner: calc(-1 * (var(--cross-width) + var(--cross-past)));
+  content: "";
+  position: absolute;
+  inset: calc(var(--past-corner) - var(--cross-gap-y, var(--cross-gap, 3px)))
+    calc(var(--past-corner) - var(--cross-gap, 3px));
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--cross-color) 0 0),
+    linear-gradient(var(--cross-color) 0 0),
+    linear-gradient(var(--cross-color) 0 0),
+    linear-gradient(var(--cross-color) 0 0);
+  background-repeat: no-repeat;
+  /* Top, bottom, left, right. */
+  background-position:
+    0 var(--cross-past),
+    0 calc(100% - var(--cross-past)),
+    var(--cross-past) 0,
+    calc(100% - var(--cross-past)) 0;
+  background-size:
+    100% var(--cross-width),
+    100% var(--cross-width),
+    var(--cross-width) 100%,
+    var(--cross-width) 100%;
+}
+
+/*
+ * A link that stands alone, not inside a sentence. Its words sit in one <span>:
+ *   <a className="stand-alone-link"><span>GitHub</span></a>
+ * On hover, press and focus the span gets a solid accent block, drawn on each
+ * line of its own when the words wrap. The link is the box round all lines,
+ * which the focus frame needs. In the sidebar, add no-underline.
+ */
+@utility stand-alone-link {
+  display: inline-block;
+  /* Takes back the room of the span's padding, so the words don't move. */
+  margin-inline: -4px;
+  transition: none;
+  /* An even number of pixels, so the words sit in the exact middle of their
+     line in every browser, and the focus frame is as far above as below. */
+  line-height: round(1lh, 2px);
+  --line-box: 1lh;
+
+  /* The block's 4px round the words of each line. Padding and not a shadow:
+     between a background and its shadow, a dense screen shows a seam. */
+  & > span {
+    padding: 4px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* 6px from the words, so 2px outside the block. At the sides that is 2px
+     from the link's box. The box is as tall as its lines and the words are
+     shorter, so the top and bottom lines move in by half the difference.
+     "normal" makes 1lh the height of the words. */
+  &:focus-visible::before {
+    line-height: normal;
+    --cross-gap: 2px;
+    --cross-gap-y: calc(6px - (var(--line-box) - 1lh) / 2);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      @apply accent-block;
+    }
+  }
+  &:active,
+  &:focus-visible {
+    @apply accent-block;
+  }
+}
+
+/* A stand-alone link's look while it answers the visitor. */
+@utility accent-block {
+  color: var(--on-fill);
+  text-decoration-line: none;
+
+  & > span {
+    background-color: var(--accent-fill);
+  }
+  /* High-contrast mode drops the block, so a thick underline shows instead. */
+  @media (forced-colors: active) {
+    text-decoration-line: underline;
+    text-decoration-thickness: 3px;
+  }
+}
+
+/* The height of a link's line, as a length that its ::before can still read
+   after changing its own line height. */
+@property --line-box {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 /* The shape shared by the hero's two actions, so they always match in size. */
 @utility action-shape {
   display: inline-flex;
@@ -285,7 +409,6 @@
   padding: 0.8em 1.15em;
   border-width: 1px;
   border-style: solid;
-  border-radius: 2px;
   text-decoration-line: none;
 }
 
@@ -352,7 +475,6 @@
   line-height: 1;
   padding: 0.5em 0.75em;
   border: 1px solid var(--color-muted);
-  border-radius: 2px;
   background-color: transparent;
   color: var(--color-ink);
   cursor: pointer;
@@ -397,7 +519,6 @@
   flex: none;
   width: --spacing(6);
   height: --spacing(6);
-  border-radius: 2px;
   background-color: transparent;
   color: var(--color-muted);
   cursor: pointer;
@@ -420,7 +541,6 @@
   bottom: calc(100% + --spacing(2));
   white-space: nowrap;
   padding: --spacing(1) --spacing(2);
-  border-radius: 2px;
   background-color: var(--color-ink);
   color: var(--color-page);
   font-family: var(--font-heading);
