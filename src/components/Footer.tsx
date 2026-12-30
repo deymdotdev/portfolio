@@ -2,6 +2,7 @@ import { frame, site } from "../content/site";
 import { EmailContact } from "./EmailContact";
 import { ResumeLink } from "./ResumeLink";
 import { StatusLine } from "./StatusLine";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 /** The end of every page, at #contact: contact and availability, one step away. */
 export function Footer() {
@@ -45,6 +46,10 @@ export function Footer() {
         </li>
       </ul>
       <StatusLine className="mt-8" />
+      {/* From 1024px it is in the sidebar. */}
+      <div className="mt-8 lg:hidden">
+        <ThemeSwitch />
+      </div>
     </footer>
   );
 }

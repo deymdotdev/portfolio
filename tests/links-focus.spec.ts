@@ -262,7 +262,9 @@ test.describe("keyboard focus", () => {
     for (const control of controls) {
       await page.keyboard.press(isSafari ? "Alt+Tab" : "Tab");
       await expect(control).toBeFocused();
-      const name = await control.innerText();
+      const name = await control.evaluate(
+        (it) => (it.closest("label") ?? it).textContent,
+      );
       expect
         .soft(
           await focusFrameOutside(control),
@@ -293,13 +295,16 @@ test.describe("keyboard focus", () => {
     const size = window ? `at ${window.width} × ${window.height}` : "";
     for (const { path } of pages) {
       test(
-        `Tab shows the whole focus frame on every link and button on ${path} in ${colorScheme} mode ${size}`.trim(),
+        `Tab shows the whole focus frame on every link, button and the theme switch on ${path} in ${colorScheme} mode ${size}`.trim(),
         async ({ page }) => {
           await page.emulateMedia({ colorScheme });
           if (window) await page.setViewportSize(window);
           await page.goto(path);
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-          const controls = page.locator("a, button").filter({ visible: true });
+          // Tab stops once at the theme switch, on the chosen radio button.
+          const controls = page
+            .locator("a, button, input:checked")
+            .filter({ visible: true });
           await expectFocusFrameOnEach(
             page,
             await controls.all(),
@@ -308,6 +313,35 @@ test.describe("keyboard focus", () => {
         },
       );
     }
+  }
+
+  for (const colorScheme of colorSchemes) {
+    test(`the focus frame follows the arrow keys through the theme switch, starting in ${colorScheme} mode`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/");
+      const stop = (name: string) => page.getByRole("radio", { name });
+      await stop("System").focus();
+      // Not on past the last stop: only some browsers go round to the first.
+      for (const [key, name, mode] of [
+        ["ArrowRight", "Dark", "dark"],
+        ["ArrowLeft", "System", colorScheme],
+        ["ArrowLeft", "Light", "light"],
+      ] as const) {
+        await page.keyboard.press(key);
+        await expect(stop(name)).toBeFocused();
+        await expect(stop(name)).toBeChecked();
+        expect(
+          await focusFrameSides(
+            page,
+            stop(name),
+            isNear(schemes[mode].focusFrame),
+          ),
+          `the focus frame round ${name}`,
+        ).toEqual(onAllSides);
+      }
+    });
   }
 
   for (const [kind, gap, find] of [

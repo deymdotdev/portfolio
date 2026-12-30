@@ -43,7 +43,7 @@ const readers: Record<string, Reader> = {
   ".mp4": mp4Metadata,
 };
 /** Allowed without a metadata check. Any type in neither list fails. */
-const uncheckedTypes = [".woff2", ".txt", ".svg", ".ico", ".json"];
+const uncheckedTypes = [".woff2", ".txt", ".svg", ".ico", ".json", ".js"];
 
 /* ---------- Metadata that can be found as text ---------- */
 
