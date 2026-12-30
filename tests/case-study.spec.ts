@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/content/site";
+import { expectAtSection, followSectionLink } from "./steps";
 
 const path = "/projects/ai-content-generator";
 const email = "mhelgruezo@gmail.com";
@@ -13,9 +14,6 @@ const headings = [
   "Tools",
   "How I’d build it today",
 ];
-
-const phone = { width: 390, height: 844 };
-const desktop = { width: 1280, height: 800 };
 
 function cardLink(page: Page) {
   return page
@@ -102,28 +100,13 @@ test.describe("from the capstone card", () => {
 test.describe("section links on the case study reach the home page", () => {
   for (const { id, label } of sections) {
     test(`${label}, from the sidebar at 1280px`, async ({ page }) => {
-      await page.setViewportSize(desktop);
-      await page.goto(path);
-      await page
-        .getByRole("navigation", { name: "Sections" })
-        .getByRole("link", { name: label })
-        .click();
-      await expectAtSection(page, id);
+      await followSectionLink(page, "sidebar", path, label);
+      await expectAtSection(page, label, id);
     });
 
     test(`${label}, from the menu at 390px`, async ({ page }) => {
-      await page.setViewportSize(phone);
-      await page.goto(path);
-      await page.getByRole("button", { name: "Menu" }).click();
-      await page.locator("#menu").getByRole("link", { name: label }).click();
-      await expectAtSection(page, id);
+      await followSectionLink(page, "menu", path, label);
+      await expectAtSection(page, label, id);
     });
   }
 });
-
-async function expectAtSection(page: Page, id: string) {
-  await expect(page).toHaveURL(`/#${id}`);
-  const section = page.locator(`#${id}`);
-  await expect(section).toBeFocused();
-  await expect(section.getByRole("heading").first()).toBeInViewport();
-}

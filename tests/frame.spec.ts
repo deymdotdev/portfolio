@@ -1,5 +1,14 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { pages } from "./pages";
+import {
+  desktop,
+  menuButton,
+  menuOf,
+  openPhoneNavigation,
+  phone,
+  sidebarOf,
+  sidebarRole,
+} from "./steps";
 
 const email = "mhelgruezo@gmail.com";
 const github = "https://github.com/deymdotdev";
@@ -7,19 +16,6 @@ const linkedin = "https://www.linkedin.com/in/mhelgruezo";
 const repo = "https://github.com/deymdotdev/portfolio";
 const statusLine =
   "Available now · junior front-end roles · remote or on-site · Philippines (UTC+8)";
-/** The short role shows only in the sidebar, so it marks the sidebar. */
-const sidebarRole = "Front-end Developer";
-
-const phone = { width: 390, height: 844 };
-const desktop = { width: 1280, height: 800 };
-
-function menuButton(page: Page) {
-  return page.getByRole("button", { name: "Menu" });
-}
-
-function sidebarOf(page: Page) {
-  return page.getByRole("banner").filter({ hasText: sidebarRole });
-}
 
 /**
  * How wide the focus ring is on the left of a control, in whole CSS pixels, at
@@ -123,7 +119,7 @@ test.describe("menu at 390px", () => {
   test("opens, then closes on Escape and returns focus to the Menu button", async ({
     page,
   }) => {
-    const menu = page.locator("#menu");
+    const menu = menuOf(page);
     await menuButton(page).click();
     await expect(menuButton(page)).toHaveAttribute("aria-expanded", "true");
     await expect(menu).toBeVisible();
@@ -142,7 +138,7 @@ test.describe("menu at 390px", () => {
     await page.evaluate(() =>
       window.addEventListener("click", (event) => event.preventDefault()),
     );
-    const menu = page.locator("#menu");
+    const menu = menuOf(page);
     await menuButton(page).click();
     await menu.getByRole("link", { name: "GitHub" }).click();
 
@@ -153,7 +149,7 @@ test.describe("menu at 390px", () => {
   test("closes when focus moves on to the page, and leaves focus there", async ({
     page,
   }) => {
-    const menu = page.locator("#menu");
+    const menu = menuOf(page);
     await menuButton(page).click();
     const links = menu.getByRole("link");
     await links.first().focus();
@@ -170,8 +166,7 @@ test.describe("menu at 390px", () => {
   test("holds the email as its address, GitHub and LinkedIn", async ({
     page,
   }) => {
-    await menuButton(page).click();
-    const menu = page.locator("#menu");
+    const menu = await openPhoneNavigation(page);
     await expect(menu.getByRole("link", { name: email })).toHaveAttribute(
       "href",
       `mailto:${email}`,

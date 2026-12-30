@@ -1,15 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
-
-const phone = { width: 390, height: 844 };
-const desktop = { width: 1280, height: 800 };
+import { expect, test } from "@playwright/test";
+import { desktop, openPhoneNavigation, phone, sectionLinks } from "./steps";
 
 /** The home page's sections, in the order the milestone 1 spec gives. */
 const sections = ["Projects", "How I work", "Experience", "About"];
-
-/** The links of the sidebar or the open menu: only one of them is ever visible. */
-function sectionLinks(page: Page) {
-  return page.getByRole("navigation", { name: "Sections" }).getByRole("link");
-}
 
 test.describe("home page order", () => {
   for (const viewport of [desktop, phone]) {
@@ -45,7 +38,7 @@ test.describe("home page order", () => {
   test("the menu lists the sections in the same order", async ({ page }) => {
     await page.setViewportSize(phone);
     await page.goto("/");
-    await page.getByRole("button", { name: "Menu" }).click();
+    await openPhoneNavigation(page);
     await expect(sectionLinks(page)).toHaveText(sections);
   });
 });
