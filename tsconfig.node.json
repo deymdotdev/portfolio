@@ -18,7 +18,7 @@
     "vite.config.ts",
     "vercel-headers.ts",
     "font-fallbacks.ts",
-    "check-pdfs.ts",
+    "check-public-files.ts",
     "make-head-images.ts",
     "make-grain.ts",
     "playwright.config.ts",

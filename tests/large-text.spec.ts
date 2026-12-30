@@ -1,0 +1,198 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { pages } from "./pages";
+import { openPhoneNavigation, phone, smallPhone } from "./steps";
+
+// Every page with the browser's own text size at 200%. Only Chromium lets a
+// test change that setting, so Safari is checked by hand.
+
+const widths = [320, 390, 768, 1024, 1280];
+
+/**
+ * Doubles the text size in the browser's settings, from 16px to 32px. Making
+ * the page's root bigger instead would leave the layout's breakpoints where
+ * they are, because those follow the browser's setting.
+ */
+async function doubleBrowserText(page: Page) {
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Page.setFontSizes", {
+    fontSizes: { standard: 32, fixed: 26 },
+  });
+}
+
+/**
+ * The visible words that are cut off: past the window's edge, or past the edge
+ * of a box that hides what sticks out. What a visitor can scroll to is fine.
+ */
+function cutOffText(page: Page) {
+  return page.evaluate(() => {
+    const isCutOff = (text: Text) => {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const words = range.getBoundingClientRect();
+      // Half a pixel of rounding is not a cut.
+      const sticksOut = {
+        x: (left: number, right: number) =>
+          words.left < left - 0.5 || words.right > right + 0.5,
+        y: (top: number, bottom: number) =>
+          words.top < top - 0.5 || words.bottom > bottom + 0.5,
+      };
+      // Set once a box around the words scrolls that way.
+      const scrolls = { x: false, y: false };
+      let isFixed = false;
+
+      for (let box = text.parentElement; box; box = box.parentElement) {
+        if (box === document.body) break;
+        const style = getComputedStyle(box);
+        const edges = box.getBoundingClientRect();
+        // Words for screen readers only sit in a box of one pixel.
+        if (edges.width <= 1 && edges.height <= 1) return false;
+        for (const [way, overflow, start, end] of [
+          ["x", style.overflowX, edges.left, edges.right],
+          ["y", style.overflowY, edges.top, edges.bottom],
+        ] as const) {
+          if (scrolls[way] || overflow === "visible") continue;
+          if (overflow === "auto" || overflow === "scroll") scrolls[way] = true;
+          else if (sticksOut[way](start, end)) return true;
+        }
+        if (style.position === "fixed") {
+          isFixed = true;
+          break;
+        }
+      }
+      if (!scrolls.x && sticksOut.x(0, document.documentElement.clientWidth)) {
+        return true;
+      }
+      // The page scrolls down, but a fixed part doesn't move with it. The skip
+      // link waits above the window, so only the bottom edge counts.
+      return isFixed && !scrolls.y && sticksOut.y(-Infinity, innerHeight);
+    };
+
+    const cutOff: string[] = [];
+    const texts = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    while (texts.nextNode()) {
+      const text = texts.currentNode as Text;
+      const words = text.data.trim();
+      if (!words || !text.parentElement!.checkVisibility()) continue;
+      if (getComputedStyle(text.parentElement!).visibility !== "visible") {
+        continue;
+      }
+      if (isCutOff(text)) cutOff.push(words);
+    }
+    return cutOff;
+  });
+}
+
+/** Everything in `place` that a visitor can see and the keyboard can focus. */
+function visibleControls(place: Locator) {
+  const kinds =
+    "a[href], button, input, select, textarea, summary, audio[controls], video[controls], [tabindex]";
+  return place
+    .locator(`:is(${kinds}):not(:disabled, [tabindex^="-"])`)
+    .filter({ visible: true });
+}
+
+/** What each control is called. A form input has no text of its own, only a label. */
+function namesOf(controls: Locator) {
+  return controls.evaluateAll((all) =>
+    all.map((control) => {
+      const labels = (control as HTMLInputElement).labels ?? [];
+      return (
+        control.getAttribute("aria-label") ||
+        [...labels].map((label) => label.textContent).join(" ") ||
+        control.textContent
+      );
+    }),
+  );
+}
+
+/** All the `expected` controls show, and each can be focused, scrolled to whole, and pressed. */
+async function expectControlsReachable(place: Locator, expected: string[]) {
+  const controls = visibleControls(place);
+  expect(await namesOf(controls)).toEqual(expected);
+  for (const [i, name] of expected.entries()) {
+    const control = controls.nth(i);
+    // The skip link shows only while it has focus.
+    await control.focus();
+    // A trial click scrolls to the control and checks that a press lands on
+    // it and not on something over it, but doesn't press.
+    await expect(
+      control.click({ trial: true, timeout: 5000 }),
+      `a press lands on "${name}"`,
+    ).resolves.toBeUndefined();
+    // Not 1: the browser scrolls to whole pixels, so up to half a pixel is lost.
+    await expect(control, `"${name}" shows whole`).toBeInViewport({
+      ratio: 0.97,
+    });
+  }
+}
+
+/** What a phone shows at the normal text size: large text must not lose any of it. */
+async function controlsAtNormalSize(page: Page, path: string) {
+  await page.setViewportSize(phone);
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const onPage = await namesOf(visibleControls(page.locator("body")));
+  const navigation = await openPhoneNavigation(page);
+  const inNavigation = await namesOf(visibleControls(navigation));
+  expect(onPage).not.toEqual([]);
+  expect(inNavigation).not.toEqual([]);
+  return { onPage, inNavigation };
+}
+
+/** Nothing sticks out to the right: a scroll sideways doesn't move the page. */
+async function expectNoSidewaysScroll(page: Page) {
+  const moved = await page.evaluate(() => {
+    window.scrollTo({ left: 500, behavior: "instant" });
+    const { scrollX } = window;
+    window.scrollTo({ left: 0, behavior: "instant" });
+    return scrollX;
+  });
+  expect(moved, "how far the page scrolls sideways").toBe(0);
+}
+
+test.describe("with the browser's text at 200%", () => {
+  test.skip(
+    () => test.info().project.name !== "chromium-desktop",
+    "Once is enough, and only Chromium has the setting.",
+  );
+
+  for (const { path } of pages) {
+    for (const width of widths) {
+      test(`${path} at ${width}px doesn't scroll sideways, cut off text or lose a control`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        const expected = await controlsAtNormalSize(page, path);
+
+        await doubleBrowserText(page);
+        await page.setViewportSize({ width, height: smallPhone.height });
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+        // The breakpoints follow the setting: 1em is 32px to them, not 16px.
+        expect(
+          await page.evaluate(
+            (ems) => matchMedia(`(width: ${ems}em)`).matches,
+            width / 32,
+          ),
+          "the browser's own text size is 200%",
+        ).toBe(true);
+
+        await expectNoSidewaysScroll(page);
+        expect(await cutOffText(page)).toEqual([]);
+        await expectControlsReachable(page.locator("body"), expected.onPage);
+
+        // The sidebar needs 2048px at this text size, so every width here has
+        // the phone navigation.
+        const navigation = await openPhoneNavigation(page);
+        await expectNoSidewaysScroll(page);
+        expect(await cutOffText(page)).toEqual([]);
+        await expectControlsReachable(navigation, expected.inNavigation);
+      });
+    }
+  }
+});

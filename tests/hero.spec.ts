@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { desktop, phone } from "./steps";
 
 const email = "mhelgruezo@gmail.com";
 const statusLine =
@@ -28,7 +29,7 @@ test.describe("hero", () => {
   test("shows name, role line, introduction, Email me and the status line, in that order", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(phone);
     await page.goto("/");
 
     let previousTop = -1;
@@ -60,13 +61,13 @@ test.describe("hero", () => {
   test("the status line shows at phone width but not in the hero at 1280px", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(phone);
     await page.goto("/");
     const hero = heroOf(page);
     await expect(hero.getByText(statusLine)).toBeVisible();
 
     // From 1024px the sidebar shows the status line instead.
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setViewportSize(desktop);
     await expect(hero).toBeVisible();
     await expect(hero.getByText(statusLine)).toBeHidden();
   });

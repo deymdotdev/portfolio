@@ -17,3 +17,7 @@ A test looks for the wanted result itself, on the element it names. "Something c
 **Why:** a before-and-after comparison passes on any side effect, so the test can pass while the feature is broken.
 
 **Example:** the sidebar focus ring test first passed when a neighbor's ring disappeared. It now looks for the ring's color beside the focused control.
+
+## A check fails on what it doesn't cover
+
+When a test or check filters, limits or lists what it looks at, anything left out fails or is reported. The reviewer names what each filter leaves out.

@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { collectPolicyViolations } from "./policyViolations";
+import {
+  desktop,
+  expectAtSection,
+  followSectionLink,
+  phone,
+  smallPhone,
+} from "./steps";
 
 const phases = [
   {
@@ -28,10 +35,6 @@ const phases = [
 ];
 const intro =
   "Great software comes from clarity and structure, not guesswork. I take every feature from idea to production in four focused stages, pairing modern front-end craft with AI workflows and strict verification.";
-
-const phone = { width: 390, height: 844 };
-const smallPhone = { width: 320, height: 640 };
-const desktop = { width: 1280, height: 800 };
 
 function section(page: Page) {
   return page.getByRole("region", { name: "How I work", exact: true });
@@ -140,6 +143,7 @@ test.describe("with reduced motion", () => {
   test("a phase plays and stops at its end, and plays again when pressed again", async ({
     page,
   }) => {
+    test.slow(); // about 18 seconds in WebKit, more on a busy computer
     for (let press = 0; press < 2; press++) {
       await phaseButton(page, "Plan").click();
       expect(await drawingMoves(page)).toBe(true);
@@ -730,32 +734,10 @@ test.describe("layout", () => {
 });
 
 test.describe("the How I work link reaches the section", () => {
-  test("from the sidebar", async ({ page }) => {
-    await page.setViewportSize(desktop);
-    await page.goto("/");
-    await page
-      .getByRole("navigation", { name: "Sections" })
-      .getByRole("link", { name: "How I work" })
-      .click();
-    await expectAtSection(page);
-  });
-
-  test("from the menu", async ({ page }) => {
-    await page.setViewportSize(phone);
-    await page.goto("/");
-    await page.getByRole("button", { name: "Menu" }).click();
-    await page
-      .locator("#menu")
-      .getByRole("link", { name: "How I work" })
-      .click();
-    await expectAtSection(page);
-  });
+  for (const from of ["sidebar", "menu"] as const) {
+    test(`from the ${from}`, async ({ page }) => {
+      await followSectionLink(page, from, "/", "How I work");
+      await expectAtSection(page, "How I work", "how-i-work");
+    });
+  }
 });
-
-async function expectAtSection(page: Page) {
-  await expect(page).toHaveURL("/#how-i-work");
-  await expect(section(page)).toBeFocused();
-  await expect(
-    section(page).getByRole("heading", { level: 2, name: "How I work" }),
-  ).toBeInViewport();
-}

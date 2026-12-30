@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { about } from "../src/content/about";
-
-const phone = { width: 390, height: 844 };
-const desktop = { width: 1280, height: 800 };
+import { expectAtSection, followSectionLink } from "./steps";
 
 function region(page: Page, name: string) {
   return page.getByRole("region", { name, exact: true });
@@ -120,30 +118,13 @@ test.describe("section links reach their sections", () => {
     ["About", "about"],
   ]) {
     test(`${label}, from the sidebar`, async ({ page }) => {
-      await page.setViewportSize(desktop);
-      await page.goto("/");
-      await page
-        .getByRole("navigation", { name: "Sections" })
-        .getByRole("link", { name: label })
-        .click();
+      await followSectionLink(page, "sidebar", "/", label);
       await expectAtSection(page, label, id);
     });
 
     test(`${label}, from the menu`, async ({ page }) => {
-      await page.setViewportSize(phone);
-      await page.goto("/");
-      await page.getByRole("button", { name: "Menu" }).click();
-      await page.locator("#menu").getByRole("link", { name: label }).click();
+      await followSectionLink(page, "menu", "/", label);
       await expectAtSection(page, label, id);
     });
   }
 });
-
-async function expectAtSection(page: Page, label: string, id: string) {
-  await expect(page).toHaveURL(`/#${id}`);
-  const section = region(page, label);
-  await expect(section).toBeFocused();
-  await expect(
-    section.getByRole("heading", { level: 2, name: label }),
-  ).toBeInViewport();
-}

@@ -1,42 +1,37 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { desktop, navigations } from "./steps";
 
 const resume = "/Mhel-Gruezo-Resume.pdf";
-const phone = { width: 390, height: 844 };
-const desktop = { width: 1280, height: 800 };
 
 /** Each place the resume is linked from, with the width it shows at. */
 const places = [
   {
     name: "the hero",
     viewport: desktop,
-    find: (page: Page) => page.getByRole("region", { name: "Mhel Gruezo" }),
+    open: (page: Page) => page.getByRole("region", { name: "Mhel Gruezo" }),
   },
   {
     name: "the sidebar at 1280px",
-    viewport: desktop,
-    find: (page: Page) => page.getByRole("banner"),
+    ...navigations.sidebar,
   },
   {
     name: "the menu at 390px",
-    viewport: phone,
-    find: (page: Page) => page.locator("#menu"),
+    ...navigations.menu,
   },
   {
     name: "the footer",
     viewport: desktop,
-    find: (page: Page) => page.getByRole("contentinfo"),
+    open: (page: Page) => page.getByRole("contentinfo"),
   },
 ];
 
 test.describe("resume link", () => {
-  for (const { name, viewport, find } of places) {
+  for (const { name, viewport, open } of places) {
     test(`is in ${name} and opens the PDF in a new tab`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto("/");
-      if (viewport === phone) {
-        await page.getByRole("button", { name: "Menu" }).click();
-      }
-      await expectResumeLink(find(page), "Resume (PDF), opens in a new tab");
+      const place = await open(page);
+      await expectResumeLink(place, "Resume (PDF), opens in a new tab");
     });
   }
 

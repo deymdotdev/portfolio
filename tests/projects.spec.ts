@@ -1,12 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectAtSection, followSectionLink } from "./steps";
 
 const capstone = "AI Content Generator and Template Hub";
 const dailyTimeRecord = "Daily time record and payroll app";
 const upNextTitles = ["Photography site", "Diagram learning tool"];
 const placeholder = "Placeholder, not a screenshot";
-
-const phone = { width: 390, height: 844 };
-const desktop = { width: 1280, height: 800 };
 
 function projectsSection(page: Page) {
   return page.getByRole("region", { name: "Projects" });
@@ -114,33 +112,13 @@ test.describe("Projects section", () => {
 test.describe("the Projects link reaches #projects", () => {
   for (const from of ["/", "/no-such-page"]) {
     test(`from the sidebar on ${from}`, async ({ page }) => {
-      await page.setViewportSize(desktop);
-      await page.goto(from);
-      await page
-        .getByRole("navigation", { name: "Sections" })
-        .getByRole("link", { name: "Projects" })
-        .click();
-      await expectAtProjects(page);
+      await followSectionLink(page, "sidebar", from, "Projects");
+      await expectAtSection(page, "Projects", "projects");
     });
 
     test(`from the menu on ${from}`, async ({ page }) => {
-      await page.setViewportSize(phone);
-      await page.goto(from);
-      await page.getByRole("button", { name: "Menu" }).click();
-      await page
-        .locator("#menu")
-        .getByRole("link", { name: "Projects" })
-        .click();
-      await expectAtProjects(page);
+      await followSectionLink(page, "menu", from, "Projects");
+      await expectAtSection(page, "Projects", "projects");
     });
   }
 });
-
-async function expectAtProjects(page: Page) {
-  await expect(page).toHaveURL("/#projects");
-  const section = projectsSection(page);
-  await expect(section).toBeFocused();
-  await expect(
-    section.getByRole("heading", { level: 2, name: "Projects" }),
-  ).toBeInViewport();
-}

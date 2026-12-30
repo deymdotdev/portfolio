@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { phone } from "./steps";
 
 // The full email contact: on the 404 page's main content and in the footer,
 // which every page has. The sidebar's variant shares the same component.
@@ -37,7 +38,7 @@ for (const { name, within } of places) {
     test("at phone width the button is at least 24×24px, clear of the link, and a tap on it doesn't follow the link", async ({
       page,
     }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
+      await page.setViewportSize(phone);
       await page.goto(path);
       const link = within(page).getByRole("link", { name: email });
       const button = within(page).getByRole("button", { name: "Copy address" });
