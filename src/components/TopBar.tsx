@@ -95,7 +95,7 @@ export function TopBar() {
               <a
                 href={`mailto:${site.email}`}
                 translate="no"
-                className="wrap-anywhere"
+                className="inline-block wrap-anywhere"
               >
                 {site.email}
               </a>

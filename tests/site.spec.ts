@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { projects } from "../src/content/projects";
 import { pages } from "./pages";
 import { collectPolicyViolations } from "./policyViolations";
 
@@ -22,6 +23,18 @@ test.describe("pages", () => {
       await expect(page).toHaveTitle(title);
     });
   }
+
+  // Most tests visit only the pages in that list, so a missing one is never
+  // tested. A new page that isn't a case study still has to be added by hand.
+  test("every case study is in the shared list of pages", () => {
+    const caseStudies = projects
+      .filter(({ caseStudy }) => caseStudy)
+      .map(({ slug }) => `/projects/${slug}`);
+    expect(caseStudies).not.toEqual([]);
+    expect(pages.map(({ path }) => path)).toEqual(
+      expect.arrayContaining(caseStudies),
+    );
+  });
 
   test("an unknown address shows the 404 page", async ({ page }) => {
     await page.goto("/no-such-page");

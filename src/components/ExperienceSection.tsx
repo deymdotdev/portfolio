@@ -31,7 +31,10 @@ export function ExperienceSection() {
             ))}
           </ul>
           <p className="mt-6 font-heading text-small">
-            <ResumeLink label={experienceSection.resumeLinkLabel} />
+            <ResumeLink
+              label={experienceSection.resumeLinkLabel}
+              className="stand-alone-link"
+            />
           </p>
           <p className="mt-8 max-w-[65ch]">{sinceGraduating}</p>
         </Group>
@@ -59,7 +62,9 @@ export function ExperienceSection() {
             ))}
           </ul>
           <p className="mt-6 font-heading text-small">
-            <a href={site.links.credly}>{experienceSection.credlyLinkLabel}</a>
+            <a href={site.links.credly} className="stand-alone-link">
+              <span>{experienceSection.credlyLinkLabel}</span>
+            </a>
           </p>
         </div>
       </div>

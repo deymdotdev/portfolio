@@ -12,7 +12,7 @@ export function CertificateCard({ certificate }: { certificate: Certificate }) {
   return (
     <article
       aria-labelledby={headingId}
-      className="flex h-full flex-col rounded-[2px] bg-card p-4"
+      className="flex h-full flex-col bg-card p-4"
     >
       <h4 id={headingId} translate="no">
         {name}
@@ -34,8 +34,9 @@ export function CertificateCard({ certificate }: { certificate: Certificate }) {
             <a
               href={badgeUrl}
               aria-label={`${experienceSection.verifyLabel}: ${name}`}
+              className="stand-alone-link"
             >
-              {experienceSection.verifyLabel}
+              <span>{experienceSection.verifyLabel}</span>
             </a>
           </p>
         )}

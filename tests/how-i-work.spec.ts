@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pixels, type Box } from "./pixels";
 import { collectPolicyViolations } from "./policyViolations";
 import {
   desktop,
@@ -68,34 +69,6 @@ async function drawingMoves(page: Page) {
   const before = await look();
   await page.clock.runFor(500);
   return !before.equals(await look());
-}
-
-/** The pixels of a screenshot, as red, green, blue and alpha from 0 to 255. */
-async function pixels(page: Page, clip: Box, scale?: "css") {
-  const image = await page.screenshot({ clip, scale });
-  const { width, height, text } = await page.evaluate(async (base64) => {
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes]));
-    const { width, height } = bitmap;
-    const canvas = document.createElement("canvas");
-    Object.assign(canvas, { width, height });
-    const context = canvas.getContext("2d")!;
-    context.drawImage(bitmap, 0, 0);
-    const { data } = context.getImageData(0, 0, width, height);
-    // As text, because a list of millions of numbers is slow to hand over.
-    const reader = new FileReader();
-    reader.readAsDataURL(new Blob([data]));
-    await new Promise((resolve) => (reader.onload = resolve));
-    const text = (reader.result as string).split(",")[1];
-    return { width, height, text };
-  }, image.toString("base64"));
-  return { width, height, data: Buffer.from(text, "base64") };
-}
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 }
 
 test.describe("How I work", () => {
@@ -244,7 +217,7 @@ test("a phase's title turns the hover-text color on hover and keyboard focus, wi
 });
 
 for (const viewport of [desktop, phone]) {
-  test(`at ${viewport.width}px the keyboard focus ring surrounds the whole phase, clear of the others and the window's edges`, async ({
+  test(`at ${viewport.width}px the keyboard focus frame surrounds the whole phase, clear of the others and the window's edges`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -262,11 +235,11 @@ for (const viewport of [desktop, phone]) {
           item.scrollIntoView({ block: "center", behavior: "instant" }),
         );
       const phase = (await items.nth(i).boundingBox())!;
-      const ring = await findRing(page, phase);
+      const focusFrame = await findFocusFrame(page, phase);
 
       // All the way round the phase's words and icon.
-      expect(ring.left).toBeLessThan(phase.x);
-      expect(ring.right).toBeGreaterThan(phase.x + phase.width);
+      expect(focusFrame.left).toBeLessThan(phase.x);
+      expect(focusFrame.right).toBeGreaterThan(phase.x + phase.width);
       const words = await items.nth(i).evaluate((item) => {
         const range = document.createRange();
         const texts = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
@@ -280,26 +253,66 @@ for (const viewport of [desktop, phone]) {
       });
       expect(words).toHaveLength(3); // title, lead and detail
       for (const { top, bottom } of words) {
-        expect(ring.top).toBeLessThan(top);
-        expect(ring.bottom).toBeGreaterThan(bottom);
+        expect(focusFrame.top).toBeLessThan(top);
+        expect(focusFrame.bottom).toBeGreaterThan(bottom);
       }
       // Not over the phases above and below it, give or take 2px of rounding.
       if (i > 0) {
         const above = (await items.nth(i - 1).boundingBox())!;
-        expect(ring.top).toBeGreaterThan(above.y + above.height - 2);
+        expect(focusFrame.top).toBeGreaterThan(above.y + above.height - 2);
       }
       if (i < phases.length - 1) {
         const below = (await items.nth(i + 1).boundingBox())!;
-        expect(ring.bottom).toBeLessThan(below.y + 2);
+        expect(focusFrame.bottom).toBeLessThan(below.y + 2);
       }
-      expect(ring.left).toBeGreaterThan(0);
-      expect(ring.right).toBeLessThan(viewport.width);
+      expect(focusFrame.left).toBeGreaterThan(0);
+      expect(focusFrame.right).toBeLessThan(viewport.width);
     }
   });
 }
 
-/** Finds the ring in a picture of a phase: the box that the accent color draws around it. */
-async function findRing(page: Page, phase: Box) {
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 375, height: 800 },
+]) {
+  test(`at ${viewport.width} × ${viewport.height} the whole phase and its focus frame are in view when the keyboard reaches it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await mainButton(page, "Replay all").focus();
+    const items = section(page).getByRole("listitem");
+    // Below 1024px the fixed top bar covers the top 56px.
+    const top = viewport.width < 1024 ? 56 : 0;
+    // The frame's lines end 10px outside the phase, at most.
+    const frame = 10;
+
+    const expectInView = async (i: number) => {
+      await expect(phaseButton(page, phases[i].title)).toBeFocused();
+      const phase = (await items.nth(i).boundingBox())!;
+      expect(phase.y - frame, `${phases[i].title}, top`).toBeGreaterThanOrEqual(
+        top,
+      );
+      expect(
+        phase.y + phase.height + frame,
+        `${phases[i].title}, bottom`,
+      ).toBeLessThanOrEqual(viewport.height);
+    };
+    // Down through the phases, then back up.
+    for (let i = 0; i < phases.length; i++) {
+      await page.keyboard.press("Tab");
+      await expectInView(i);
+    }
+    for (let i = phases.length - 2; i >= 0; i--) {
+      await page.keyboard.press("Shift+Tab");
+      await expectInView(i);
+    }
+  });
+}
+
+/** Finds the focus frame in a picture of a phase: the box that the accent color draws around it. */
+async function findFocusFrame(page: Page, phase: Box) {
   const room = 12;
   const clip = {
     x: phase.x - room,
@@ -315,7 +328,7 @@ async function findRing(page: Page, phase: Box) {
     );
   const rows = [...Array(height).keys()];
   const columns = [...Array(width).keys()];
-  // A side of the ring is a line of accent color along most of the picture.
+  // A side of the focus frame is a line of accent color along most of the picture.
   // The accent in the title and the icon is far shorter.
   const across = rows.filter(
     (y) => columns.filter((x) => isAccent(x, y)).length > width * 0.8,
@@ -324,8 +337,8 @@ async function findRing(page: Page, phase: Box) {
     (x) => rows.filter((y) => isAccent(x, y)).length > height * 0.6,
   );
   const scale = width / clip.width;
-  expect(across.length, "the ring's top and bottom").toBeGreaterThan(1);
-  expect(down.length, "the ring's left and right").toBeGreaterThan(1);
+  expect(across.length, "the focus frame's top and bottom").toBeGreaterThan(1);
+  expect(down.length, "the focus frame's left and right").toBeGreaterThan(1);
   return {
     left: clip.x + down[0] / scale,
     right: clip.x + (down[down.length - 1] + 1) / scale,
@@ -413,7 +426,7 @@ test.describe("pointing at a phase", () => {
           width: spot.width * figure.width,
           height: spot.height * figure.height,
         }),
-        // The gap between the drawing and the phase, clear of the focus ring.
+        // The gap between the drawing and the phase, clear of the focus frame.
         line: darkness({
           x: phase.x - 16,
           y: phase.y,

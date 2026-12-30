@@ -18,6 +18,14 @@ A test looks for the wanted result itself, on the element it names. "Something c
 
 **Example:** the sidebar focus ring test first passed when a neighbor's ring disappeared. It now looks for the ring's color beside the focused control.
 
+## A test acts the way a visitor does
+
+A test presses Tab, clicks and scrolls, and lets the browser do the rest. Where a test sets focus or scroll position by script, the reviewer names what that hides. A test that replaces another one covers at least as much.
+
+**Why:** a script puts the page in a state the visitor may never get, so the test skips the step that is broken.
+
+**Example:** the focus frame test first focused each control by script and centered it. It passed while Tab left the focus frame's bottom line below the window.
+
 ## A check fails on what it doesn't cover
 
 When a test or check filters, limits or lists what it looks at, anything left out fails or is reported. The reviewer names what each filter leaves out.

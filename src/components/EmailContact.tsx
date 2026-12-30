@@ -53,15 +53,17 @@ export function EmailContact({ variant }: { variant: keyof typeof variants }) {
       className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${variants[variant]}`}
     >
       {/* The address and its button stay together, 0.5rem apart, so the
-          button's box never overlaps the link. */}
-      <span className="inline-flex min-w-0 items-center gap-2">
+          button's box never overlaps the link. The lines are tall enough that,
+          when the address wraps, the second line's accent block doesn't cover
+          the first line's letters. */}
+      <span className="inline-flex min-w-0 items-center gap-2 leading-[1.6]">
         <a
           ref={addressRef}
           href={`mailto:${site.email}`}
           translate="no"
-          className="wrap-anywhere"
+          className={`stand-alone-link wrap-anywhere ${variant === "sidebar" ? "no-underline" : ""}`}
         >
-          {site.email}
+          <span>{site.email}</span>
         </a>
         <button
           type="button"
@@ -102,8 +104,8 @@ function CopyIcon() {
       strokeWidth="1.25"
       aria-hidden="true"
     >
-      <rect x="5.5" y="5.5" width="8" height="8" rx="1" />
-      <path d="M10.5 5.5v-3a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
+      <rect x="5.5" y="5.5" width="8" height="8" />
+      <path d="M10.5 5.5v-4h-8v8h3" />
     </svg>
   );
 }
