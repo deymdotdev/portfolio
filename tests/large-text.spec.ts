@@ -85,15 +85,33 @@ function cutOffText(page: Page) {
   });
 }
 
-/** The links and buttons in `place` that a visitor can see. */
+/** Everything in `place` that a visitor can see and the keyboard can focus. */
 function visibleControls(place: Locator) {
-  return place.locator("a, button").filter({ visible: true });
+  const kinds =
+    "a[href], button, input, select, textarea, summary, audio[controls], video[controls], [tabindex]";
+  return place
+    .locator(`:is(${kinds}):not(:disabled, [tabindex^="-"])`)
+    .filter({ visible: true });
 }
 
-/** All the `expected` links and buttons show, and each can be focused, scrolled to whole, and pressed. */
+/** What each control is called. A form input has no text of its own, only a label. */
+function namesOf(controls: Locator) {
+  return controls.evaluateAll((all) =>
+    all.map((control) => {
+      const labels = (control as HTMLInputElement).labels ?? [];
+      return (
+        control.getAttribute("aria-label") ||
+        [...labels].map((label) => label.textContent).join(" ") ||
+        control.textContent
+      );
+    }),
+  );
+}
+
+/** All the `expected` controls show, and each can be focused, scrolled to whole, and pressed. */
 async function expectControlsReachable(place: Locator, expected: string[]) {
   const controls = visibleControls(place);
-  expect(await controls.allTextContents()).toEqual(expected);
+  expect(await namesOf(controls)).toEqual(expected);
   for (const [i, name] of expected.entries()) {
     const control = controls.nth(i);
     // The skip link shows only while it has focus.
@@ -116,9 +134,9 @@ async function controlsAtNormalSize(page: Page, path: string) {
   await page.setViewportSize(phone);
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const onPage = await visibleControls(page.locator("body")).allTextContents();
+  const onPage = await namesOf(visibleControls(page.locator("body")));
   const navigation = await openPhoneNavigation(page);
-  const inNavigation = await visibleControls(navigation).allTextContents();
+  const inNavigation = await namesOf(visibleControls(navigation));
   expect(onPage).not.toEqual([]);
   expect(inNavigation).not.toEqual([]);
   return { onPage, inNavigation };

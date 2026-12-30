@@ -205,15 +205,22 @@ function pngMetadata(file: Buffer): string[] {
   });
 }
 
-/** In a PNG, a color profile is compressed, after its name and two more bytes. */
+/** In a PNG, a color profile is compressed, after a label and two more bytes. */
 function pngProfileMetadata(data: Buffer): string[] {
+  const label = data.toString("latin1", 0, data.indexOf(0));
   let profile: Buffer;
   try {
     profile = inflateSync(data.subarray(data.indexOf(0) + 2));
   } catch {
     throw new Error("it has a color profile that doesn't open");
   }
-  return profileMetadata(profile);
+  // Most tools write a plain label here, and some repeat the description.
+  const isPlain =
+    /^icc( profile)?$/i.test(label) || standardProfiles.has(label);
+  return [
+    ...(isPlain ? [] : [unknownDescription]),
+    ...profileMetadata(profile),
+  ];
 }
 
 /* ---------- WebP ---------- */
@@ -265,6 +272,22 @@ const plainProfileTags = new Set(
   ).split(" "),
 );
 
+/**
+ * The descriptions of standard profiles. Any other fails, because a profile
+ * made for one screen or by one person can be named after them.
+ */
+const standardProfiles = new Set([
+  "sRGB",
+  "sRGB built-in",
+  "sRGB IEC61966-2.1",
+  "sRGB IEC61966-2-1 black scaled",
+  "sRGB2014",
+  "Display P3",
+  "Adobe RGB (1998)",
+]);
+const unknownDescription =
+  "color profile with a description that isn't standard";
+
 function profileMetadata(profile: Buffer): string[] {
   if (
     profile.length < 132 ||
@@ -276,12 +299,66 @@ function profileMetadata(profile: Buffer): string[] {
   const count = profile.readUInt32BE(128);
   // A real profile has a few dozen at most.
   if (count > 200) throw new Error("its color profile has over 200 tags");
-  const tags = Array.from({ length: count }, (_, i) =>
-    nameAt(profile, 132 + i * 12),
-  );
-  return tags
-    .filter((tag) => !plainProfileTags.has(tag))
-    .map((tag) => `extra data in the color profile (${tag})`);
+  const tags = Array.from({ length: count }, (_, i) => {
+    const entry = 132 + i * 12;
+    const start = slice(profile, entry + 4, entry + 8).readUInt32BE();
+    const size = slice(profile, entry + 8, entry + 12).readUInt32BE();
+    return {
+      name: nameAt(profile, entry),
+      data: slice(profile, start, start + size),
+    };
+  });
+  const descriptions = tags
+    .filter(({ name }) => name === "desc")
+    .flatMap(({ data }) => profileTexts(data));
+  const isStandard =
+    descriptions.length > 0 &&
+    descriptions.every((text) => standardProfiles.has(text));
+  return [
+    ...(isStandard ? [] : [unknownDescription]),
+    ...tags
+      .filter(({ name }) => !plainProfileTags.has(name))
+      .map(({ name }) => `extra data in the color profile (${name})`),
+  ];
+}
+
+/** Every text in a profile's description, which has an old and a new format. */
+function profileTexts(data: Buffer): string[] {
+  const format = data.toString("latin1", 0, 4);
+  let texts: string[];
+  if (format === "mluc") {
+    // One text per language. Each record says how long it is and where.
+    const count = slice(data, 8, 12).readUInt32BE();
+    const recordSize = slice(data, 12, 16).readUInt32BE();
+    if (count > 100 || recordSize !== 12) {
+      throw new Error("its color profile has a description it can't read");
+    }
+    texts = Array.from({ length: count }, (_, i) => {
+      const record = slice(data, 16 + i * 12, 28 + i * 12);
+      const start = record.readUInt32BE(8);
+      return utf16Text(slice(data, start, start + record.readUInt32BE(4)));
+    });
+  } else if (format === "desc") {
+    // The same text up to three times: plain, Unicode and old Mac.
+    const plainEnd = 12 + slice(data, 8, 12).readUInt32BE();
+    const unicodeStart = plainEnd + 8;
+    const unicodeEnd =
+      unicodeStart + slice(data, plainEnd + 4, unicodeStart).readUInt32BE() * 2;
+    texts = [
+      slice(data, 12, plainEnd).toString("latin1"),
+      utf16Text(slice(data, unicodeStart, unicodeEnd)),
+      // After the Mac text's script code and length.
+      data.toString("latin1", unicodeEnd + 3),
+    ];
+  } else {
+    throw new Error("its color profile has a description it can't read");
+  }
+  return texts.map((text) => text.replaceAll("\0", "")).filter(Boolean);
+}
+
+function utf16Text(data: Buffer): string {
+  if (data.length % 2) throw new Error("its color profile is cut short");
+  return Buffer.from(data).swap16().toString("utf16le");
 }
 
 /* ---------- MP4 ---------- */
