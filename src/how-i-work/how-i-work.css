@@ -143,6 +143,10 @@
     color: var(--title);
     text-align: left;
     cursor: pointer;
+    /* On keyboard focus the browser scrolls only the button into view. This
+       adds the text below it and the focus frame: at most 7.9rem and 10px, at
+       the browser's normal text size. */
+    scroll-margin-bottom: 8.5rem;
     transition: color 120ms ease;
   }
   /* Makes the whole phase clickable, text included. */

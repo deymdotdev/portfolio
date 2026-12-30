@@ -271,6 +271,46 @@ for (const viewport of [desktop, phone]) {
   });
 }
 
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 375, height: 800 },
+]) {
+  test(`at ${viewport.width} × ${viewport.height} the whole phase and its focus frame are in view when the keyboard reaches it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await mainButton(page, "Replay all").focus();
+    const items = section(page).getByRole("listitem");
+    // Below 1024px the fixed top bar covers the top 56px.
+    const top = viewport.width < 1024 ? 56 : 0;
+    // The frame's lines end 10px outside the phase, at most.
+    const frame = 10;
+
+    const expectInView = async (i: number) => {
+      await expect(phaseButton(page, phases[i].title)).toBeFocused();
+      const phase = (await items.nth(i).boundingBox())!;
+      expect(phase.y - frame, `${phases[i].title}, top`).toBeGreaterThanOrEqual(
+        top,
+      );
+      expect(
+        phase.y + phase.height + frame,
+        `${phases[i].title}, bottom`,
+      ).toBeLessThanOrEqual(viewport.height);
+    };
+    // Down through the phases, then back up.
+    for (let i = 0; i < phases.length; i++) {
+      await page.keyboard.press("Tab");
+      await expectInView(i);
+    }
+    for (let i = phases.length - 2; i >= 0; i--) {
+      await page.keyboard.press("Shift+Tab");
+      await expectInView(i);
+    }
+  });
+}
+
 /** Finds the focus frame in a picture of a phase: the box that the accent color draws around it. */
 async function findFocusFrame(page: Page, phase: Box) {
   const room = 12;
