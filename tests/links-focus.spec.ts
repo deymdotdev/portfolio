@@ -562,7 +562,7 @@ test.describe("links that stand alone", () => {
         // The sidebar shows only on a wide window.
         if (place === "the sidebar") await page.setViewportSize(desktop);
         await openWithoutLeaving(page, path);
-        // Asked, because Playwright's iPhone says it has a mouse.
+        // The page is asked, because the CSS follows the same answer.
         const hasHover = await page.evaluate(
           () => matchMedia("(hover: hover)").matches,
         );
