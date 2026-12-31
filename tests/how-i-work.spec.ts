@@ -283,8 +283,8 @@ for (const viewport of [
     await page.goto("/");
     await mainButton(page, "Replay all").focus();
     const items = section(page).getByRole("listitem");
-    // Below 1024px the bottom bar covers the last 72px.
-    const bottom = viewport.height - (viewport.width < 1024 ? 72 : 0);
+    // Below 1024px the bottom bar covers the last 64px.
+    const bottom = viewport.height - (viewport.width < 1024 ? 64 : 0);
     // The frame's lines end 10px outside the phase, at most.
     const frame = 10;
 

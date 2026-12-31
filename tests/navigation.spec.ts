@@ -127,8 +127,8 @@ for (const name of ["sidebar", "bottom bar"] as const) {
 for (const [name, x, y] of [
   // Where the mark is, from the middle of an item's left edge.
   ["sidebar", () => -12, () => 0],
-  // On the bar's bottom line, 5px below the item.
-  ["bottom bar", (box: Box) => box.width / 2, (box: Box) => box.height / 2 + 5],
+  // On the bar's bottom line, 3px below the item.
+  ["bottom bar", (box: Box) => box.width / 2, (box: Box) => box.height / 2 + 3],
 ] as const) {
   test(`the ${name} shows an ink mark at the current item only`, async ({
     page,
@@ -341,16 +341,16 @@ test.describe("the bottom bar", () => {
     [390, 366, 59],
     [820, 450, 73],
   ]) {
-    test(`at ${width}px it is ${bar} × 60px, 12px above the window's end, with items of ${item} × 48px`, async ({
+    test(`at ${width}px it is ${bar} × 52px, 12px above the window's end, with items of ${item} × 44px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
       expect(await bottomBarOf(page).boundingBox()).toEqual({
         x: (width - bar) / 2,
-        y: 844 - 12 - 60,
+        y: 844 - 12 - 52,
         width: bar,
-        height: 60,
+        height: 52,
       });
       const boxes = await sectionLinks(page).evaluateAll((all) =>
         all.map((link) => link.getBoundingClientRect()),
@@ -358,7 +358,7 @@ test.describe("the bottom bar", () => {
       expect(boxes).toHaveLength(6);
       for (const { width, height } of boxes) {
         expect(Math.round(width)).toBe(item);
-        expect(height).toBe(48);
+        expect(height).toBe(44);
       }
     });
   }
@@ -473,6 +473,6 @@ test.describe("the bottom bar", () => {
     });
     await expect
       .poll(async () => (await bottomBarOf(page).boundingBox())!.y)
-      .toBe(844 - 34 - 12 - 60);
+      .toBe(844 - 34 - 12 - 52);
   });
 });

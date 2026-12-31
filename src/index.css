@@ -131,7 +131,7 @@
  * Not Tailwind tokens: "--spacing-bar" would make a "bottom-bar" class of its own.
  */
 :root {
-  --bar-height: 60px;
+  --bar-height: 52px;
   --bar-lift: calc(12px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -631,7 +631,7 @@
 
 /*
  * The bottom bar: a square sheet that floats over the page, with six icons.
- * Its height less the borders and padding leaves items 48px high.
+ * Its height less the borders and padding leaves items 44px high.
  */
 @utility bottom-bar {
   position: fixed;
@@ -641,7 +641,7 @@
   max-width: 450px;
   height: var(--bar-height);
   margin-inline: auto;
-  padding: 5px;
+  padding: 3px 5px;
   border: 1px solid var(--color-faint-line);
   background-color: var(--color-page);
   /* A soft shadow over a plain sheet of the page's color. The sheet fills the
@@ -675,7 +675,7 @@
     display: grid;
     align-items: center;
     padding-left: round(down, (100% - 22px) / 2, 1px);
-    height: 48px;
+    height: 44px;
     color: var(--color-muted);
     transition: none;
     touch-action: manipulation; /* quick taps don't zoom */
@@ -698,7 +698,7 @@
   & li:has([aria-current])::after {
     content: "";
     position: absolute;
-    inset: auto 2px -6px;
+    inset: auto 2px -4px;
     height: 2px;
     background-color: var(--color-ink);
   }
