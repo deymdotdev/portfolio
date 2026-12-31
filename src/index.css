@@ -644,21 +644,18 @@
   padding: 3px 5px;
   border: 1px solid var(--color-faint-line);
   background-color: var(--color-page);
-  /* A soft shadow over a plain sheet of the page's color. The sheet fills the
-     space under the bar, so no bits of the page show there. */
-  --shadow: rgb(0 0 0 / 18%);
-  box-shadow:
-    0 6px 20px -4px var(--shadow),
-    0 var(--bar-lift) 0 0 var(--color-page);
-  transition: transform 220ms ease;
+  box-shadow: 0 6px 20px -4px rgb(0 0 0 / 18%);
+  /* It slides in fast and settles, and starts slowly when it leaves. */
+  transition: transform 320ms ease-out;
   @variant dark {
-    --shadow: rgb(0 0 0 / 70%);
+    box-shadow: 0 6px 20px -4px rgb(0 0 0 / 70%);
   }
 
   /* Off the window's end, shadow included. Only moved, so screen readers still
      find it. Keyboard focus brings it back; focus left behind by a tap doesn't. */
   &[data-hidden]:not(:has(:focus-visible)) {
     transform: translateY(calc(100% + var(--bar-lift) + 24px));
+    transition-timing-function: ease-in;
   }
 
   /* Items start and end on whole pixels, and so do the icons in them, or the

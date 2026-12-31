@@ -200,19 +200,121 @@ test.describe("the bottom bar", () => {
   const expectGone = (page: Page) =>
     expect(bottomBarOf(page)).not.toBeInViewport();
 
-  test("hides on scroll down, returns on scroll up, and shows at the page's end", async ({
+  test("hides on scroll down, returns on a clear scroll up, and shows at the page's end", async ({
     page,
   }) => {
     await page.goto("/");
     await expectShown(page);
     await scrollWith(page, "PageDown");
+    await scrollWith(page, "PageDown");
     await expectGone(page);
-    await scrollWith(page, "ArrowUp");
+    await scrollWith(page, "PageUp");
+    // Not at the top, where it always shows.
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
     await expectShown(page);
     await scrollWith(page, "PageDown");
     await expectGone(page);
     await scrollWith(page, "End");
     await expectShown(page);
+  });
+
+  test("stays away on a small scroll up, until 60px in all", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName !== "chromium",
+      "Playwright can't turn a wheel in mobile Safari.",
+    );
+    await page.goto("/");
+    await expectShown(page);
+    await page.mouse.move(200, 400);
+    /** Turns the wheel, and waits until the page has moved that far. */
+    const turnWheel = async (distance: number) => {
+      const from = await page.evaluate(() => scrollY);
+      await page.mouse.wheel(0, distance);
+      await expect
+        .poll(() => page.evaluate(() => Math.round(scrollY)))
+        .toBe(Math.round(from + distance));
+    };
+    await turnWheel(500);
+    await expectGone(page);
+    await turnWheel(-30);
+    await turnWheel(5);
+    await turnWheel(-30);
+    // 55px up in all. Two frames, for a bar that would come back too early.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    await expectGone(page);
+    await turnWheel(-5);
+    await expectShown(page);
+  });
+
+  test("slides for 320ms, slowly at first when it leaves and settling when it returns", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    await expectShown(page);
+    /**
+     * Presses a scroll key and follows the slide it starts, frame by frame: the
+     * share of its time that has passed, and how far below its place the bar is.
+     */
+    const slideAfter = async (key: string) => {
+      // The recorder is in place before the key is pressed.
+      const recorder = await bottomBarOf(page).evaluateHandle((bar) => {
+        const frames: { time: number; below: number }[] = [];
+        const done = new Promise<{ duration: number; frames: typeof frames }>(
+          (resolve) =>
+            bar.addEventListener(
+              "transitionrun",
+              () => {
+                const [slide] = bar.getAnimations();
+                const duration = Number(slide.effect!.getTiming().duration);
+                const note = () => {
+                  if (slide.playState !== "running") {
+                    return resolve({ duration, frames });
+                  }
+                  const { bottom } = bar.getBoundingClientRect();
+                  frames.push({
+                    time: Number(slide.currentTime) / duration,
+                    below: bottom - (innerHeight - 12),
+                  });
+                  requestAnimationFrame(note);
+                };
+                requestAnimationFrame(note);
+              },
+              { once: true },
+            ),
+        );
+        return { done };
+      });
+      await page.keyboard.press(key);
+      return recorder.evaluate(({ done }) => done);
+    };
+    // All the way is 88px: its own 52px, the 12px under it and 24px of shadow.
+    // `even` is where a slide at one speed would be: both slides stay above it.
+    for (const [key, even, expectEnd] of [
+      ["PageDown", (time: number) => 88 * time, expectGone],
+      ["End", (time: number) => 88 * (1 - time), expectShown],
+    ] as const) {
+      const { duration, frames } = await slideAfter(key);
+      expect(duration).toBe(320);
+      const onTheWay = frames.filter(({ time }) => time > 0.1 && time < 0.9);
+      expect(onTheWay).not.toHaveLength(0);
+      for (const { time, below } of onTheWay) {
+        expect(below).toBeGreaterThan(0);
+        expect(below).toBeLessThan(even(time));
+      }
+      await expectEnd(page);
+    }
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(bottomBarOf(page)).toHaveCSS("transition-duration", "0s");
   });
 
   test("hides and returns for a wheel or a finger too", async ({
@@ -262,7 +364,7 @@ test.describe("the bottom bar", () => {
     await expectShown(page);
     await scrollWith(page, "PageDown");
     await expectGone(page);
-    await scrollWith(page, "ArrowUp");
+    await scrollWith(page, "PageUp");
     await expectShown(page);
     await followInBar(page, "Experience");
     await expect
@@ -427,33 +529,6 @@ test.describe("the bottom bar", () => {
     await scrollWith(page, "ArrowUp");
     await scrollWith(page, "End");
     await expectMarked(page, "Contact");
-  });
-
-  test("shows no bits of the page in the space under it", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    await page.goto("/#how-i-work");
-    await expectShown(page);
-    const bar = (await bottomBarOf(page).boundingBox())!;
-    const end = bar.y + bar.height;
-    // Puts the dark lines of a How I work step's play icon right there.
-    const icon = page
-      .getByRole("button", { name: "Plan: play this phase" })
-      .locator("svg");
-    await icon.evaluate((it, end) => {
-      const { top } = it.getBoundingClientRect();
-      scrollBy({ top: top - end, behavior: "instant" });
-    }, end);
-    await expectShown(page);
-    const { x, y, width } = (await icon.boundingBox())!;
-    expect(
-      Math.abs(y - end),
-      "the icon starts where the bar ends",
-    ).toBeLessThan(2);
-
-    const { data } = await pixels(page, { x, y: end + 1, width, height: 10 });
-    const darkest = Math.min(...data.filter((_, i) => i % 4 === 0));
-    // The page is 244 and the bar's soft shadow about 200. The lines are darker.
-    expect(darkest).toBeGreaterThan(180);
   });
 
   test("leaves the room a phone asks for, such as an iPhone's home indicator", async ({

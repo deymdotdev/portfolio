@@ -3,12 +3,15 @@ import { useLocation } from "react-router";
 import { onScrollByHand } from "./onScrollByHand";
 import { isAtPageEnd } from "./useCurrentPlace";
 
-/** A finger that rests on the screen still moves the page a little. */
-const smallestScrollDown = 6; // px
+// How far the page moves before the bar answers, in px. A finger that rests on
+// the screen still moves it a little, and only a clear scroll up is a request
+// for the bar.
+const downToHide = 6;
+const upToShow = 60;
 
 /**
- * True while the bottom bar is out of the way: after a scroll down, until any
- * scroll up or the page's end.
+ * True while the bottom bar is out of the way: after a scroll down, until a
+ * clear scroll up, the top of the page or its end.
  *
  * Following a link, or opening a page, scrolls too. The bar shows through
  * that and stays, until the visitor scrolls by hand.
@@ -23,20 +26,26 @@ export function useHiddenByScroll() {
   }, [location]);
 
   useEffect(() => {
-    let previous = window.scrollY;
-    /** Where the current scroll down began. */
-    let start = previous;
+    let isAway = false;
+    /** Where the page turned: its lowest place while the bar is away, else its highest. */
+    let turn = window.scrollY;
 
+    function setAway(next: boolean, scrollY: number) {
+      isAway = next;
+      turn = scrollY;
+      setIsHidden(next);
+    }
     function onScroll() {
       // Safari bounces past the top, and its way back isn't a scroll down.
       const scrollY = Math.max(0, window.scrollY);
-      const isUp = scrollY < previous;
-      previous = scrollY;
-      if (scrollY === 0 || isUp || isHeld.current || isAtPageEnd()) {
-        start = scrollY;
-        setIsHidden(false);
-      } else if (scrollY - start > smallestScrollDown) {
-        setIsHidden(true);
+      if (scrollY === 0 || isHeld.current || isAtPageEnd()) {
+        setAway(false, scrollY);
+      } else if (isAway) {
+        turn = Math.max(turn, scrollY);
+        if (turn - scrollY >= upToShow) setAway(false, scrollY);
+      } else {
+        turn = Math.min(turn, scrollY);
+        if (scrollY - turn > downToHide) setAway(true, scrollY);
       }
     }
     const stop = onScrollByHand(() => {
