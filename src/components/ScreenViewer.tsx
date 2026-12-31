@@ -9,16 +9,26 @@ import {
 } from "react";
 import type { CaseStudyScreen } from "../content/caseStudies";
 import { screenViewer } from "../content/site";
-import { useIsPhone } from "../useIsPhone";
-import { ScreenTrack } from "./ScreenTrack";
+import { useMediaQuery } from "../useMediaQuery";
+import { screenSizes, ScreenTrack } from "./ScreenTrack";
 import { SquareButton } from "./SquareButton";
+
+/** The layout below 640px, or more with large text. The same limit as max-sm. */
+const narrow = "(width < 40rem)";
+/** Any touch screen, also one on a laptop with a mouse. */
+const touchScreen = "(any-pointer: coarse)";
+/**
+ * A phone: a finger is the main way to point. In px, because a tablet with
+ * large text is still wide enough for the buttons.
+ */
+const phone = "(width < 640px) and (pointer: coarse)";
 
 /**
  * One screen, large, over the page. It is open for as long as it is rendered.
  * Previous, Next and the left and right arrow keys go through all the screens
- * and wrap round. On phones a swipe does, and the two buttons are there for
- * screen readers only. Escape, Close or a click beside the picture closes it,
- * and focus goes back to the picture that opened it.
+ * and wrap round, and so does a swipe on a touch screen. On phones the two
+ * buttons are there for screen readers only. Escape, Close or a click beside
+ * the picture closes it, and focus goes back to the picture that opened it.
  */
 export function ScreenViewer({
   screens,
@@ -36,7 +46,9 @@ export function ScreenViewer({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const isPhone = useIsPhone();
+  const canSwipe = useMediaQuery(touchScreen);
+  const hasButtons = !useMediaQuery(phone);
+  const version = useMediaQuery(narrow) ? "phone" : "wide";
   const titleId = useId();
   const { title, line, alt, files } = screens[index];
 
@@ -126,7 +138,7 @@ export function ScreenViewer({
       }}
       onClick={onClick}
     >
-      <header>
+      <header data-buttons={hasButtons || undefined}>
         {/* Read out as the visitor goes on to another screen. */}
         <div className="viewer-words" aria-live="polite" aria-atomic="true">
           <p id={titleId}>{title}</p>
@@ -136,17 +148,7 @@ export function ScreenViewer({
           </p>
         </div>
         <div className="viewer-buttons">
-          {isPhone ? (
-            // Not stops for Tab: nobody would see where focus is.
-            <div className="sr-only">
-              <button type="button" tabIndex={-1} onClick={() => move(-1)}>
-                {screenViewer.previousLabel}
-              </button>
-              <button type="button" tabIndex={-1} onClick={() => move(1)}>
-                {screenViewer.nextLabel}
-              </button>
-            </div>
-          ) : (
+          {hasButtons ? (
             <>
               <SquareButton
                 label={screenViewer.previousLabel}
@@ -159,6 +161,16 @@ export function ScreenViewer({
                 onClick={() => move(1)}
               />
             </>
+          ) : (
+            // Not stops for Tab: nobody would see where focus is.
+            <div className="sr-only">
+              <button type="button" tabIndex={-1} onClick={() => move(-1)}>
+                {screenViewer.previousLabel}
+              </button>
+              <button type="button" tabIndex={-1} onClick={() => move(1)}>
+                {screenViewer.nextLabel}
+              </button>
+            </div>
           )}
           <SquareButton
             label={screenViewer.closeLabel}
@@ -167,18 +179,24 @@ export function ScreenViewer({
           />
         </div>
       </header>
-      {isPhone ? (
-        <ScreenTrack screens={screens} index={index} onMove={onMove} />
+      {canSwipe ? (
+        <ScreenTrack
+          screens={screens}
+          index={index}
+          version={version}
+          onMove={onMove}
+        />
       ) : (
         // The key: a new picture each time, or the last one would stay under
         // the new title until the new one has loaded.
-        <img
-          key={files.wide}
-          src={files.wide}
-          alt={alt}
-          width={2560}
-          height={1440}
-        />
+        <div className="screen-slot">
+          <img
+            key={files[version]}
+            src={files[version]}
+            alt={alt}
+            {...screenSizes[version]}
+          />
+        </div>
       )}
     </dialog>
   );

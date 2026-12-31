@@ -50,9 +50,14 @@ async function expectShows(page: Page, place: number) {
   );
 }
 
-/** Below 640px the viewer has the phone's layout. */
+/** Below 640px the viewer has the narrow layout, with the phone's version of a screen. */
 function isPhoneWide(page: Page) {
   return page.viewportSize()!.width < 640;
+}
+
+/** Whether this project's browser has a touch screen, and no mouse. */
+function isTouch() {
+  return !!test.info().project.use.hasTouch;
 }
 
 /** Whether this picture shows that it has keyboard focus: "View", and the focus frame's lines. */
@@ -92,7 +97,7 @@ async function swipe(page: Page, distance: number) {
   await waitUntilStill(page, track(page));
 }
 
-/** The screens side by side on a phone. */
+/** The screens side by side on a touch screen. */
 function track(page: Page) {
   return viewer(page).getByRole("group", { name: "All screens" });
 }
@@ -116,11 +121,18 @@ test.describe("the viewer", () => {
     }
   });
 
-  test("Enter opens it, and the arrow keys wrap round, also after a click on the picture", async ({
+  test("Tab reaches a screen, Enter opens it, and the arrow keys wrap round, also after a click on the picture", async ({
     page,
   }) => {
     await page.goto(path);
-    await pictureButton(page, "Design feel").focus();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const button = pictureButton(page, "Design feel");
+    const isReached = () =>
+      button.evaluate((it) => it === document.activeElement);
+    // From the top of the page, past every link and button before it.
+    for (let i = 0; i < 40 && !(await isReached()); i++) await pressTab(page);
+    await expect(button).toBeFocused();
+    await expectFocusShown(button, true);
     await page.keyboard.press("Enter");
     await expectShows(page, 2);
     for (const [key, place] of [
@@ -347,23 +359,10 @@ test.describe("the viewer", () => {
     }
   });
 
-  for (const { viewport, opened, next } of [
-    {
-      viewport: desktop,
-      opened: ["03-template-hub-wide"],
-      next: ["04-set-as-reference-wide"],
-    },
-    {
-      // Also the ones next to it, ready for a swipe.
-      viewport: phone,
-      opened: [
-        "02-design-feel-phone",
-        "03-template-hub-phone",
-        "04-set-as-reference-phone",
-      ],
-      next: ["05-client-requests-phone"],
-    },
-  ]) {
+  for (const [viewport, version] of [
+    [desktop, "wide"],
+    [phone, "phone"],
+  ] as const) {
     test(`at ${viewport.width}px large screens load only when they are needed`, async ({
       page,
     }) => {
@@ -372,6 +371,11 @@ test.describe("the viewer", () => {
         const file = request.url().match(/\/screens\/(.*)\.webp$/)?.[1];
         if (file && !file.endsWith("-small")) requested.push(file);
       });
+      // A touch screen also loads the ones next to it, ready for a swipe.
+      const opened = isTouch()
+        ? ["02-design-feel", "03-template-hub", "04-set-as-reference"]
+        : ["03-template-hub"];
+      const next = isTouch() ? "05-client-requests" : "04-set-as-reference";
       await page.setViewportSize(viewport);
       await page.goto(path);
       const button = pictureButton(page, "Template hub");
@@ -385,12 +389,16 @@ test.describe("the viewer", () => {
       await button.click();
       await expect.poll(loadedWidth).toBeGreaterThan(0);
       await page.waitForLoadState("networkidle");
-      expect([...requested].sort()).toEqual(opened);
+      expect([...requested].sort()).toEqual(
+        opened.map((file) => `${file}-${version}`),
+      );
       await page.keyboard.press("ArrowRight");
       await expectShows(page, 4);
       await expect.poll(loadedWidth).toBeGreaterThan(0);
       await page.waitForLoadState("networkidle");
-      expect(new Set(requested)).toEqual(new Set([...opened, ...next]));
+      expect(new Set(requested)).toEqual(
+        new Set([...opened, next].map((file) => `${file}-${version}`)),
+      );
     });
   }
 
@@ -403,6 +411,10 @@ test.describe("the viewer", () => {
     test(`every opened screen has the same size and place at ${viewport.width} × ${viewport.height}`, async ({
       page,
     }) => {
+      test.skip(
+        viewport === phone && !isTouch(),
+        "With a mouse, Previous and Next take some of the room there.",
+      );
       await page.setViewportSize(viewport);
       await page.goto(path);
       await pictureButton(page, "Client form").click();
@@ -457,6 +469,7 @@ test.describe("the viewer", () => {
   test("on a phone, Previous and Next are out of sight but work for a screen reader", async ({
     page,
   }) => {
+    test.skip(!isTouch(), "They are in sight for a mouse.");
     await page.setViewportSize(phone);
     await page.goto(path);
     await pictureButton(page, "Client form").click();
@@ -478,58 +491,114 @@ test.describe("the viewer", () => {
     }
   });
 
-  test.describe("a swipe on a phone", () => {
-    test.beforeEach(async ({ page }) => {
-      test.skip(
-        test.info().project.name !== "chromium-phone",
-        "Needs a finger, and only Chromium can imitate one.",
-      );
+  for (const [who, width, hasFinger] of [
+    ["a mouse in a narrow window", 320, false],
+    ["a mouse in a narrow window", phone.width, false],
+    ["a tablet", 768, true],
+    ["a tablet", 1024, true],
+  ] as const) {
+    test(`with ${who} of ${width}px, Previous and Next are in sight, and nothing moves`, async ({
+      page,
+    }) => {
+      test.skip(isTouch() !== hasFinger, `This is about ${who}.`);
+      await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
-      await pictureButton(page, "Design feel").tap();
-      await expectShows(page, 2);
-    });
-
-    test("goes to the next and the previous screen, one at a time, and wraps round", async ({
-      page,
-    }) => {
-      const still = (await viewer(page).getByRole("img").boundingBox())!;
-      for (const [distance, place] of [
-        [280, 1],
-        [280, 11],
-        [280, 10],
-        [-280, 11],
-        [-280, 1],
-        [-280, 2],
-      ]) {
-        await swipe(page, distance);
+      await pictureButton(page, "Client form").click();
+      const picture = viewer(page).getByRole("img");
+      const next = viewerButton(page, "Next");
+      const [pictureBox, nextBox] = [
+        await picture.boundingBox(),
+        await next.boundingBox(),
+      ];
+      expect([nextBox!.width, nextBox!.height]).toEqual([44, 44]);
+      expect(nextBox!.y + nextBox!.height).toBeLessThan(pictureBox!.y);
+      for (let place = 2; place <= count; place++) {
+        await next.click();
         await expectShows(page, place);
-        // Snapped: all of it shows, in the same place as the first one.
-        const { x } = (await viewer(page).getByRole("img").boundingBox())!;
-        expect(x, `the left edge of screen ${place}`).toBeCloseTo(still.x, 0);
+        expect(await picture.boundingBox()).toEqual(pictureBox);
+        expect(await next.boundingBox()).toEqual(nextBox);
+        // The grey line never runs under the buttons.
+        const line = (await viewer(page)
+          .getByText(allScreens[place - 1].line)
+          .boundingBox())!;
+        const previous = (await viewerButton(page, "Previous").boundingBox())!;
+        expect(line.x + line.width).toBeLessThanOrEqual(previous.x);
       }
+      await viewerButton(page, "Previous").click();
+      await expectShows(page, count - 1);
     });
+  }
 
-    test("never closes the viewer, and does nothing while the visitor has zoomed in", async ({
-      page,
-    }) => {
-      const devTools = await page.context().newCDPSession(page);
-      await devTools.send("Emulation.setPageScaleFactor", {
-        pageScaleFactor: 2,
-      });
-      await expect
-        .poll(() => page.evaluate(() => visualViewport!.scale))
-        .toBe(2);
-      await expect(track(page)).toHaveCSS("overflow-x", "hidden");
-      await swipe(page, -280);
-      await expectShows(page, 2);
-    });
+  test("a mouse gets no swipe track in a narrow window", async ({ page }) => {
+    test.skip(isTouch(), "This is about a mouse.");
+    await page.setViewportSize(phone);
+    await page.goto(path);
+    await pictureButton(page, "Client form").click();
+    await expectShows(page, 1);
+    await expect(track(page)).toHaveCount(0);
   });
+
+  for (const [device, viewport] of [
+    ["a phone", { width: 412, height: 839 }],
+    ["a tablet", { width: 820, height: 1180 }],
+    ["a tablet on its side", { width: 1180, height: 820 }],
+  ] as const) {
+    test.describe(`a swipe on ${device}`, () => {
+      const far = Math.round(viewport.width * 0.7);
+      test.beforeEach(async ({ page }) => {
+        test.skip(
+          test.info().project.name !== "chromium-phone",
+          "Needs a finger, and only Chromium can imitate one.",
+        );
+        await page.setViewportSize(viewport);
+        await page.goto(path);
+        await pictureButton(page, "Design feel").tap();
+        await expectShows(page, 2);
+      });
+
+      test("goes to the next and the previous screen, one at a time, and wraps round", async ({
+        page,
+      }) => {
+        const still = (await viewer(page).getByRole("img").boundingBox())!;
+        for (const [distance, place] of [
+          [far, 1],
+          [far, 11],
+          [far, 10],
+          [-far, 11],
+          [-far, 1],
+          [-far, 2],
+        ]) {
+          await swipe(page, distance);
+          await expectShows(page, place);
+          // Snapped: all of it shows, in the same place as the first one.
+          const { x } = (await viewer(page).getByRole("img").boundingBox())!;
+          expect(x, `the left edge of screen ${place}`).toBeCloseTo(still.x, 0);
+        }
+      });
+
+      test("doesn’t turn the screen while the visitor has zoomed in", async ({
+        page,
+      }) => {
+        const devTools = await page.context().newCDPSession(page);
+        await devTools.send("Emulation.setPageScaleFactor", {
+          pageScaleFactor: 2,
+        });
+        await expect
+          .poll(() => page.evaluate(() => visualViewport!.scale))
+          .toBe(2);
+        await expect(track(page)).toHaveCSS("overflow-x", "hidden");
+        await swipe(page, -far);
+        await expectShows(page, 2);
+      });
+    });
+  }
 
   // Safari's test engine has no finger to imitate, so there the track is
   // scrolled by script. That leaves out the swipe itself and its snapping.
   test("on a phone, the track wraps round when it comes to rest past either end", async ({
     page,
   }) => {
+    test.skip(!isTouch(), "Only a touch screen has the track.");
     await page.setViewportSize(phone);
     await page.goto(path);
     await pictureButton(page, "Draft history").click();
@@ -559,6 +628,7 @@ test.describe("the viewer", () => {
   test("on a phone that is busy, a swipe past the last screen still goes on to the first", async ({
     page,
   }) => {
+    test.skip(!isTouch(), "Only a touch screen has the track.");
     await page.setViewportSize(phone);
     await page.goto(path);
     await pictureButton(page, "Draft history").click();

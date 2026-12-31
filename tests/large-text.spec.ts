@@ -208,10 +208,31 @@ test.describe("with the browser's text at 200%", () => {
     }
   }
 
-  for (const width of widths) {
-    test(`the open viewer at ${width}px doesn't cut off text or lose a control`, async ({
-      page,
+  // With a mouse, Previous and Next always show. Of the touch screens, only the
+  // phones do without: the swipe track is there instead.
+  for (const { width, hasTouch, buttons } of [
+    ...widths.map((width) => ({
+      width,
+      hasTouch: false,
+      buttons: ["Previous", "Next", "Close"],
+    })),
+    { width: 320, hasTouch: true, buttons: ["Close", "All screens"] },
+    { width: 390, hasTouch: true, buttons: ["Close", "All screens"] },
+    {
+      width: 768,
+      hasTouch: true,
+      buttons: ["Previous", "Next", "Close", "All screens"],
+    },
+  ]) {
+    test(`the open viewer at ${width}px${hasTouch ? " on a touch screen" : ""} doesn't cut off text or lose a control`, async ({
+      browser,
+      baseURL,
     }) => {
+      const page = await browser.newPage({
+        baseURL,
+        hasTouch,
+        isMobile: hasTouch,
+      });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await doubleBrowserText(page);
       await page.setViewportSize({ width, height: smallPhone.height });
@@ -228,9 +249,6 @@ test.describe("with the browser's text at 200%", () => {
       );
 
       expect(await cutOffText(page)).toEqual([]);
-      // At this text size only 1280px is wide enough for the other layout.
-      const buttons =
-        width < 1280 ? ["Close", "All screens"] : ["Previous", "Next", "Close"];
       await expectControlsReachable(viewer, buttons);
       // The picture starts under the words and the buttons, never over them.
       const picture = (await viewer.getByRole("img").boundingBox())!;
@@ -241,6 +259,7 @@ test.describe("with the browser's text at 200%", () => {
         const { y, height } = (await part.boundingBox())!;
         expect(y + height).toBeLessThanOrEqual(picture.y + 0.5);
       }
+      await page.close();
     });
   }
 });

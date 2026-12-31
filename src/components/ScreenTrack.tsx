@@ -5,8 +5,14 @@ import { screenViewer } from "../content/site";
 /** No scrolling for this long, and no finger on it: the track has come to rest. */
 const restTime = 100; // ms
 
+/** The viewer's two versions of a screen, by the size of their files in px. */
+export const screenSizes = {
+  wide: { width: 2560, height: 1440 },
+  phone: { width: 780, height: 1688 },
+};
+
 /**
- * The viewer's screens on a phone, side by side: a swipe goes to the next one.
+ * The viewer's screens on a touch screen, side by side: a swipe goes to the next.
  * The browser does the swiping and the snapping.
  *
  * To wrap round, the track also has a copy of the last screen before the first
@@ -16,10 +22,12 @@ const restTime = 100; // ms
 export function ScreenTrack({
   screens,
   index,
+  version,
   onMove,
 }: {
   screens: CaseStudyScreen[];
   index: number;
+  version: keyof typeof screenSizes;
   onMove: (index: number) => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
@@ -92,7 +100,7 @@ export function ScreenTrack({
     function onZoom() {
       element.toggleAttribute("data-zoomed", !!view && view.scale > 1.01);
     }
-    // Turning the phone makes each slot wider, so the place changes too.
+    // Turning the phone or tablet makes each slot wider, so the place changes too.
     let width = element.clientWidth;
     const observer = new ResizeObserver(() => {
       if (element.clientWidth === width) return;
@@ -133,10 +141,14 @@ export function ScreenTrack({
         const distance = Math.abs(place - index);
         const isNear = distance <= 1 || distance === last;
         return (
-          <div key={slot} aria-hidden={slot !== index + 1}>
+          <div
+            key={slot}
+            className="screen-slot"
+            aria-hidden={slot !== index + 1}
+          >
             {/* Only the open screen and the ones next to it load. */}
             {isNear && (
-              <img src={files.phone} alt={alt} width={780} height={1688} />
+              <img src={files[version]} alt={alt} {...screenSizes[version]} />
             )}
           </div>
         );
