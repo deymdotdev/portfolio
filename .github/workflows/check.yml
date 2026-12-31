@@ -8,9 +8,11 @@ on:
 permissions:
   contents: read
 
+# Together, the jobs run what "npm run check" runs on a computer: check:code, then
+# every browser test. Each job has its own machine, so they run side by side.
 jobs:
-  check:
-    name: npm run check
+  code:
+    name: Code checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -19,12 +21,48 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run check:code
+
+  tests:
+    name: Browser tests, part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    strategy:
+      # When one part fails, the others still finish, so one run shows every failure.
+      fail-fast: false
+      matrix:
+        # Playwright splits all the tests of all browser setups over these parts.
+        # The total comes from the length of this list: to add a part, add a number.
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm run check
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
       - name: Upload the Playwright report when tests fail
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: playwright-report/
           retention-days: 14
+
+  # Merging into main requires a check with exactly this name.
+  check:
+    name: npm run check
+    needs: [code, tests]
+    # Without this, a failed part would skip this job, and GitHub counts a skipped
+    # required check as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every part passed
+        env:
+          CODE: ${{ needs.code.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          echo "Code checks: $CODE. Browser tests: $TESTS."
+          [[ "$CODE" == success && "$TESTS" == success ]]
