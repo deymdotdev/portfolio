@@ -17,7 +17,12 @@ export function Footer() {
       <div className="mt-6">
         <EmailContact variant="footer" />
       </div>
-      <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 font-heading text-small">
+      {/* role="list": Safari stops announcing a list once its markers are
+          removed, and Tailwind removes them. */}
+      <ul
+        role="list"
+        className="mt-8 flex flex-wrap gap-x-6 gap-y-3 font-heading text-small"
+      >
         <li>
           <a
             href={site.links.linkedin}

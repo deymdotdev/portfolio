@@ -1,19 +1,18 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  expectFocusFrameOnEach,
+  focusFrameSides,
+  isNear,
+  onAllSides,
+  type Color,
+} from "./focusFrame";
 import { pages } from "./pages";
 import { pixels } from "./pixels";
-import {
-  desktop,
-  navigations,
-  openPhoneNavigation,
-  phone,
-  sidebarOf,
-} from "./steps";
+import { desktop, phone, sidebarOf } from "./steps";
 
 // Corners, the keyboard focus frame and the links that stand alone. axe in
 // light and dark mode is covered in site.spec.ts, and the focus frame round a How I
 // work step in how-i-work.spec.ts.
-
-type Color = readonly [red: number, green: number, blue: number];
 
 const schemes = {
   light: {
@@ -123,71 +122,11 @@ async function openWithoutLeaving(page: Page, path: string) {
 
 type StandAloneLink = Awaited<ReturnType<typeof linksIn>>[number];
 
-/** Puts the control in the middle of the window, clear of the fixed top bar. */
+/** Puts the control in the middle of the window, clear of the bottom bar. */
 async function center(control: Locator) {
   await control.evaluate((element) =>
     element.scrollIntoView({ block: "center", behavior: "instant" }),
   );
-}
-
-/**
- * On which sides of a control the focus frame shows: a line exactly 2px thick,
- * within 10px of the control, along the whole side. The thickness tells it
- * from the 4px block and from a neighbor's thin underline.
- */
-async function focusFrameSides(
-  page: Page,
-  control: Locator,
-  isLine: (color: Color) => boolean,
-) {
-  const reach = 10;
-  const box = (await control.boundingBox())!;
-  // Whole pixels, so the picture has no blended edges.
-  const x = Math.floor(box.x) - reach;
-  const y = Math.floor(box.y) - reach;
-  const { width, height, data } = await pixels(page, {
-    x,
-    y,
-    width: Math.ceil(box.x + box.width) + reach - x,
-    height: Math.ceil(box.y + box.height) + reach - y,
-  });
-  const scale = await page.evaluate(() => devicePixelRatio);
-  const depth = Math.round(reach * scale);
-  const lineAt = (x: number, y: number) => {
-    const at = (y * width + x) * 4;
-    return isLine([data[at], data[at + 1], data[at + 2]]);
-  };
-  /** `at(along, inward)`: a pixel, by its place along the side and its distance in. */
-  const shows = (
-    length: number,
-    at: (along: number, inward: number) => boolean,
-  ) => {
-    // Not the last 2px at each end, where the other lines can cross.
-    const start = depth + Math.round(2 * scale);
-    for (let along = start; along < length - start; along++) {
-      const strip = Array.from({ length: depth }, (_, inward) =>
-        at(along, inward) ? "#" : " ",
-      ).join("");
-      const lines = strip.match(/#+/g) ?? [];
-      if (!lines.some((line) => Math.round(line.length / scale) === 2)) {
-        return false;
-      }
-    }
-    return true;
-  };
-  return {
-    top: shows(width, (x, inward) => lineAt(x, inward)),
-    bottom: shows(width, (x, inward) => lineAt(x, height - 1 - inward)),
-    left: shows(height, (y, inward) => lineAt(inward, y)),
-    right: shows(height, (y, inward) => lineAt(width - 1 - inward, y)),
-  };
-}
-const onAllSides = { top: true, bottom: true, left: true, right: true };
-
-/** Near enough to `wanted` to be it, blended edges and the grain included. */
-function isNear(wanted: Color) {
-  return (color: Color) =>
-    wanted.every((value, channel) => Math.abs(color[channel] - value) < 45);
 }
 
 test.describe("corners", () => {
@@ -214,75 +153,6 @@ test.describe("corners", () => {
 
 test.describe("keyboard focus", () => {
   test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "reduce" }));
-
-  /** How far the ends of the focus frame's lines may stick out of the window. */
-  function focusFrameOutside(control: Locator) {
-    return control.evaluate((element) => {
-      // A How I work step's focus frame goes round the step, not its button.
-      // The lines end 10px from a control, and 9px from a link's block.
-      const words = element.matches(".stand-alone-link") && element.children[0];
-      const step = element.closest(".board-phase");
-      const box = (words || step || element).getBoundingClientRect();
-      const reach = words ? 9 : 10;
-      // Below 1024px the fixed top bar covers the top of the page.
-      const bar = [...document.querySelectorAll("header")].find(
-        (header) => getComputedStyle(header).position === "fixed",
-      );
-      const isCovered =
-        bar?.checkVisibility() &&
-        document
-          .querySelector("main, footer")!
-          .parentElement!.contains(element);
-      const top = isCovered ? bar!.getBoundingClientRect().bottom : 0;
-      return {
-        top: Math.max(0, top - (box.top - reach)),
-        bottom: Math.max(0, box.bottom + reach - innerHeight),
-        left: Math.max(0, reach - box.left),
-        right: Math.max(
-          0,
-          box.right + reach - document.documentElement.clientWidth,
-        ),
-      };
-    });
-  }
-  const nothing = { top: 0, bottom: 0, left: 0, right: 0 };
-
-  /**
-   * Goes through the controls with the Tab key, as a visitor does, and looks
-   * for the whole focus frame round each one. The browser alone scrolls.
-   */
-  async function expectFocusFrameOnEach(
-    page: Page,
-    controls: Locator[],
-    focusFrame: Color,
-  ) {
-    // In Safari, Tab skips links unless Option is held.
-    const isSafari = test.info().project.name.startsWith("webkit");
-    expect(controls.length).toBeGreaterThan(0);
-    for (const control of controls) {
-      await page.keyboard.press(isSafari ? "Alt+Tab" : "Tab");
-      await expect(control).toBeFocused();
-      const name = await control.evaluate(
-        (it) => (it.closest("label") ?? it).textContent,
-      );
-      expect
-        .soft(
-          await focusFrameOutside(control),
-          `how much of the focus frame round "${name}" is out of view`,
-        )
-        .toEqual(nothing);
-      // The lines round a How I work step are checked in how-i-work.spec.ts.
-      if (await control.evaluate((it) => !!it.closest(".board-phase"))) {
-        continue;
-      }
-      expect
-        .soft(
-          await focusFrameSides(page, control, isNear(focusFrame)),
-          `the focus frame round "${name}"`,
-        )
-        .toEqual(onAllSides);
-    }
-  }
 
   // Each project's own window in both modes, and two small windows, where the
   // browser scrolls to nearly every control.
@@ -377,6 +247,8 @@ test.describe("keyboard focus", () => {
       page,
     }) => {
       await page.emulateMedia({ colorScheme: "dark" });
+      // On the home page the name is a link only in the sidebar.
+      await page.setViewportSize(desktop);
       await page.goto("/");
       const target = find(page);
       await target.evaluate((element) =>
@@ -392,7 +264,7 @@ test.describe("keyboard focus", () => {
         ).getBoundingClientRect();
         return { x, y, width, height };
       });
-      const room = 16; // small enough to stay in the window at the top bar
+      const room = 16; // small enough to stay in the window
       const x = Math.floor(box.x) - room;
       const y = Math.floor(box.y) - room;
       const image = await pixels(page, {
@@ -429,22 +301,6 @@ test.describe("keyboard focus", () => {
       }
     });
   }
-
-  for (const colorScheme of colorSchemes) {
-    test(`Tab shows the whole focus frame on every link in the menu in ${colorScheme} mode`, async ({
-      page,
-    }) => {
-      await page.emulateMedia({ colorScheme });
-      await page.setViewportSize(navigations.menu.viewport);
-      await page.goto("/");
-      const menu = await navigations.menu.open(page);
-      await expectFocusFrameOnEach(
-        page,
-        await menu.getByRole("link").all(),
-        schemes[colorScheme].focusFrame,
-      );
-    });
-  }
 });
 
 test.describe("links that stand alone", () => {
@@ -472,16 +328,13 @@ test.describe("links that stand alone", () => {
         await page.setViewportSize(viewport);
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        if (viewport === phone) {
-          await openPhoneNavigation(page);
-          // That was a click. A key press makes the focus below the keyboard's.
-          await page.keyboard.press("Tab");
-        }
-
         // The place each one is in, and its words.
         const withoutBlock = [
           "page: Skip to content",
-          "header: Mhel Gruezo",
+          // In the sidebar, or the name line. On a phone the home page has neither.
+          ...(viewport === desktop || path !== "/"
+            ? ["header: Mhel Gruezo"]
+            : []),
           ...(path === "/"
             ? [
                 "Mhel Gruezo: Email me",
@@ -489,17 +342,15 @@ test.describe("links that stand alone", () => {
                 "Projects: Read the case study",
               ]
             : []),
-          // The phone menu, until the bottom bar replaces it.
+          // Icons, in the bottom bar.
           ...(viewport === phone
             ? [
-                "menu: Projects",
-                "menu: How I work",
-                "menu: Experience",
-                "menu: About",
-                `menu: ${email}`,
-                "menu: Resume (PDF)",
-                "menu: GitHub",
-                "menu: LinkedIn",
+                "nav: Home",
+                "nav: Projects",
+                "nav: How I work",
+                "nav: Experience",
+                "nav: About",
+                "nav: Contact",
               ]
             : []),
         ];
@@ -517,19 +368,16 @@ test.describe("links that stand alone", () => {
                   getComputedStyle(words).backgroundColor === block;
                 if (hasBlock) return [];
                 const place = link.closest(
-                  "#menu, section, header, footer, main",
+                  "nav, section, header, footer, main",
                 );
                 const name = !place
                   ? "page"
-                  : place.id === "menu"
-                    ? "menu"
-                    : place.localName === "section"
-                      ? place.querySelector("h1, h2")?.textContent
-                      : place.localName;
-                const label = link.textContent.replace(
-                  ", opens in a new tab",
-                  "",
-                );
+                  : place.localName === "section"
+                    ? place.querySelector("h1, h2")?.textContent
+                    : place.localName;
+                const label = (
+                  link.textContent || link.getAttribute("aria-label")!
+                ).replace(", opens in a new tab", "");
                 return [`${name}: ${label}`];
               }),
             `rgb(${schemes.light.block.join(", ")})`,
@@ -537,6 +385,29 @@ test.describe("links that stand alone", () => {
         expect(found.sort()).toEqual(withoutBlock.sort());
       });
     }
+  }
+
+  // Tailwind's base styles turn it off for the whole page. Every control here
+  // answers a press with a look of its own.
+  for (const { path } of pages) {
+    test(`the phone's own tap highlight is off for every control on ${path}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(phone);
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const highlights = await page
+        .locator("a, button, input")
+        .filter({ visible: true })
+        .evaluateAll((all) =>
+          all.map((it) =>
+            getComputedStyle(it).getPropertyValue(
+              "-webkit-tap-highlight-color",
+            ),
+          ),
+        );
+      expect(new Set(highlights)).toEqual(new Set(["rgba(0, 0, 0, 0)"]));
+    });
   }
 
   test("the block snaps on, with nothing fading", async ({ page }) => {

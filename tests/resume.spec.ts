@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { desktop, navigations } from "./steps";
+import { desktop, sidebarOf } from "./steps";
 
 const resume = "/Mhel-Gruezo-Resume.pdf";
 
@@ -8,30 +8,26 @@ const places = [
   {
     name: "the hero",
     viewport: desktop,
-    open: (page: Page) => page.getByRole("region", { name: "Mhel Gruezo" }),
+    find: (page: Page) => page.getByRole("region", { name: "Mhel Gruezo" }),
   },
   {
     name: "the sidebar at 1280px",
-    ...navigations.sidebar,
-  },
-  {
-    name: "the menu at 390px",
-    ...navigations.menu,
+    viewport: desktop,
+    find: sidebarOf,
   },
   {
     name: "the footer",
     viewport: desktop,
-    open: (page: Page) => page.getByRole("contentinfo"),
+    find: (page: Page) => page.getByRole("contentinfo"),
   },
 ];
 
 test.describe("resume link", () => {
-  for (const { name, viewport, open } of places) {
+  for (const { name, viewport, find } of places) {
     test(`is in ${name} and opens the PDF in a new tab`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto("/");
-      const place = await open(page);
-      await expectResumeLink(place, "Resume (PDF), opens in a new tab");
+      await expectResumeLink(find(page), "Resume (PDF), opens in a new tab");
     });
   }
 

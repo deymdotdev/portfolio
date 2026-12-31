@@ -116,8 +116,8 @@ test.describe("the Projects link reaches #projects", () => {
       await expectAtSection(page, "Projects", "projects");
     });
 
-    test(`from the menu on ${from}`, async ({ page }) => {
-      await followSectionLink(page, "menu", from, "Projects");
+    test(`from the bottom bar on ${from}`, async ({ page }) => {
+      await followSectionLink(page, "bottom bar", from, "Projects");
       await expectAtSection(page, "Projects", "projects");
     });
   }

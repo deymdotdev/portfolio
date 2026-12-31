@@ -1,14 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pages } from "./pages";
-import {
-  desktop,
-  menuButton,
-  menuOf,
-  openPhoneNavigation,
-  phone,
-  sidebarOf,
-  sidebarRole,
-} from "./steps";
+import { bottomBarOf, desktop, phone, sidebarOf, sidebarRole } from "./steps";
 
 const email = "mhelgruezo@gmail.com";
 const github = "https://github.com/deymdotdev";
@@ -48,97 +40,66 @@ test.describe("skip link", () => {
 });
 
 test.describe("frame at each width", () => {
-  test("at 390px the top bar shows and the sidebar doesn't", async ({
+  test("at 390px the bottom bar shows and the sidebar doesn't", async ({
     page,
   }) => {
     await page.setViewportSize(phone);
     await page.goto("/");
-    await expect(menuButton(page)).toBeVisible();
+    await expect(bottomBarOf(page)).toBeInViewport({ ratio: 1 });
     await expect(page.getByText(sidebarRole, { exact: true })).toBeHidden();
   });
 
-  test("at 1280px the sidebar shows and the top bar doesn't", async ({
+  test("at 1280px the sidebar shows and the bottom bar doesn't", async ({
     page,
   }) => {
     await page.setViewportSize(desktop);
     await page.goto("/");
     await expect(page.getByText(sidebarRole, { exact: true })).toBeVisible();
-    await expect(menuButton(page)).toBeHidden();
+    await expect(bottomBarOf(page)).toBeHidden();
   });
 });
 
-test.describe("menu at 390px", () => {
-  test.beforeEach(async ({ page }) => {
+test.describe("name line", () => {
+  for (const path of ["/projects/ai-content-generator", "/no-such-page"]) {
+    test(`at 390px on ${path}, shows the name at the top, scrolls away and links home`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(phone);
+      await page.goto(path);
+      const name = page
+        .getByRole("banner")
+        .getByRole("link", { name: "Mhel Gruezo" });
+      await expect(name).toBeInViewport({ ratio: 1 });
+      const heading = page.getByRole("heading", { level: 1 });
+      const [nameBox, headingBox] = [
+        (await name.boundingBox())!,
+        (await heading.boundingBox())!,
+      ];
+      expect(nameBox.y + nameBox.height).toBeLessThan(headingBox.y);
+
+      await page.keyboard.press("End");
+      await expect(name).not.toBeInViewport();
+      await page.keyboard.press("Home");
+      await name.click();
+      await expect(page).toHaveURL("/");
+    });
+  }
+
+  test("isn't on the home page at 390px, nor anywhere at 1280px", async ({
+    page,
+  }) => {
+    const name = page.getByRole("link", { name: "Mhel Gruezo" });
     await page.setViewportSize(phone);
     await page.goto("/");
-  });
-
-  test("opens, then closes on Escape and returns focus to the Menu button", async ({
-    page,
-  }) => {
-    const menu = menuOf(page);
-    await menuButton(page).click();
-    await expect(menuButton(page)).toHaveAttribute("aria-expanded", "true");
-    await expect(menu).toBeVisible();
-    await page.keyboard.press("Tab");
-    await expect(menu.getByRole("link").first()).toBeFocused();
-
-    await page.keyboard.press("Escape");
-    await expect(menu).toBeHidden();
-    await expect(menuButton(page)).toBeFocused();
-  });
-
-  test("closes when a link is chosen and returns focus to the Menu button", async ({
-    page,
-  }) => {
-    // Stay on the page after the click: the test is about the menu, not GitHub.
-    await page.evaluate(() =>
-      window.addEventListener("click", (event) => event.preventDefault()),
-    );
-    const menu = menuOf(page);
-    await menuButton(page).click();
-    await menu.getByRole("link", { name: "GitHub" }).click();
-
-    await expect(menu).toBeHidden();
-    await expect(menuButton(page)).toBeFocused();
-  });
-
-  test("closes when focus moves on to the page, and leaves focus there", async ({
-    page,
-  }) => {
-    const menu = menuOf(page);
-    await menuButton(page).click();
-    const links = menu.getByRole("link");
-    await links.first().focus();
-    // Tab through the menu's links and one step past the last.
-    for (let i = 0; i < (await links.count()); i++) {
-      await page.keyboard.press("Tab");
-    }
-
-    await expect(menu).toBeHidden();
-    await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("link", { name: "Email me" })).toBeFocused();
-  });
-
-  test("holds the email as its address, GitHub and LinkedIn", async ({
-    page,
-  }) => {
-    const menu = await openPhoneNavigation(page);
-    await expect(menu.getByRole("link", { name: email })).toHaveAttribute(
-      "href",
-      `mailto:${email}`,
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(name).toHaveCount(0);
+    // Only the sidebar's there.
+    await page.setViewportSize(desktop);
+    await page.goto("/no-such-page");
+    await expect(name).toHaveCount(1);
     await expect(
-      menu.getByRole("button", { name: "Copy address" }),
-    ).toHaveCount(0);
-    await expect(menu.getByRole("link", { name: "GitHub" })).toHaveAttribute(
-      "href",
-      github,
-    );
-    await expect(menu.getByRole("link", { name: "LinkedIn" })).toHaveAttribute(
-      "href",
-      linkedin,
-    );
+      sidebarOf(page).getByRole("link", { name: "Mhel Gruezo" }),
+    ).toBeVisible();
   });
 });
 
@@ -161,18 +122,17 @@ test.describe("sidebar at 1280px", () => {
   });
 });
 
-test.describe("the name goes to the top of home", () => {
-  for (const [width, viewport] of [
-    ["1280px (sidebar)", desktop],
-    ["390px (top bar)", phone],
+test.describe("back to the top of home", () => {
+  for (const [name, viewport, link] of [
+    ["the name in the sidebar", desktop, "Mhel Gruezo"],
+    ["Home in the bottom bar", phone, "Home"],
   ] as const) {
-    test(`at ${width}, from lower down the home page`, async ({ page }) => {
+    test(`with ${name}, from lower down the home page`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto("/");
-      await makePageLong(page);
       await page.evaluate(() => window.scrollTo(0, 1000));
 
-      await page.getByRole("link", { name: "Mhel Gruezo" }).click();
+      await page.getByRole("link", { name: link }).click();
 
       await expect(page).toHaveURL("/");
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
@@ -213,7 +173,7 @@ test.describe("footer", () => {
 });
 
 test.describe("scrolling", () => {
-  test("a hash jump at phone width leaves the heading fully below the top bar and focuses the section", async ({
+  test("a hash jump at phone width leaves the heading fully in view, clear of the bottom bar, and focuses the section", async ({
     page,
   }) => {
     await page.setViewportSize(phone);
@@ -228,9 +188,9 @@ test.describe("scrolling", () => {
 
     const heading = page.getByRole("heading", { name: "Contact" });
     await expect(heading).toBeInViewport({ ratio: 1 });
-    const bar = await page.getByRole("banner").boundingBox();
-    const box = await heading.boundingBox();
-    expect(box!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
+    const bar = (await bottomBarOf(page).boundingBox())!;
+    const box = (await heading.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
     await expect(page.getByRole("contentinfo")).toBeFocused();
   });
 
@@ -250,8 +210,8 @@ test.describe("scrolling", () => {
     await page.evaluate(() => window.scrollTo(0, 200));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(200);
 
-    // The top bar's name stays in view, so the click doesn't scroll first.
-    await page.getByRole("link", { name: "Mhel Gruezo" }).click();
+    // The bottom bar is in view, so the click doesn't scroll first.
+    await bottomBarOf(page).getByRole("link", { name: "Home" }).click();
     await expect(page).toHaveURL("/");
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 

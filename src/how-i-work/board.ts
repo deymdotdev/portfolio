@@ -373,11 +373,12 @@ export function mountBoard({
     // The browser counts taps and clicks here. For a key press it's 0.
     if (press.detail === 0) return;
     const { top, bottom } = svg.getBoundingClientRect();
-    // The page's scroll padding: the fixed top bar covers this part.
-    const { scrollPaddingTop } = getComputedStyle(document.documentElement);
+    // The page's scroll padding: the bottom bar can cover the lower part.
+    const page = getComputedStyle(document.documentElement);
+    const start = parseFloat(page.scrollPaddingTop);
+    const end = innerHeight - parseFloat(page.scrollPaddingBottom);
     // Already all in view, give or take a pixel of rounding.
-    if (top > parseFloat(scrollPaddingTop) - 1 && bottom < innerHeight + 1)
-      return;
+    if (top > start - 1 && bottom < end + 1) return;
     scrollingFrom = top;
     stillFrames = 0;
     // The box around the drawing: Safari scrolls to the wrong place for an SVG.

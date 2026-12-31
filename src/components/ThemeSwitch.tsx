@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { frame } from "../content/site";
+import { dotPath } from "../dotPath";
 import { chooseTheme, useThemeChoice, type ThemeChoice } from "../theme";
 
 /**
@@ -83,9 +84,7 @@ function dots(radius: (x: number, y: number) => number) {
       steps.map((x) => {
         const r = Math.min(radius(x, y), 0.88);
         if (r < 0.25) return "";
-        const [size, across] = [r.toFixed(2), (2 * r).toFixed(2)];
-        const [left, middle] = [(x * 1.875 - r).toFixed(2), y * 1.875];
-        return `M${left} ${middle}a${size} ${size} 0 1 0 ${across} 0a${size} ${size} 0 1 0 -${across} 0`;
+        return dotPath(x * 1.875, y * 1.875, r);
       }),
     )
     .join("");

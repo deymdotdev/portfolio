@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { pages } from "./pages";
-import { openPhoneNavigation, phone, smallPhone } from "./steps";
+import { phone, smallPhone } from "./steps";
 
 // Every page with the browser's own text size at 200%. Only Chromium lets a
 // test change that setting, so Safari is checked by hand.
@@ -134,12 +134,9 @@ async function controlsAtNormalSize(page: Page, path: string) {
   await page.setViewportSize(phone);
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const onPage = await namesOf(visibleControls(page.locator("body")));
-  const navigation = await openPhoneNavigation(page);
-  const inNavigation = await namesOf(visibleControls(navigation));
-  expect(onPage).not.toEqual([]);
-  expect(inNavigation).not.toEqual([]);
-  return { onPage, inNavigation };
+  const controls = await namesOf(visibleControls(page.locator("body")));
+  expect(controls).toContain("Home"); // the bottom bar's too
+  return controls;
 }
 
 /** Nothing sticks out to the right: a scroll sideways doesn't move the page. */
@@ -184,14 +181,9 @@ test.describe("with the browser's text at 200%", () => {
 
         await expectNoSidewaysScroll(page);
         expect(await cutOffText(page)).toEqual([]);
-        await expectControlsReachable(page.locator("body"), expected.onPage);
-
         // The sidebar needs 2048px at this text size, so every width here has
-        // the phone navigation.
-        const navigation = await openPhoneNavigation(page);
-        await expectNoSidewaysScroll(page);
-        expect(await cutOffText(page)).toEqual([]);
-        await expectControlsReachable(navigation, expected.inNavigation);
+        // the bottom bar.
+        await expectControlsReachable(page.locator("body"), expected);
       });
     }
   }

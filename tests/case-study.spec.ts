@@ -104,8 +104,8 @@ test.describe("section links on the case study reach the home page", () => {
       await expectAtSection(page, label, id);
     });
 
-    test(`${label}, from the menu at 390px`, async ({ page }) => {
-      await followSectionLink(page, "menu", path, label);
+    test(`${label}, from the bottom bar at 390px`, async ({ page }) => {
+      await followSectionLink(page, "bottom bar", path, label);
       await expectAtSection(page, label, id);
     });
   }

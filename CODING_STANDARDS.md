@@ -26,6 +26,22 @@ A test presses Tab, clicks and scrolls, and lets the browser do the rest. Where 
 
 **Example:** the focus frame test first focused each control by script and centered it. It passed while Tab left the focus frame's bottom line below the window.
 
+## A test waits for what the visitor would see
+
+Before each next step, a test waits for the result of the last one: the page is there, the scroll has ended, the mark has moved. It waits for that state, never for a fixed time. For a scroll, use `scrollWith` or `waitUntilStill` from `tests/steps.ts`.
+
+**Why:** a browser answers a moment after the key press. A test that goes on at once passes on a fast computer and fails on a busy one, or reads the state from before the step.
+
+**Example:** a bottom bar test pressed the up arrow while the page was still gliding down. The two scrolls ran together, and the bar never came back.
+
+## A CSS value is checked on the built site
+
+A size, a fallback or a rounded value counts as checked only on the built site, where the Playwright tests run. A look at the dev server doesn't count.
+
+**Why:** the build rewrites CSS. It shortens calculations and drops declarations it finds unnecessary, so the two can differ.
+
+**Example:** the build dropped the bottom bar's fallback for browsers without `round()`, which was written as two declarations in a row. In an `@supports` block it stays.
+
 ## A check fails on what it doesn't cover
 
 When a test or check filters, limits or lists what it looks at, anything left out fails or is reported. The reviewer names what each filter leaves out. A test that can't run is skipped with a reason, never passed. A test that needs a certain state, such as a dark page, first checks that it has it.

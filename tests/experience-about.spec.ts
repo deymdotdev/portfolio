@@ -122,8 +122,8 @@ test.describe("section links reach their sections", () => {
       await expectAtSection(page, label, id);
     });
 
-    test(`${label}, from the menu`, async ({ page }) => {
-      await followSectionLink(page, "menu", "/", label);
+    test(`${label}, from the bottom bar`, async ({ page }) => {
+      await followSectionLink(page, "bottom bar", "/", label);
       await expectAtSection(page, label, id);
     });
   }

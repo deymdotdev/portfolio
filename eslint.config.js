@@ -9,7 +9,13 @@ const wordsMessage =
   "Visitor-facing words belong in src/content/ (ADR-0001). Import them from there.";
 
 export default defineConfig([
-  globalIgnores(["dist", "playwright-report", "test-results", "screenshots"]),
+  globalIgnores([
+    "dist",
+    "test-dist",
+    "playwright-report",
+    "test-results",
+    "screenshots",
+  ]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [
