@@ -59,7 +59,7 @@ export const projects: Project[] = [
     tools: ["PHP", "MySQL", "JavaScript", "Gemini API"],
     picture: {
       file: "/screens/card-landing.webp",
-      alt: "The BoydTech Design landing page",
+      alt: "The BoydTech Design landing page, with its logo and the tagline “Websites, Marketing, Consulting”",
     },
     caseStudy: aiContentGeneratorCaseStudy,
   },

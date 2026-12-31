@@ -23,7 +23,6 @@ export function ProjectCard({ project }: { project: Project }) {
               alt={picture.alt}
               width={720}
               height={405}
-              loading="lazy"
               className="dark:brightness-86"
             />
           ) : (

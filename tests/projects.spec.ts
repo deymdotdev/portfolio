@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   focusFrameSides,
   isNear,
@@ -87,7 +87,8 @@ test.describe("Projects section", () => {
     page,
   }) => {
     const picture = card(page, capstone).getByRole("img", {
-      name: "The BoydTech Design landing page",
+      name: "The BoydTech Design landing page, with its logo and the tagline “Websites, Marketing, Consulting”",
+      exact: true,
     });
     await picture.scrollIntoViewIfNeeded();
     // It loaded: a broken picture has no size of its own.
@@ -342,6 +343,32 @@ test.describe("the row", () => {
       await expectNoSidewaysScroll(page);
     });
   }
+
+  test("on a phone held sideways, the arrows and the row's end stay clear of the camera", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "Only Chromium can imitate it.");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openAt(page, { width: 844, height: 390 });
+    const devTools = await page.context().newCDPSession(page);
+    await devTools.send("Emulation.setSafeAreaInsetsOverride", {
+      insets: { left: 59, right: 59 },
+    });
+    const rightEdge = async (part: Locator) => {
+      const { x, width } = (await part.boundingBox())!;
+      return Math.round(x + width);
+    };
+    const on = arrow(page, "Next project");
+    await expect.poll(() => rightEdge(on)).toBe(844 - 59);
+
+    await on.click();
+    await expect(on).toBeDisabled();
+    const upNext = projectsSection(page).getByRole("region", {
+      name: "Up next",
+    });
+    expect(await rightEdge(upNext)).toBe(844 - 59);
+  });
 
   test("the page doesn't scroll sideways beside a scrollbar that takes up room, as on Windows", async ({
     playwright,

@@ -853,7 +853,8 @@
 @utility picture-row {
   --cut: 7px; /* outside the column: less than the gap, more than the corner lines */
   --gap: 8px;
-  --end: 16px; /* left free at the window's edge */
+  /* Left free at the window's edge: more on a phone held sideways, for its camera. */
+  --end: max(16px, env(safe-area-inset-right, 0px));
   --run: 24px; /* how far the lines behind the row run past the pictures */
   --above: 32px; /* from the heading to the pictures: room for those lines */
   --fade: 40px; /* also read in rowStops.ts */
@@ -902,6 +903,7 @@
     gap: var(--gap);
     padding: var(--above) var(--end) var(--above) var(--cut);
     overflow: auto hidden;
+    overscroll-behavior-x: contain; /* a swipe past an end never leaves the page */
     scrollbar-width: none;
     scroll-snap-type: x mandatory;
     scroll-padding-left: var(--cut);
@@ -1092,6 +1094,7 @@
   grid-template-rows: var(--picture-height);
   place-items: center;
   text-decoration-line: none;
+  touch-action: manipulation; /* quick taps don't zoom */
 
   & > span {
     max-height: 100%;
