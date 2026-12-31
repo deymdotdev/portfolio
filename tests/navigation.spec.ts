@@ -218,7 +218,7 @@ test.describe("the bottom bar", () => {
     await expectShown(page);
   });
 
-  test("stays away on a small scroll up, until 60px in all", async ({
+  test("stays away on a small scroll up, until 220px in all", async ({
     page,
     browserName,
   }) => {
@@ -239,10 +239,10 @@ test.describe("the bottom bar", () => {
     };
     await turnWheel(500);
     await expectGone(page);
-    await turnWheel(-30);
+    await turnWheel(-110);
     await turnWheel(5);
-    await turnWheel(-30);
-    // 55px up in all. Two frames, for a bar that would come back too early.
+    await turnWheel(-110);
+    // 215px up in all. Two frames, for a bar that would come back too early.
     await page.evaluate(
       () =>
         new Promise((resolve) =>
@@ -349,7 +349,7 @@ test.describe("the bottom bar", () => {
     await page.mouse.move(200, 400);
     await move(300);
     await expectGone(page);
-    await move(-100);
+    await move(-250);
     await expectShown(page);
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
   });

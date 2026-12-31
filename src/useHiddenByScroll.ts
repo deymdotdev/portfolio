@@ -7,7 +7,7 @@ import { isAtPageEnd } from "./useCurrentPlace";
 // the screen still moves it a little, and only a clear scroll up is a request
 // for the bar.
 const downToHide = 6;
-const upToShow = 60;
+const upToShow = 220;
 
 /**
  * True while the bottom bar is out of the way: after a scroll down, until a
