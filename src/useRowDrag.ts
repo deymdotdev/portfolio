@@ -82,8 +82,9 @@ export function useRowDrag(rowRef: RefObject<HTMLElement | null>) {
     }
     /**
      * Letting go ends in a click, which would open the picture under the mouse.
-     * Chrome and Safari already send it to the row, because the row has the
-     * mouse. This keeps it from opening anything in every browser.
+     * Chrome, Safari and Firefox already send it to the row, because the row
+     * has the mouse. This is a safety net for a browser that doesn't. No test
+     * covers it, because none of those three needs it.
      */
     function onClick(event: MouseEvent) {
       const isFromKeyboard = event.detail === 0;
