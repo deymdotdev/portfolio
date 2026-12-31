@@ -291,7 +291,9 @@ test.describe("the bottom bar", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/");
+    // Not the home page: a scroll there starts the How I work drawing, and
+    // Safari then draws too few frames of the slide to follow it.
+    await page.goto("/projects/ai-content-generator");
     await expectShown(page);
     /**
      * Presses a scroll key and follows the slide it starts, frame by frame: the
