@@ -67,9 +67,9 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
   {
     heading: "Summary",
     body: [
-      "A web platform for BoydTech Design, a web design company: clients describe their business and pick templates they like, and the developer gets an AI-drafted first take on the content. It was meant to give the developer complete input from the start.",
+      "A web platform for BoydTech Design, a web design company: clients describe their business and pick templates they like, and the developer gets an AI-drafted first take on the content. The platform was meant to give the developer complete input from the start.",
       {
-        note: "These screens come from a private demo copy with made-up data. Its templates were made for the demo, and its AI drafts are real Gemini answers, saved in advance, from a newer model than the original’s.",
+        note: "The screens on this page come from a private demo copy with made-up data. Its templates were made for the demo, and its AI drafts are real Gemini answers, saved in advance, from a newer model than the original’s.",
       },
     ],
   },
@@ -172,7 +172,7 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
   {
     heading: "How the AI step works",
     body: [
-      "A fixed prompt is written into the PHP code. The client’s answers are saved first. When the developer opens that request, the PHP code sends the answers and a fixed prompt to the Gemini API, then saves the draft that comes back.",
+      "A fixed prompt is written into the PHP code. The client’s answers are saved first. When the developer opens the client’s request, the PHP code sends the answers and that prompt to the Gemini API, then saves the draft that comes back.",
       "Gemini sends back a draft: content suggestions and ideas for the client’s site, written with search engines in mind. The draft has its own page in the admin dashboard, where the developer can read it or generate a new one.",
       {
         rowName: "AI step",

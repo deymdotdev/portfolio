@@ -126,7 +126,7 @@ test.describe("the rows of screens", () => {
     await page.goto(path);
     const text = (await page.getByRole("main").textContent()) ?? "";
     const note =
-      "These screens come from a private demo copy with made-up data. Its templates were made for the demo, and its AI drafts are real Gemini answers, saved in advance, from a newer model than the original’s.";
+      "The screens on this page come from a private demo copy with made-up data. Its templates were made for the demo, and its AI drafts are real Gemini answers, saved in advance, from a newer model than the original’s.";
     const positions = ["A web platform for BoydTech", note, "The problem"].map(
       (words) => text.indexOf(words),
     );
