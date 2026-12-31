@@ -8,13 +8,16 @@ import { expectNoSidewaysScroll, phone, smallPhone } from "./steps";
 const widths = [320, 390, 768, 1024, 1280];
 
 /** Each page's rows of pictures, and the arrows they get from 640px. */
-const screenArrows = ["Previous screen", "Next screen"];
+const screenRow = (row: string) => ({
+  row,
+  arrows: [`Previous screen: ${row}`, `Next screen: ${row}`],
+});
 const rowsWithArrows: Record<string, { row: string; arrows: string[] }[]> = {
   "/": [{ row: "Projects", arrows: ["Previous project", "Next project"] }],
   "/projects/ai-content-generator": [
-    { row: "Client side", arrows: screenArrows },
-    { row: "Developer side", arrows: screenArrows },
-    { row: "AI step", arrows: screenArrows },
+    screenRow("Client side"),
+    screenRow("Developer side"),
+    screenRow("AI step"),
   ],
 };
 

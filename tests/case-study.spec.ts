@@ -191,9 +191,14 @@ test.describe("the rows of screens", () => {
           return Math.min(right, innerWidth) - Math.max(left, 0);
         });
       await expect.poll(inView, `at ${width}px`).toBeCloseTo(shown, 0);
-      await expect(
-        page.getByRole("button", { name: "Next screen" }),
-      ).toHaveCount(shown ? 3 : 0);
+      for (const { row } of screenRows) {
+        await expect(
+          page.getByRole("button", {
+            name: `Next screen: ${row}`,
+            exact: true,
+          }),
+        ).toHaveCount(shown ? 1 : 0);
+      }
       await expectNoSidewaysScroll(page);
     }
   });

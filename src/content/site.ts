@@ -129,8 +129,11 @@ export const caseStudyPage = {
   roleLabel: "Role",
   statusLabel: "Status",
   toolsLabel: "Tools",
-  /** The names of the two arrows of a row of screens, for screen readers. */
-  arrowLabels: { back: "Previous screen", on: "Next screen" },
+  /** The names of a row's two arrows, for screen readers. The page has three rows. */
+  arrowLabels: (rowName: string) => ({
+    back: `Previous screen: ${rowName}`,
+    on: `Next screen: ${rowName}`,
+  }),
   /** In the middle of a screen's picture: it opens the viewer. */
   screenLabel: "View",
   ending:

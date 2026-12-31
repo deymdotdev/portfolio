@@ -16,7 +16,7 @@ export function ScreenRow({
   onOpen: (screen: CaseStudyScreen, opener: HTMLElement) => void;
 }) {
   return (
-    <PictureRow label={name} arrowLabels={caseStudyPage.arrowLabels}>
+    <PictureRow label={name} arrowLabels={caseStudyPage.arrowLabels(name)}>
       {screens.map((screen) => (
         <li key={screen.title}>
           <PictureItem

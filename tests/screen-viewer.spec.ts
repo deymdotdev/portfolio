@@ -227,7 +227,11 @@ test.describe("the viewer", () => {
     try {
       // So tall that the width limits the screen's size.
       const viewport = { width: 1280, height: 1000 };
-      const page = await browser.newPage({ baseURL, viewport });
+      const page = await browser.newPage({
+        baseURL,
+        viewport,
+        colorScheme: "light",
+      });
       await page.goto(path);
       const main = page.getByRole("main");
       const before = await main.boundingBox();
@@ -244,6 +248,15 @@ test.describe("the viewer", () => {
       const { x, width } = (await viewer(page).getByRole("img").boundingBox())!;
       expect(x).toBeCloseTo(24, 0);
       expect(1280 - room - (x + width)).toBeCloseTo(24, 0);
+
+      // The scrollbar's strip has the viewer's color, not the lighter page's.
+      const strip = { x: 1280 - room + 2, y: 500, width: room - 4, height: 20 };
+      const { data } = await pixels(page, strip);
+      for (let at = 0; at < data.length; at += 4) {
+        [0xd8, 0xd6, 0xd2].forEach((value, channel) =>
+          expect(Math.abs(data[at + channel] - value)).toBeLessThanOrEqual(5),
+        );
+      }
     } finally {
       await browser.close();
     }
@@ -311,6 +324,54 @@ test.describe("the viewer", () => {
       }
     });
   }
+
+  for (const width of [320, phone.width]) {
+    test(`at ${width}px the buttons stay in place from screen to screen, clear of the picture`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: phone.height });
+      await page.goto(path);
+      await pictureButton(page, "Client form").click();
+      const top = (await viewerButton(page, "Next").boundingBox())!.y;
+      const lines = new Set<number>();
+      for (let place = 1; place <= count; place++) {
+        await expectShows(page, place);
+        const button = (await viewerButton(page, "Next").boundingBox())!;
+        const picture = (await viewer(page).getByRole("img").boundingBox())!;
+        expect(button.y, `Next on screen ${place}`).toBeCloseTo(top, 1);
+        // The focus frame reaches 10px out of a button.
+        expect(
+          picture.y - (button.y + button.height),
+          `the room above the picture on screen ${place}`,
+        ).toBeGreaterThanOrEqual(10);
+        const line = viewer(page).getByText(allScreens[place - 1].line);
+        lines.add(Math.round((await line.boundingBox())!.height));
+        await viewerButton(page, "Next").click();
+      }
+      expect(lines.size, "some lines wrap and some don't").toBe(2);
+    });
+  }
+
+  test("on a phone, the opened screen stays clear of the home bar", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "Only Chromium can imitate it.");
+    await page.setViewportSize(phone);
+    await page.goto(path);
+    const devTools = await page.context().newCDPSession(page);
+    await devTools.send("Emulation.setSafeAreaInsetsOverride", {
+      insets: { bottom: 34 },
+    });
+    await pictureButton(page, "Client form").click();
+    const bottom = async () => {
+      const { y, height } = (await viewer(page)
+        .getByRole("img")
+        .boundingBox())!;
+      return Math.round(y + height);
+    };
+    await expect.poll(bottom).toBeLessThanOrEqual(phone.height - 34);
+  });
 
   for (const [colorScheme, around, filter] of [
     ["light", [0xd8, 0xd6, 0xd2], "none"],

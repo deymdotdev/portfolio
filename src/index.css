@@ -151,6 +151,9 @@
   --on-fill: #f4f2ee;
   --button-hover-frame: inset 0 0 0 2px var(--color-page);
   --screen-dimming: none;
+  /* Around an opened screen: a step darker than the page, so that a white
+     screen stands out. In dark mode, the page color. */
+  --viewer-around: color-mix(in srgb, var(--color-ink) 13%, var(--color-page));
 }
 
 :root {
@@ -170,6 +173,7 @@
     --button-hover-frame: none;
     /* So that a bright screen doesn't glare. */
     --screen-dimming: brightness(0.86);
+    --viewer-around: var(--color-page);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -197,11 +201,17 @@
 
   /* The page stands still behind the viewer. ScreenViewer.tsx sets the mark
      where a scrollbar takes up room, as on Windows: its room then stays, so
-     nothing moves sideways. */
+     nothing moves sideways. The viewer can't cover that strip, so the page's
+     own background gives it the viewer's color. */
   html:has(.screen-viewer[open]) {
     overflow: hidden;
     &[data-scrollbar-room] {
       scrollbar-gutter: stable;
+      background-color: color-mix(
+        in srgb,
+        var(--viewer-around) 97%,
+        var(--color-page)
+      );
     }
   }
 
@@ -1178,14 +1188,10 @@
   --beside: 1.5rem;
   --shape: 16 / 9;
   --widest: 80rem;
-  /* A step darker than the page, so that a white screen stands out. */
-  --around: color-mix(in srgb, var(--color-ink) 13%, var(--color-page));
-  @variant dark {
-    --around: var(--color-page);
-  }
   @variant max-sm {
     --above: 8.5rem;
-    --under: 1.5rem;
+    /* More on an iPhone, for its home bar. */
+    --under: max(1.5rem, env(safe-area-inset-bottom, 0px));
     --shape: 390 / 844;
   }
 
@@ -1203,7 +1209,7 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
   color: var(--color-ink);
-  background-color: color-mix(in srgb, var(--around) 97%, transparent);
+  background-color: color-mix(in srgb, var(--viewer-around) 97%, transparent);
   &::backdrop {
     background: none;
   }
@@ -1219,10 +1225,10 @@
       max(var(--beside), env(safe-area-inset-left, 0px));
     font-size: 0.9375rem;
     line-height: 1.5;
-    /* Closer together, so that a line that wraps still fits above the screen. */
+    /* Closer together, for the room that the words keep below. */
     @variant max-sm {
-      row-gap: --spacing(2);
-      padding-top: --spacing(3);
+      row-gap: --spacing(1);
+      padding-top: --spacing(2);
     }
   }
   & .viewer-words {
@@ -1231,6 +1237,13 @@
     flex-wrap: wrap;
     align-items: center;
     column-gap: --spacing(6);
+    /* Always room for the title and two lines, so that nothing moves under the
+       visitor's thumb when the grey line of the next screen wraps. */
+    @variant max-sm {
+      min-height: 3lh;
+      align-items: baseline;
+      align-content: start;
+    }
 
     & > :first-child {
       flex: 1 1 8rem;
