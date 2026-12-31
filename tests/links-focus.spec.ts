@@ -326,8 +326,11 @@ test.describe("keyboard focus", () => {
         focusFrameSides(page, stop(name), isNear(schemes[mode].focusFrame));
       const onNoSide = { top: false, bottom: false, left: false, right: false };
 
-      // A click shows no focus frame. The keys that follow it do.
+      // A click shows no focus frame, also with Shift or Ctrl. The arrow keys
+      // that follow it do.
       await stop("System").click();
+      await page.keyboard.press("Shift");
+      await page.keyboard.press("Control");
       expect(await sidesOf("System", colorScheme)).toEqual(onNoSide);
       // Not on past the last stop: only some browsers go round to the first.
       for (const [key, name, mode] of [

@@ -125,6 +125,58 @@ test.describe("the choice", () => {
     await expectLook(page, "light");
   });
 
+  test("changes the drawing and the links at once with the page, and their hover fades stay", async ({
+    page,
+  }) => {
+    // Opened with reduced motion, the drawing is finished: it answers pointing
+    // only at a phase that is already drawn.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(
+      page.getByRole("button", { name: "Replay all" }),
+    ).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    // Right after the switch's own code has run: what has started to fade.
+    await page.evaluate(() =>
+      window.addEventListener("change", () => {
+        document.documentElement.dataset.fades = String(
+          document.getAnimations().length,
+        );
+      }),
+    );
+    for (const name of ["Dark", "Light"] as const) {
+      await stop(page, name).check();
+      await expect(page.locator("html")).toHaveAttribute("data-fades", "0");
+      await expectLook(page, name === "Dark" ? "dark" : "light");
+      await page.evaluate(() => delete document.documentElement.dataset.fades);
+    }
+
+    // Playwright's iPhone says it has a mouse, so the page is asked.
+    if (!(await page.evaluate(() => matchMedia("(hover: hover)").matches))) {
+      return;
+    }
+    for (const [fading, hovered] of [
+      [
+        page.getByRole("link", { name: "Read the case study" }),
+        page.getByRole("link", { name: "Read the case study" }),
+      ],
+      [
+        page.locator(".board-svg"),
+        page.getByRole("button", { name: "Plan: play this phase" }),
+      ],
+    ]) {
+      await fading.evaluate((element) =>
+        element.addEventListener(
+          "transitionrun",
+          () => element.setAttribute("data-faded", ""),
+          { once: true },
+        ),
+      );
+      await hovered.hover();
+      await expect(fading).toHaveAttribute("data-faded", "");
+    }
+  });
+
   test("survives a reload and applies on every page", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/");

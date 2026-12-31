@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 import { frame } from "../content/site";
 import { chooseTheme, useThemeChoice, type ThemeChoice } from "../theme";
 
@@ -10,16 +10,26 @@ import { chooseTheme, useThemeChoice, type ThemeChoice } from "../theme";
 export function ThemeSwitch() {
   const choice = useThemeChoice();
   const name = useId(); // each switch on the page is a group of its own
-  // Safari stops matching :focus-visible once an arrow key moves the choice,
-  // so the switch itself notes that keys are in use, and the CSS reads it.
-  const [usesKeys, setUsesKeys] = useState(false);
+  // The browsers' own :focus-visible isn't enough here. Safari stops matching it
+  // once an arrow key moves the choice, and Chrome starts matching it when any
+  // key, such as Shift, follows a click. So the switch notes what was used last,
+  // and the CSS shows the focus frame for the keys that move focus.
+  const [lastUsed, setLastUsed] = useState<"keys" | "pointer">();
+  function noteKey({ key }: KeyboardEvent) {
+    if (key === "Tab" || key.startsWith("Arrow")) setLastUsed("keys");
+  }
   if (!choice) return null;
   return (
     <fieldset
       className="theme-switch"
-      data-keys={usesKeys || undefined}
-      onKeyDown={() => setUsesKeys(true)}
-      onPointerDown={() => setUsesKeys(false)}
+      data-last-used={lastUsed}
+      onKeyDown={noteKey}
+      // Tab is pressed before focus arrives, and let go after.
+      onKeyUp={noteKey}
+      onPointerDown={() => setLastUsed("pointer")}
+      onBlur={({ currentTarget, relatedTarget }) => {
+        if (!currentTarget.contains(relatedTarget)) setLastUsed(undefined);
+      }}
     >
       <legend className="sr-only">{frame.themeLabel}</legend>
       {stops.map(({ value, icon }) => (

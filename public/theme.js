@@ -30,10 +30,17 @@
   function apply() {
     const deviceMode = device.matches ? "dark" : "light";
     const mode = choice === "system" ? deviceMode : choice;
-    document.documentElement.dataset.theme = mode;
+    const root = document.documentElement;
+    // Everything changes at once: the CSS turns fades off while this mark is on.
+    root.dataset.themeChanging = "";
+    root.dataset.theme = mode;
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", barColors[mode]);
+    // Asking for a size makes the browser apply the new colors now, before the
+    // mark goes. There is no body yet when this first runs, in the head.
+    void document.body?.offsetHeight;
+    delete root.dataset.themeChanging;
   }
 
   window.theme = {

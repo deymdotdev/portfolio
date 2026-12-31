@@ -289,16 +289,17 @@
 
   /*
    * The focus frame, on links, buttons and a label that holds its input (a
-   * stop of the theme switch): a square whose lines cross at the corners. A control moves it with --cross-gap, the space between itself and
-   * the lines. The focus frame follows the control's box, so a link that can
-   * wrap must be an inline block: a wrapped inline link has no single box.
-   * data-keys: see ThemeSwitch.tsx.
+   * stop of the theme switch): a square whose lines cross at the corners. A
+   * control moves it with --cross-gap, the space between itself and the lines.
+   * The focus frame follows the control's box, so a link that can wrap must be
+   * an inline block: a wrapped inline link has no single box.
+   * data-last-used: see ThemeSwitch.tsx.
    */
   :is(
     a:focus-visible,
     button:focus-visible,
-    label:has(:focus-visible),
-    :where([data-keys]) label:has(:focus)
+    :where(:not([data-last-used="pointer"])) > label:has(:focus-visible),
+    :where([data-last-used="keys"]) > label:has(:focus)
   ) {
     position: relative;
     outline: none;
@@ -321,6 +322,12 @@
     ::after {
       transition: none !important;
     }
+  }
+  /* While public/theme.js changes the mode, so nothing lags behind the page. */
+  [data-theme-changing] *,
+  [data-theme-changing] ::before,
+  [data-theme-changing] ::after {
+    transition: none !important;
   }
 }
 
@@ -658,6 +665,7 @@
     appearance: none;
     outline: none; /* the focus frame is on the label */
     cursor: pointer;
+    touch-action: manipulation; /* quick taps don't zoom */
   }
 }
 
