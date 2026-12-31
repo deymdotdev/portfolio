@@ -17,7 +17,8 @@
     "test:e2e": "playwright test",
     "screenshots": "playwright test --config playwright.screenshots.config.ts",
     "check:public": "node check-public-files.ts",
-    "check": "npm run check:public && npm run lint && npm run typecheck && npm run format:check && npm run build && npm run test:e2e",
+    "check:code": "npm run check:public && npm run lint && npm run typecheck && npm run format:check && npm run build",
+    "check": "npm run check:code && npm run test:e2e",
     "make:head-images": "node make-head-images.ts",
     "make:grain": "node make-grain.ts"
   },
