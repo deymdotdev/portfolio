@@ -33,7 +33,7 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
   {
     heading: "Summary",
     body: [
-      "A web platform for BoydTech Design, a web design company: clients describe their business and pick templates they like, so the developer starts with complete input and an AI-drafted first take on the content.",
+      "A web platform for BoydTech Design, a web design company: clients describe their business and pick templates they like, and the developer gets an AI-drafted first take on the content. It was meant to give the developer complete input from the start.",
     ],
   },
   {
@@ -71,14 +71,14 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
           "the contact form messages",
         ],
       },
-      "It isn’t a website builder, and it doesn’t make a finished website. It’s a step in the developer’s process: complete input before the calls, so the calls are fewer and more focused.",
+      "It isn’t a website builder, and it doesn’t make a finished website. It’s a step in the developer’s process. It was meant to give them complete input before the calls, so that the calls could be fewer and more focused.",
     ],
   },
   {
     heading: "How the AI step works",
     body: [
-      "A fixed prompt is written into the PHP code. When a client sends the form, the PHP code takes their answers and sends them, with that prompt, to the Gemini API.",
-      "Gemini sends back a draft: content suggestions and ideas for the client’s site, written with search engines in mind. The draft appears in the admin dashboard, next to the rest of what the client sent.",
+      "A fixed prompt is written into the PHP code. The client’s answers are saved first. When the developer opens that request, the PHP code sends the answers and a fixed prompt to the Gemini API, then saves the draft that comes back.",
+      "Gemini sends back a draft: content suggestions and ideas for the client’s site, written with search engines in mind. The draft has its own page in the admin dashboard, where the developer can read it or generate a new one.",
       "The prompt is the same for every client; only the answers change. The draft is a starting point for the developer, not finished copy.",
     ],
   },
