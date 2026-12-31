@@ -8,13 +8,7 @@ import {
 } from "./focusFrame";
 import { pages } from "./pages";
 import { pixels } from "./pixels";
-import {
-  desktop,
-  navigations,
-  openPhoneNavigation,
-  phone,
-  sidebarOf,
-} from "./steps";
+import { desktop, phone, sidebarOf } from "./steps";
 
 // Corners, the keyboard focus frame and the links that stand alone. axe in
 // light and dark mode is covered in site.spec.ts, and the focus frame round a How I
@@ -128,7 +122,7 @@ async function openWithoutLeaving(page: Page, path: string) {
 
 type StandAloneLink = Awaited<ReturnType<typeof linksIn>>[number];
 
-/** Puts the control in the middle of the window, clear of the fixed top bar. */
+/** Puts the control in the middle of the window, clear of the bottom bar. */
 async function center(control: Locator) {
   await control.evaluate((element) =>
     element.scrollIntoView({ block: "center", behavior: "instant" }),
@@ -253,6 +247,8 @@ test.describe("keyboard focus", () => {
       page,
     }) => {
       await page.emulateMedia({ colorScheme: "dark" });
+      // On the home page the name is a link only in the sidebar.
+      await page.setViewportSize(desktop);
       await page.goto("/");
       const target = find(page);
       await target.evaluate((element) =>
@@ -268,7 +264,7 @@ test.describe("keyboard focus", () => {
         ).getBoundingClientRect();
         return { x, y, width, height };
       });
-      const room = 16; // small enough to stay in the window at the top bar
+      const room = 16; // small enough to stay in the window
       const x = Math.floor(box.x) - room;
       const y = Math.floor(box.y) - room;
       const image = await pixels(page, {
@@ -305,22 +301,6 @@ test.describe("keyboard focus", () => {
       }
     });
   }
-
-  for (const colorScheme of colorSchemes) {
-    test(`Tab shows the whole focus frame on every link in the menu in ${colorScheme} mode`, async ({
-      page,
-    }) => {
-      await page.emulateMedia({ colorScheme });
-      await page.setViewportSize(navigations.menu.viewport);
-      await page.goto("/");
-      const menu = await navigations.menu.open(page);
-      await expectFocusFrameOnEach(
-        page,
-        await menu.getByRole("link").all(),
-        schemes[colorScheme].focusFrame,
-      );
-    });
-  }
 });
 
 test.describe("links that stand alone", () => {
@@ -348,16 +328,10 @@ test.describe("links that stand alone", () => {
         await page.setViewportSize(viewport);
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        if (viewport === phone) {
-          await openPhoneNavigation(page);
-          // That was a click. A key press makes the focus below the keyboard's.
-          await page.keyboard.press("Tab");
-        }
-
         // The place each one is in, and its words.
         const withoutBlock = [
           "page: Skip to content",
-          "header: Mhel Gruezo",
+          ...(viewport === desktop ? ["header: Mhel Gruezo"] : []),
           ...(path === "/"
             ? [
                 "Mhel Gruezo: Email me",
@@ -365,17 +339,15 @@ test.describe("links that stand alone", () => {
                 "Projects: Read the case study",
               ]
             : []),
-          // The phone menu, until the bottom bar replaces it.
+          // Icons, in the bottom bar.
           ...(viewport === phone
             ? [
-                "menu: Projects",
-                "menu: How I work",
-                "menu: Experience",
-                "menu: About",
-                `menu: ${email}`,
-                "menu: Resume (PDF)",
-                "menu: GitHub",
-                "menu: LinkedIn",
+                "nav: Home",
+                "nav: Projects",
+                "nav: How I work",
+                "nav: Experience",
+                "nav: About",
+                "nav: Contact",
               ]
             : []),
         ];
@@ -393,19 +365,16 @@ test.describe("links that stand alone", () => {
                   getComputedStyle(words).backgroundColor === block;
                 if (hasBlock) return [];
                 const place = link.closest(
-                  "#menu, section, header, footer, main",
+                  "nav, section, header, footer, main",
                 );
                 const name = !place
                   ? "page"
-                  : place.id === "menu"
-                    ? "menu"
-                    : place.localName === "section"
-                      ? place.querySelector("h1, h2")?.textContent
-                      : place.localName;
-                const label = link.textContent.replace(
-                  ", opens in a new tab",
-                  "",
-                );
+                  : place.localName === "section"
+                    ? place.querySelector("h1, h2")?.textContent
+                    : place.localName;
+                const label = (
+                  link.getAttribute("aria-label") ?? link.textContent
+                ).replace(", opens in a new tab", "");
                 return [`${name}: ${label}`];
               }),
             `rgb(${schemes.light.block.join(", ")})`,

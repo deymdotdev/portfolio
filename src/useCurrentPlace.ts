@@ -3,18 +3,35 @@ import { matchPath, useLocation } from "react-router";
 import { caseStudyPath, projects } from "./content/projects";
 import { sections, type SectionId } from "./content/site";
 
+/** What the bottom bar can mark: the sections, and an item at each end. */
+export type BarItem = "home" | SectionId | "contact";
+
 /**
- * The section the visitor is in, or null at the hero and on the 404. The case
- * study belongs to Projects. A section is current once its top passes 40% of
- * the window's height, and the last one also at the end of the page, where it
- * can be too short to get that far.
+ * Where the visitor is, for both navigations. The sidebar marks `section` and
+ * the bottom bar `barItem`; null marks nothing.
+ *
+ * A section is current once its top passes 40% of the window's height, and the
+ * last one also at the end of the page, where it can be too short to get that
+ * far. At the very top it's always the hero, even in a window so tall that
+ * Projects is past that line. The case study belongs to Projects. The bottom bar also marks the hero
+ * as Home and the footer as Contact, and nothing on the 404.
  */
 export function useCurrentPlace() {
   const { pathname } = useLocation();
   const section = useSyncExternalStore(subscribe, () =>
     currentSection(pathname),
   );
-  return { section };
+  const isAtFooter = useSyncExternalStore(
+    subscribe,
+    () => isAtPageEnd() || hasPassedLine("contact"),
+  );
+  const isKnownPage = pathname === "/" || section !== null;
+  const barItem: BarItem | null = !isKnownPage
+    ? null
+    : isAtFooter
+      ? "contact"
+      : (section ?? "home");
+  return { section, barItem };
 }
 
 function subscribe(onChange: () => void) {
@@ -33,6 +50,7 @@ function subscribe(onChange: () => void) {
 function currentSection(pathname: string): SectionId | null {
   if (isCaseStudy(pathname)) return "projects";
   if (pathname !== "/") return null;
+  if (window.scrollY <= 0) return null;
   if (isAtPageEnd()) return sections.at(-1)!.id;
   return sections.filter(({ id }) => hasPassedLine(id)).at(-1)?.id ?? null;
 }

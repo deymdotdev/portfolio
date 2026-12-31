@@ -91,11 +91,12 @@ export const experienceSection = {
   resumeLinkLabel: "Full details in my resume (PDF)",
 };
 
-/** The words of the frame: sidebar, top bar, menu and footer. */
+/** The words of the frame: sidebar, bottom bar and footer. */
 export const frame = {
   skipLink: "Skip to content",
-  menuButton: "Menu",
   sectionsLabel: "Sections",
+  /** The bottom bar's first item. Its last one is called what the footer is. */
+  homeLabel: "Home",
   contactLabel: "Contact links",
   footerHeading: "Contact",
   githubLabel: "GitHub",

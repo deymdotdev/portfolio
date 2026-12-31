@@ -283,8 +283,8 @@ for (const viewport of [
     await page.goto("/");
     await mainButton(page, "Replay all").focus();
     const items = section(page).getByRole("listitem");
-    // Below 1024px the fixed top bar covers the top 56px.
-    const top = viewport.width < 1024 ? 56 : 0;
+    // Below 1024px the bottom bar covers the last 72px.
+    const bottom = viewport.height - (viewport.width < 1024 ? 72 : 0);
     // The frame's lines end 10px outside the phase, at most.
     const frame = 10;
 
@@ -292,12 +292,12 @@ for (const viewport of [
       await expect(phaseButton(page, phases[i].title)).toBeFocused();
       const phase = (await items.nth(i).boundingBox())!;
       expect(phase.y - frame, `${phases[i].title}, top`).toBeGreaterThanOrEqual(
-        top,
+        0,
       );
       expect(
         phase.y + phase.height + frame,
         `${phases[i].title}, bottom`,
-      ).toBeLessThanOrEqual(viewport.height);
+      ).toBeLessThanOrEqual(bottom);
     };
     // Down through the phases, then back up.
     for (let i = 0; i < phases.length; i++) {
@@ -545,9 +545,8 @@ test.describe("bringing the drawing into view", () => {
       );
       expect(placeAfterPress < start).toBe(reducedMotion === "reduce");
 
-      // Just into view: right under the fixed top bar, which is 56px high,
-      // with 24px of room.
-      await expect.poll(() => drawingTop(page)).toBe(80);
+      // Just into view, with 24px of room.
+      await expect.poll(() => drawingTop(page)).toBe(24);
       await expect(ship).toHaveAttribute("aria-current", "true");
       await expect(mainButton(page, "Pause")).toBeVisible();
       await page.clock.runFor(300);
@@ -747,7 +746,7 @@ test.describe("layout", () => {
 });
 
 test.describe("the How I work link reaches the section", () => {
-  for (const from of ["sidebar", "menu"] as const) {
+  for (const from of ["sidebar", "bottom bar"] as const) {
     test(`from the ${from}`, async ({ page }) => {
       await followSectionLink(page, from, "/", "How I work");
       await expectAtSection(page, "How I work", "how-i-work");

@@ -18,6 +18,14 @@ export async function focusFrameSides(
 ) {
   const reach = 10;
   const box = (await control.boundingBox())!;
+  if (await isInBottomBar(control)) {
+    // The lines lie inside the item there, 3 to 5px from its edge. 1px more
+    // keeps them whole where an item starts at half a pixel.
+    box.x += 6;
+    box.y += 6;
+    box.width -= 12;
+    box.height -= 12;
+  }
   // Whole pixels, so the picture has no blended edges.
   const x = Math.floor(box.x) - reach;
   const y = Math.floor(box.y) - reach;
@@ -66,13 +74,21 @@ export function isNear(wanted: Color) {
     wanted.every((value, channel) => Math.abs(color[channel] - value) < 45);
 }
 
-/** Moves keyboard focus to the next control. In Safari, Tab skips links unless Option is held. */
-export async function pressTab(page: Page) {
+/** Moves keyboard focus to the next control, or one back. In Safari, Tab skips links unless Option is held. */
+export async function pressTab(page: Page, way: "on" | "back" = "on") {
   const isSafari = test.info().project.name.startsWith("webkit");
-  await page.keyboard.press(isSafari ? "Alt+Tab" : "Tab");
+  const keys = [isSafari && "Alt", way === "back" && "Shift", "Tab"];
+  await page.keyboard.press(keys.filter(Boolean).join("+"));
 }
 
-/** How far the ends of the focus frame's lines may stick out of the window. */
+function isInBottomBar(control: Locator) {
+  return control.evaluate((element) => {
+    const nav = element.closest("nav");
+    return !!nav && getComputedStyle(nav).position === "fixed";
+  });
+}
+
+/** How far the ends of the focus frame's lines stick out of view: past the window, or behind the bottom bar. */
 export function focusFrameOutside(control: Locator) {
   return control.evaluate((element) => {
     // A How I work step's focus frame goes round the step, not its button.
@@ -80,23 +96,31 @@ export function focusFrameOutside(control: Locator) {
     const words = element.matches(".stand-alone-link") && element.children[0];
     const step = element.closest(".board-phase");
     const box = (words || step || element).getBoundingClientRect();
-    const reach = words ? 9 : 10;
-    // Below 1024px the fixed top bar covers the top of the page.
-    const bar = [...document.querySelectorAll("header")].find(
-      (header) => getComputedStyle(header).position === "fixed",
+    let reach = words ? 9 : 10;
+    const view = {
+      top: 0,
+      bottom: innerHeight,
+      left: 0,
+      right: document.documentElement.clientWidth,
+    };
+    // Below 1024px the bottom bar covers the end of the window. The focus
+    // frame of its own items stays inside it.
+    const bar = [...document.querySelectorAll("nav")].find(
+      (nav) =>
+        nav.checkVisibility() && getComputedStyle(nav).position === "fixed",
     );
-    const isCovered =
-      bar?.checkVisibility() &&
-      document.querySelector("main, footer")!.parentElement!.contains(element);
-    const top = isCovered ? bar!.getBoundingClientRect().bottom : 0;
+    if (bar?.contains(element)) {
+      const { top, bottom, left, right } = bar.getBoundingClientRect();
+      Object.assign(view, { top, bottom, left, right });
+      reach = 2;
+    } else if (bar) {
+      view.bottom = Math.min(innerHeight, bar.getBoundingClientRect().top);
+    }
     return {
-      top: Math.max(0, top - (box.top - reach)),
-      bottom: Math.max(0, box.bottom + reach - innerHeight),
-      left: Math.max(0, reach - box.left),
-      right: Math.max(
-        0,
-        box.right + reach - document.documentElement.clientWidth,
-      ),
+      top: Math.max(0, view.top - (box.top - reach)),
+      bottom: Math.max(0, box.bottom + reach - view.bottom),
+      left: Math.max(0, view.left - (box.left - reach)),
+      right: Math.max(0, box.right + reach - view.right),
     };
   });
 }
@@ -116,7 +140,9 @@ export async function expectFocusFrameOnEach(
     await pressTab(page);
     await expect(control).toBeFocused();
     const name = await control.evaluate(
-      (it) => (it.closest("label") ?? it).textContent,
+      (it) =>
+        it.getAttribute("aria-label") ??
+        (it.closest("label") ?? it).textContent,
     );
     expect
       .soft(

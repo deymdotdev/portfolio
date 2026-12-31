@@ -120,7 +120,19 @@
    */
   --container-cells: 48rem; /* the Cells content block */
   --container-frame: 90rem; /* the widest the frame's grid grows */
-  --spacing-top-bar: 3.5rem; /* the fixed top bar's height, below 1024px */
+
+  /* The room the page leaves for the bottom bar: what it covers, and 24px more. */
+  --spacing-bar-room: calc(var(--bar-height) + var(--bar-lift) + 24px);
+}
+
+/*
+ * The bottom bar, below 1024px. In px, because it holds icons and no words. It
+ * floats 12px above the window's end, and above the iPhone's home indicator.
+ * Not Tailwind tokens: "--spacing-bar" would make a "bottom-bar" class of its own.
+ */
+:root {
+  --bar-height: 60px;
+  --bar-lift: calc(12px + env(safe-area-inset-bottom, 0px));
 }
 
 /*
@@ -163,10 +175,11 @@
 @layer base {
   html {
     font-synthesis: none;
-    /* Jumps to a section leave room for the fixed top bar. */
-    scroll-padding-top: calc(var(--spacing-top-bar) + --spacing(6));
+    /* Jumps leave a little room at the top. At the end, the browser keeps what
+       it scrolls to, such as a focused link, clear of the bottom bar. */
+    scroll-padding-block: --spacing(6) var(--spacing-bar-room);
     @variant lg {
-      scroll-padding-top: --spacing(6);
+      scroll-padding-bottom: 0px;
     }
   }
 
@@ -503,7 +516,7 @@
   }
 }
 
-/* A small secondary button (the Menu button): ink text, muted edge, accent only on hover and press. */
+/* A small secondary button ("Replay all"): ink text, muted edge, accent only on hover and press. */
 @utility small-button {
   display: inline-flex;
   align-items: center;
@@ -538,7 +551,7 @@
 /* "Skip to content": the main action's look, above the page until it gets focus. */
 @utility skip-link {
   position: fixed;
-  left: --spacing(6);
+  left: max(--spacing(6), env(safe-area-inset-left, 0px));
   top: --spacing(3);
   z-index: 50;
   transform: translateY(-200%);
@@ -604,13 +617,102 @@
 }
 
 /*
+ * The page's side margins below 1024px: 1.5rem, and 2.5rem from 640px. A phone
+ * on its side can need more, for its camera.
+ */
+@utility page-margins {
+  --margin: --spacing(6);
+  padding-left: max(var(--margin), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--margin), env(safe-area-inset-right, 0px));
+  @variant sm {
+    --margin: --spacing(10);
+  }
+}
+
+/*
+ * The bottom bar: a square sheet that floats over the page, with six icons.
+ * Its height less the borders and padding leaves items 48px high.
+ */
+@utility bottom-bar {
+  position: fixed;
+  inset: auto 0 var(--bar-lift);
+  z-index: 40;
+  width: calc(100% - 24px);
+  max-width: 450px;
+  height: var(--bar-height);
+  margin-inline: auto;
+  padding: 5px;
+  border: 1px solid var(--color-faint-line);
+  background-color: var(--color-page);
+  box-shadow: 0 6px 20px -4px rgb(0 0 0 / 18%);
+  transition: transform 220ms ease;
+  @variant dark {
+    box-shadow: 0 6px 20px -4px rgb(0 0 0 / 70%);
+  }
+
+  /* Off the window's end, shadow included. Only moved, so screen readers still
+     find it. Keyboard focus brings it back; focus left behind by a tap doesn't. */
+  &[data-hidden]:not(:has(:focus-visible)) {
+    transform: translateY(calc(100% + var(--bar-lift) + 24px));
+  }
+
+  & ul {
+    display: flex;
+  }
+  & li {
+    position: relative;
+    flex: 1;
+  }
+  & a {
+    display: grid;
+    place-items: center;
+    height: 48px;
+    color: var(--color-muted);
+    transition: none;
+    touch-action: manipulation; /* quick taps don't zoom */
+    --cross-gap: -5px; /* the focus frame, inside the bar */
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--color-ink);
+      }
+    }
+    &[aria-current] {
+      color: var(--color-ink);
+    }
+    &:active {
+      background-color: var(--accent-fill);
+      color: var(--on-fill);
+    }
+  }
+  /* The active mark, on the bar's bottom line. */
+  & li:has([aria-current])::after {
+    content: "";
+    position: absolute;
+    inset: auto 2px -6px;
+    height: 2px;
+    background-color: var(--color-ink);
+  }
+  /* High-contrast mode keeps only its own colors. */
+  @media (forced-colors: active) {
+    & li:has([aria-current])::after {
+      background-color: CanvasText;
+    }
+    & a:active {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}
+
+/*
  * The space round and between the sidebar's groups. It shrinks in a short
  * window, so that everything fits. The top space brings the name level with
  * the page's first heading from a height of 800px.
  */
 @utility sidebar-space {
   gap: clamp(1rem, 5vh, 3rem);
-  padding-top: clamp(1.25rem, 22vh - 5rem, 6rem);
+  padding-top: clamp(1.25rem, 12vh, 6rem);
   padding-bottom: clamp(1.25rem, 6vh, 3rem);
 }
 

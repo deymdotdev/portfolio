@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { desktop, openPhoneNavigation, phone, sectionLinks } from "./steps";
+import { desktop, namesOf, phone, sectionLinks } from "./steps";
 
 /** The home page's sections, in the order the milestone 1 spec gives. */
 const sections = ["Projects", "How I work", "Experience", "About"];
@@ -35,10 +35,15 @@ test.describe("home page order", () => {
     await expect(sectionLinks(page)).toHaveText(sections);
   });
 
-  test("the menu lists the sections in the same order", async ({ page }) => {
+  test("the bottom bar lists them in the same order, between Home and Contact", async ({
+    page,
+  }) => {
     await page.setViewportSize(phone);
     await page.goto("/");
-    await openPhoneNavigation(page);
-    await expect(sectionLinks(page)).toHaveText(sections);
+    // The icons have no visible words: these are their names for screen readers.
+    await expect
+      .poll(() => namesOf(sectionLinks(page)))
+      .toEqual(["Home", ...sections, "Contact"]);
+    await expect(sectionLinks(page)).toHaveText(["", "", "", "", "", ""]);
   });
 });

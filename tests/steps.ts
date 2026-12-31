@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-// The steps many tests repeat. The phone navigation is opened only here, so
-// replacing it changes this file and that part's own tests in frame.spec.ts.
+// The steps many tests repeat. What each navigation does itself is tested in
+// navigation.spec.ts.
 
 export const smallPhone = { width: 320, height: 640 };
 export const phone = { width: 390, height: 844 };
@@ -15,35 +15,29 @@ export function sidebarOf(page: Page) {
   return page.getByRole("banner").filter({ hasText: sidebarRole });
 }
 
-/** The navigation below 1024px: a menu, and the button that opens it. */
-export function menuOf(page: Page) {
-  return page.locator("#menu");
-}
-export function menuButton(page: Page) {
-  return page.getByRole("button", { name: "Menu" });
-}
-
-/** Opens the navigation of a page below 1024px, and returns what holds its links. */
-export async function openPhoneNavigation(page: Page): Promise<Locator> {
-  await menuButton(page).click();
-  return menuOf(page);
+/** The navigation below 1024px: the only one with a Home item. */
+export function bottomBarOf(page: Page) {
+  return page
+    .getByRole("navigation", { name: "Sections" })
+    .filter({ has: page.getByRole("link", { name: "Home", exact: true }) });
 }
 
-/**
- * The two navigations, each with a window it shows in, for tests that run once
- * per navigation. `open` returns the part that holds its links.
- */
+/** The two navigations, each with a window it shows in, for tests that run once per navigation. */
 export const navigations = {
-  sidebar: {
-    viewport: desktop,
-    open: (page: Page) => Promise.resolve(sidebarOf(page)),
-  },
-  menu: { viewport: phone, open: openPhoneNavigation },
+  sidebar: { viewport: desktop, find: sidebarOf },
+  "bottom bar": { viewport: phone, find: bottomBarOf },
 };
 
-/** The section links of the navigation in view: only one ever is. */
+/** The links in the list of sections of the navigation in view: only one ever is. */
 export function sectionLinks(page: Page) {
   return page.getByRole("navigation", { name: "Sections" }).getByRole("link");
+}
+
+/** The names of these links, as a screen reader says them. */
+export function namesOf(links: Locator) {
+  return links.evaluateAll((all) =>
+    all.map((link) => link.getAttribute("aria-label") ?? link.textContent),
+  );
 }
 
 /** Goes to `path` at the navigation's window size and follows a section link in it. */
@@ -53,14 +47,10 @@ export async function followSectionLink(
   path: string,
   label: string,
 ) {
-  const { viewport, open } = navigations[from];
+  const { viewport, find } = navigations[from];
   await page.setViewportSize(viewport);
   await page.goto(path);
-  const navigation = await open(page);
-  await navigation
-    .getByRole("navigation", { name: "Sections" })
-    .getByRole("link", { name: label })
-    .click();
+  await find(page).getByRole("link", { name: label, exact: true }).click();
 }
 
 /** The jump landed: the address, keyboard focus on the section, and its heading in view. */
