@@ -136,11 +136,13 @@ export function focusFrameOutside(control: Locator) {
     } else if (bar) {
       view.bottom = Math.min(innerHeight, bar.getBoundingClientRect().top);
     }
+    // The browser scrolls to whole pixels, so up to half a pixel can be lost.
+    const lost = (distance: number) => (distance > 0.5 ? distance : 0);
     return {
-      top: Math.max(0, view.top - (box.top - reach)),
-      bottom: Math.max(0, box.bottom + reach - view.bottom),
-      left: Math.max(0, view.left - (box.left - reach)),
-      right: Math.max(0, box.right + reach - view.right),
+      top: lost(view.top - (box.top - reach)),
+      bottom: lost(box.bottom + reach - view.bottom),
+      left: lost(view.left - (box.left - reach)),
+      right: lost(box.right + reach - view.right),
     };
   });
 }

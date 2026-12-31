@@ -1,18 +1,24 @@
 import { Link } from "react-router";
 import { EmailContact } from "../components/EmailContact";
-import type { CaseStudy, CaseStudyBlock } from "../content/caseStudies";
+import { ScreenRow } from "../components/ScreenRow";
+import type {
+  CaseStudy,
+  CaseStudyBlock,
+  CaseStudyPart,
+} from "../content/caseStudies";
 import type { Project } from "../content/projects";
 import { caseStudyPage } from "../content/site";
 import { formatYears } from "../formatYears";
 import { useDocumentTitle } from "../useDocumentTitle";
 
 /**
- * One finished project in depth, text only for now. It opens with the way
- * back to the Projects section, then the full title and a meta row, then the
- * eight parts, and ends with an invitation to email.
+ * One finished project in depth. It opens with the way back to the Projects
+ * section, then the full title and a meta row, then the eight parts, and ends
+ * with an invitation to email.
  *
  * From 640px each part's heading sits in the left column and its text in the
- * right, on a 2fr / 3fr split. Below 640px they stack.
+ * right, on a 2fr / 3fr split. A row of screens starts at the left column's
+ * edge, under the words it proves. Below 640px everything stacks.
  */
 export function CaseStudyPage({
   project,
@@ -50,16 +56,27 @@ export function CaseStudyPage({
             className="sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
           >
             <h2>{part.heading}</h2>
-            <div
-              className={`mt-3 flex flex-col gap-4 sm:mt-0 sm:px-6 ${
-                // The summary is the page's lead line, at role size.
-                index === 0 ? "text-role" : ""
-              }`}
-            >
-              {part.body.map((block, blockIndex) => (
-                <Block key={blockIndex} block={block} />
-              ))}
-            </div>
+            {groupBlocks(part.body).map((group, groupIndex) =>
+              "screens" in group ? (
+                <div key={groupIndex} className="mt-2 min-w-0 sm:col-span-2">
+                  <ScreenRow name={group.rowName} screens={group.screens} />
+                </div>
+              ) : (
+                <div
+                  key={groupIndex}
+                  className={`flex flex-col gap-4 sm:col-start-2 sm:px-6 ${
+                    groupIndex === 0 ? "mt-3 sm:mt-0" : ""
+                  } ${
+                    // The summary is the page's lead line, at role size.
+                    index === 0 ? "text-role" : ""
+                  }`}
+                >
+                  {group.texts.map((block, blockIndex) => (
+                    <TextBlock key={blockIndex} block={block} />
+                  ))}
+                </div>
+              ),
+            )}
           </section>
         ))}
       </div>
@@ -77,9 +94,27 @@ export function CaseStudyPage({
   );
 }
 
-function Block({ block }: { block: CaseStudyBlock }) {
+type RowOfScreens = Extract<CaseStudyBlock, { screens: unknown }>;
+type Text = Exclude<CaseStudyBlock, RowOfScreens>;
+
+/** A part's blocks in order, with the texts between two rows of screens together. */
+function groupBlocks(body: CaseStudyPart["body"]) {
+  const groups: (RowOfScreens | { texts: Text[] })[] = [];
+  for (const block of body) {
+    const last = groups.at(-1);
+    if (typeof block === "object" && "screens" in block) groups.push(block);
+    else if (last && "texts" in last) last.texts.push(block);
+    else groups.push({ texts: [block] });
+  }
+  return groups;
+}
+
+function TextBlock({ block }: { block: Text }) {
   if (typeof block === "string") {
     return <p className="max-w-[65ch]">{block}</p>;
+  }
+  if ("note" in block) {
+    return <p className="max-w-[65ch] text-small text-muted">{block.note}</p>;
   }
   return (
     // role="list": Safari stops announcing a list once its markers are

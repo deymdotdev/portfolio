@@ -129,6 +129,8 @@ export const caseStudyPage = {
   roleLabel: "Role",
   statusLabel: "Status",
   toolsLabel: "Tools",
+  /** The names of the two arrows of a row of screens, for screen readers. */
+  arrowLabels: { back: "Previous screen", on: "Next screen" },
   ending:
     "If you’d like to talk about this project, or about a role on your team, email me.",
   /** The card link's text, in the middle of the card's picture. */

@@ -19,6 +19,15 @@ for (const { name, path } of pages) {
       );
 
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      // Pictures load as a visitor gets near them, and nobody scrolls here.
+      await page.evaluate(() =>
+        Promise.all(
+          [...document.images].map((image) => {
+            image.loading = "eager";
+            return image.decode();
+          }),
+        ),
+      );
 
       await page.screenshot({
         path: `screenshots/${name}-${testInfo.project.name}-${colorScheme}.png`,

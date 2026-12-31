@@ -914,7 +914,7 @@
     }
 
     & > li {
-      flex: none;
+      flex: var(--item-grow, 0) 0 auto;
       width: var(--item-width, var(--picture-width));
       scroll-snap-align: start;
     }
@@ -967,39 +967,44 @@
     display: flex;
   }
 
-  & button {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 1px solid var(--color-mid-line);
-    --cross-gap: 4px; /* 3px, and the border */
+  & .square-button {
     background-color: var(--color-page);
-    color: var(--color-ink);
-    cursor: pointer;
-    touch-action: manipulation; /* quick taps don't zoom */
+  }
+}
 
-    &[aria-disabled="true"] {
-      border-color: var(--color-hairline);
-      color: var(--color-faint-line);
-      cursor: default;
-      /* High-contrast mode keeps only its own colors. */
-      @media (forced-colors: active) {
-        border-color: GrayText;
-        color: GrayText;
-      }
+/* A small square button with an icon: SquareButton.tsx. 32px unless --size is set. */
+@utility square-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--size, 32px);
+  height: var(--size, 32px);
+  border: 1px solid var(--color-mid-line);
+  --cross-gap: 4px; /* 3px, and the border */
+  color: var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation; /* quick taps don't zoom */
+
+  &[aria-disabled="true"] {
+    border-color: var(--color-hairline);
+    color: var(--color-faint-line);
+    cursor: default;
+    /* High-contrast mode keeps only its own colors. */
+    @media (forced-colors: active) {
+      border-color: GrayText;
+      color: GrayText;
     }
-    &:not([aria-disabled="true"]) {
-      @media (hover: hover) {
-        &:hover {
-          border-color: var(--accent-line);
-          color: var(--hover-text);
-        }
-      }
-      &:active {
+  }
+  &:not([aria-disabled="true"]) {
+    @media (hover: hover) {
+      &:hover {
         border-color: var(--accent-line);
         color: var(--hover-text);
       }
+    }
+    &:active {
+      border-color: var(--accent-line);
+      color: var(--hover-text);
     }
   }
 }
@@ -1016,6 +1021,9 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      @variant dark {
+        filter: brightness(0.86); /* so that a bright screen doesn't glare */
+      }
     }
     /* The outline, over the picture so that it shows on a bright one too. */
     &::after {
@@ -1084,7 +1092,7 @@
 }
 
 /*
- * The link that lies over a whole picture-item. Its box holds the title too,
+ * The link or button that lies over a whole picture-item. Its box holds the title too,
  * but the label, the accent lines and the focus frame keep to the picture.
  */
 @utility picture-cover {
@@ -1181,6 +1189,82 @@
       0 -1px,
       -1px 0;
     mask-image: linear-gradient(to bottom left, transparent 28%, black 85%);
+  }
+}
+
+/*
+ * After the last picture: the row goes on as a drawing, NextFrames in
+ * PictureRow.tsx. Empty frames the size of the pictures, with a grid of 20px
+ * squares, which fade out to the right. Not on phones.
+ */
+@utility next-frames {
+  position: relative;
+  display: none;
+  height: var(--picture-height);
+  margin-right: calc(-1 * var(--end)); /* on to the window's edge */
+  pointer-events: none;
+  /* At least half a frame, and all that is left of the window. */
+  --item-width: calc(var(--picture-width) / 2);
+  --item-grow: 1;
+  @variant sm {
+    display: block;
+  }
+
+  --step: calc(var(--picture-width) + var(--gap));
+  --fade-out: linear-gradient(90deg, black 15%, transparent 95%);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+  }
+  /* The squares, starting again in each frame. The mask leaves the gaps free. */
+  &::before {
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+          90deg,
+          var(--color-hairline) 0 1px,
+          transparent 1px 20px
+        )
+        0 0 / var(--step) 100%,
+      repeating-linear-gradient(
+        var(--color-hairline) 0 1px,
+        transparent 1px 20px
+      );
+    mask-image:
+      var(--fade-out),
+      repeating-linear-gradient(
+        90deg,
+        black 0 var(--picture-width),
+        transparent var(--picture-width) var(--step)
+      );
+    mask-composite: intersect;
+  }
+  /* The frames. As behind the pictures, their edges run on past the corners. */
+  &::after {
+    --below: 9px;
+    inset: calc(-1 * var(--run)) 0 calc(-1 * var(--below));
+    --level: linear-gradient(var(--color-faint-line) 0 0);
+    background:
+      repeating-linear-gradient(
+        90deg,
+        var(--color-faint-line) 0 1px,
+        transparent 1px calc(var(--picture-width) - 1px),
+        var(--color-faint-line) calc(var(--picture-width) - 1px)
+          var(--picture-width),
+        transparent var(--picture-width) var(--step)
+      ),
+      var(--level) 0 var(--run) / 100% 1px no-repeat,
+      var(--level) 0 calc(100% - var(--below)) / 100% 1px no-repeat;
+    mask-image:
+      var(--fade-out),
+      linear-gradient(
+        transparent,
+        black var(--run) calc(100% - var(--below)),
+        transparent
+      );
+    mask-composite: intersect;
   }
 }
 

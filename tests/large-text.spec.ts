@@ -7,6 +7,17 @@ import { expectNoSidewaysScroll, phone, smallPhone } from "./steps";
 
 const widths = [320, 390, 768, 1024, 1280];
 
+/** Each page's rows of pictures, and the arrows they get from 640px. */
+const screenArrows = ["Previous screen", "Next screen"];
+const rowsWithArrows: Record<string, { row: string; arrows: string[] }[]> = {
+  "/": [{ row: "Projects", arrows: ["Previous project", "Next project"] }],
+  "/projects/ai-content-generator": [
+    { row: "Client side", arrows: screenArrows },
+    { row: "Developer side", arrows: screenArrows },
+    { row: "AI step", arrows: screenArrows },
+  ],
+};
+
 /**
  * Doubles the text size in the browser's settings, from 16px to 32px. Making
  * the page's root bigger instead would leave the layout's breakpoints where
@@ -177,11 +188,12 @@ test.describe("with the browser's text at 200%", () => {
           "the browser's own text size is 200%",
         ).toBe(true);
 
-        // At 1280px the text leaves room for the layout from 640px, where the
-        // row of projects has arrows, just before it. Phones have none.
-        if (path === "/" && width === 1280) {
-          const arrows = ["Previous project", "Next project"];
-          expected.splice(expected.indexOf("Projects"), 0, ...arrows);
+        // At 1280px the text leaves room for the layout from 640px, where a
+        // row of pictures has arrows, just before it. Phones have none.
+        if (width === 1280) {
+          for (const { row, arrows } of rowsWithArrows[path] ?? []) {
+            expected.splice(expected.indexOf(row), 0, ...arrows);
+          }
         }
 
         await expectNoSidewaysScroll(page);
