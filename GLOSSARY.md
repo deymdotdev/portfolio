@@ -65,20 +65,20 @@ _Avoid_: Thesis, BoydTech project
 ## Page parts
 
 **Frame**:
-What every page sits in: the **sidebar** from 1024px, the **top bar** below it. Not the **focus frame**.
+What every page sits in: the **sidebar** from 1024px, the **bottom bar** and the **name line** below it. Not the **focus frame**.
 _Avoid_: Layout, shell, chrome
 
 **Sidebar**:
-The part of the **frame** on wide screens that always shows the owner's name, role, section links, **status line** and contact links.
+The part of the **frame** on wide screens that always shows the owner's name, role, section links, **status line**, contact links and **theme switch**. It marks the section the visitor is in.
 _Avoid_: Nav, side menu, rail
 
-**Top bar**:
-The part of the **frame** below 1024px: the owner's name and a Menu button that opens the section and contact links. The **bottom bar** will replace it.
-_Avoid_: Header, hamburger, mobile nav
-
 **Bottom bar**:
-The planned replacement for the **top bar**: one row of links at the bottom of the screen, to the top of the home page, its sections and the contact details.
-_Avoid_: Tab bar, dock, mobile nav
+The part of the **frame** below 1024px that floats at the bottom of the screen: six icons, to the top of the home page, its four sections and the footer. It marks where the visitor is, and hides while they scroll down. It replaced the top bar and its menu.
+_Avoid_: Tab bar, dock, mobile nav, top bar, menu
+
+**Name line**:
+The owner's name at the top of the **case study** and the 404 page below 1024px. It links home and scrolls away.
+_Avoid_: Top bar, header, logo
 
 **Theme switch**:
 The small control for choosing Light, System or Dark. System follows the visitor's device.

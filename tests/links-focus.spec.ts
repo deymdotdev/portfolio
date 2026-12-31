@@ -331,7 +331,10 @@ test.describe("links that stand alone", () => {
         // The place each one is in, and its words.
         const withoutBlock = [
           "page: Skip to content",
-          ...(viewport === desktop ? ["header: Mhel Gruezo"] : []),
+          // In the sidebar, or the name line. On a phone the home page has neither.
+          ...(viewport === desktop || path !== "/"
+            ? ["header: Mhel Gruezo"]
+            : []),
           ...(path === "/"
             ? [
                 "Mhel Gruezo: Email me",

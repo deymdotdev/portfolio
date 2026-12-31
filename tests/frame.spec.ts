@@ -59,6 +59,50 @@ test.describe("frame at each width", () => {
   });
 });
 
+test.describe("name line", () => {
+  for (const path of ["/projects/ai-content-generator", "/no-such-page"]) {
+    test(`at 390px on ${path}, shows the name at the top, scrolls away and links home`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(phone);
+      await page.goto(path);
+      const name = page
+        .getByRole("banner")
+        .getByRole("link", { name: "Mhel Gruezo" });
+      await expect(name).toBeInViewport({ ratio: 1 });
+      const heading = page.getByRole("heading", { level: 1 });
+      const [nameBox, headingBox] = [
+        (await name.boundingBox())!,
+        (await heading.boundingBox())!,
+      ];
+      expect(nameBox.y + nameBox.height).toBeLessThan(headingBox.y);
+
+      await page.keyboard.press("End");
+      await expect(name).not.toBeInViewport();
+      await page.keyboard.press("Home");
+      await name.click();
+      await expect(page).toHaveURL("/");
+    });
+  }
+
+  test("isn't on the home page at 390px, nor anywhere at 1280px", async ({
+    page,
+  }) => {
+    const name = page.getByRole("link", { name: "Mhel Gruezo" });
+    await page.setViewportSize(phone);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(name).toHaveCount(0);
+    // Only the sidebar's there.
+    await page.setViewportSize(desktop);
+    await page.goto("/no-such-page");
+    await expect(name).toHaveCount(1);
+    await expect(
+      sidebarOf(page).getByRole("link", { name: "Mhel Gruezo" }),
+    ).toBeVisible();
+  });
+});
+
 test.describe("sidebar at 1280px", () => {
   test("has the email, GitHub and LinkedIn", async ({ page }) => {
     await page.setViewportSize(desktop);
