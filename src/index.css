@@ -353,9 +353,10 @@
  * absolutely placed ::before or ::after; the box itself must be positioned.
  * Set --cross-color, --cross-width and --cross-past (how far a line runs past
  * the corner). --cross-length is how long each line is, from its end past the
- * corner; unless set, the lines run on and make whole sides. --cross-gap is the space between the box and the lines: 3px
- * unless set. --cross-gap-y sets it apart for the top and bottom. Browsers
- * measure from inside the box's border, so add the border's width to the gap.
+ * corner; unless set, the lines run on and make whole sides. --cross-gap is the
+ * space between the box and the lines: 3px unless set. --cross-gap-y sets it
+ * apart for the top and bottom. Browsers measure from inside the box's border,
+ * so add the border's width to the gap.
  */
 @utility crossing-lines {
   --past-corner: calc(-1 * (var(--cross-width) + var(--cross-past)));
@@ -368,17 +369,17 @@
   --upright: var(--cross-width) var(--cross-length, 100%);
   --near: var(--cross-past);
   --far: calc(100% - var(--cross-past));
-  --ink: linear-gradient(var(--cross-color) 0 0);
+  --line: linear-gradient(var(--cross-color) 0 0);
   /* Two lines on each side, one from each corner: top, bottom, left, right. */
   background:
-    var(--ink) 0 var(--near) / var(--level),
-    var(--ink) 100% var(--near) / var(--level),
-    var(--ink) 0 var(--far) / var(--level),
-    var(--ink) 100% var(--far) / var(--level),
-    var(--ink) var(--near) 0 / var(--upright),
-    var(--ink) var(--near) 100% / var(--upright),
-    var(--ink) var(--far) 0 / var(--upright),
-    var(--ink) var(--far) 100% / var(--upright);
+    var(--line) 0 var(--near) / var(--level),
+    var(--line) 100% var(--near) / var(--level),
+    var(--line) 0 var(--far) / var(--level),
+    var(--line) 100% var(--far) / var(--level),
+    var(--line) var(--near) 0 / var(--upright),
+    var(--line) var(--near) 100% / var(--upright),
+    var(--line) var(--far) 0 / var(--upright),
+    var(--line) var(--far) 100% / var(--upright);
   background-repeat: no-repeat;
 }
 
@@ -855,7 +856,7 @@
   --end: 16px; /* left free at the window's edge */
   --run: 24px; /* how far the lines behind the row run past the pictures */
   --above: 32px; /* from the heading to the pictures: room for those lines */
-  --fade: 40px;
+  --fade: 40px; /* also read in rowStops.ts */
 
   /* The picture. In @supports, whole pixels, or its 1px lines would blur or
      vanish; not a plain fallback, because the build drops one before round(). */
@@ -884,16 +885,7 @@
     z-index: 1;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: --spacing(4);
-  }
-  & .picture-row-arrows {
-    display: none; /* phones swipe */
-    gap: 4px;
-    margin-right: calc(var(--end) - var(--row-right, 0px));
-    @variant sm {
-      display: flex;
-    }
   }
   & .picture-row-window {
     position: relative;
@@ -956,11 +948,23 @@
     & > li {
       pointer-events: none;
     }
+    & .picture-cover > span,
+    & .picture-cover::after {
+      visibility: hidden;
+    }
   }
 }
 
 /* The two arrows: small square buttons, pale at their end of the row. */
 @utility picture-row-arrows {
+  display: none; /* phones swipe */
+  gap: 4px;
+  margin-left: auto;
+  margin-right: calc(var(--end) - var(--row-right, 0px));
+  @variant sm {
+    display: flex;
+  }
+
   & button {
     display: grid;
     place-items: center;
@@ -1090,13 +1094,14 @@
   text-decoration-line: none;
 
   & > span {
-    padding: 0.7em 1em;
+    max-height: 100%;
+    padding: 10px 14px; /* in px, so that large text still fits a small picture */
     border: 1px solid var(--color-mid-line);
     background-color: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-heading);
     font-weight: 500;
-    font-size: 0.875rem;
+    font-size: var(--text-small);
     line-height: 1;
     text-align: center;
     visibility: hidden;
@@ -1115,7 +1120,8 @@
   &::before,
   &::after {
     bottom: auto;
-    /* The picture, and 6px past it above and below. */
+    /* The picture, and 6px past it above and below: how far both sets of
+       lines run, measured from the picture's edge. */
     height: calc(var(--picture-height) + 12px);
   }
 
@@ -1137,7 +1143,7 @@
 }
 
 /*
- * What fills a card's picture until there are screens: drafting paper, with
+ * The placeholder, for a card's picture until there are screens: drafting paper, with
  * every fifth line stronger. The top right is empty, and the drawing gets
  * stronger towards the label. It never suggests an interface.
  */
@@ -1147,7 +1153,7 @@
   background-color: var(--color-card);
   color: var(--color-muted);
   font-family: var(--font-heading);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   line-height: 1;
   display: flex;
   align-items: flex-end;

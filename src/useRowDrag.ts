@@ -43,6 +43,8 @@ export function useRowDrag(rowRef: RefObject<HTMLElement | null>) {
         if (Math.abs(moved) < dragStart) return;
         isDragging = true;
         hasDragged = true;
+        // The row may still have been gliding since the press.
+        press.scrollLeft = row.scrollLeft;
         window.clearTimeout(settling);
         row.dataset.dragging = "";
         row.dataset.settling = "";

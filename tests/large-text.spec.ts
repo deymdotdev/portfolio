@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { pages } from "./pages";
-import { phone, smallPhone } from "./steps";
+import { expectNoSidewaysScroll, phone, smallPhone } from "./steps";
 
 // Every page with the browser's own text size at 200%. Only Chromium lets a
 // test change that setting, so Safari is checked by hand.
@@ -125,9 +125,11 @@ async function expectControlsReachable(place: Locator, expected: string[]) {
       `a press lands on "${name}"`,
     ).resolves.toBeUndefined();
     // A row of pictures can be taller than a small window at this text size.
-    // The most it can do is fill the window.
+    // The most it can do is fill the window. Anything else has to show whole.
     const most = await control.evaluate((element) =>
-      Math.min(1, innerHeight / element.getBoundingClientRect().height),
+      element.matches("ul")
+        ? Math.min(1, innerHeight / element.getBoundingClientRect().height)
+        : 1,
     );
     // Not all: the browser scrolls to whole pixels, so up to half a pixel is lost.
     await expect(control, `"${name}" shows whole`).toBeInViewport({
@@ -144,17 +146,6 @@ async function controlsAtNormalSize(page: Page, path: string) {
   const controls = await namesOf(visibleControls(page.locator("body")));
   expect(controls).toContain("Home"); // the bottom bar's too
   return controls;
-}
-
-/** Nothing sticks out to the right: a scroll sideways doesn't move the page. */
-async function expectNoSidewaysScroll(page: Page) {
-  const moved = await page.evaluate(() => {
-    window.scrollTo({ left: 500, behavior: "instant" });
-    const { scrollX } = window;
-    window.scrollTo({ left: 0, behavior: "instant" });
-    return scrollX;
-  });
-  expect(moved, "how far the page scrolls sideways").toBe(0);
 }
 
 test.describe("with the browser's text at 200%", () => {

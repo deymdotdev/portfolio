@@ -3,10 +3,10 @@ import { about } from "../content/about";
 
 /**
  * Who the owner is, and the current stack as a plain list. From 640px the
- * list sits in the narrow left column and the text starts where the project
- * cards' text starts. On phones the text comes first, as in the HTML, and the
- * list has two columns, or one where large browser text leaves no room for two:
- * 4.75rem just fits the longest single word, "TypeScript".
+ * list sits in the narrow left column and the text in the right, on a 2fr / 3fr
+ * split. On phones the text comes first, as in the HTML, and the list has two
+ * columns, or one where large browser text leaves no room for two: 4.75rem just
+ * fits the longest single word, "TypeScript".
  */
 export function AboutSection() {
   return (

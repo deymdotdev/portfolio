@@ -7,8 +7,8 @@ import { ResumeLink } from "./ResumeLink";
 
 /**
  * Past jobs, education and certificates. From 640px each group's heading
- * sits in the left column and its entries start where the project cards'
- * text starts. The certificate cards take the full width.
+ * sits in the left column and its entries in the right, on a 2fr / 3fr split.
+ * The certificate cards take the full width.
  */
 export function ExperienceSection() {
   return (

@@ -53,15 +53,30 @@ export async function followSectionLink(
   await find(page).getByRole("link", { name: label, exact: true }).click();
 }
 
-/** Waits until the page stands still, and has noticed where: browsers glide. */
-export async function waitUntilStill(page: Page) {
-  await page.evaluate(async () => {
+/**
+ * Waits until the page, or a row that scrolls sideways, stands still, and has
+ * noticed where: browsers glide.
+ */
+export async function waitUntilStill(page: Page, row?: Locator) {
+  await (row ?? page.locator("html")).evaluate(async (scroller) => {
+    const place = () => `${scroller.scrollLeft} ${scroller.scrollTop}`;
     let still = 0;
-    for (let last = scrollY; still < 10; last = scrollY) {
+    for (let last = place(); still < 10; last = place()) {
       await new Promise(requestAnimationFrame);
-      still = scrollY === last ? still + 1 : 0;
+      still = place() === last ? still + 1 : 0;
     }
   });
+}
+
+/** Nothing sticks out to the right: a scroll sideways doesn't move the page. */
+export async function expectNoSidewaysScroll(page: Page) {
+  const moved = await page.evaluate(() => {
+    window.scrollTo({ left: 500, behavior: "instant" });
+    const { scrollX } = window;
+    window.scrollTo({ left: 0, behavior: "instant" });
+    return scrollX;
+  });
+  expect(moved, "how far the page scrolls sideways").toBe(0);
 }
 
 /** Scrolls by hand with a key, all the way. */

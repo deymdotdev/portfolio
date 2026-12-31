@@ -3,6 +3,9 @@ import { moveRowTo, rowStops, showWhole } from "../rowStops";
 import { useRowDrag } from "../useRowDrag";
 import { useRowPlace } from "../useRowPlace";
 
+/** About how long a browser glides after a press. */
+const arrowGlide = 500; // ms
+
 /**
  * One row of pictures that starts at its column's left edge and runs to the
  * window's right edge. Visitors swipe it, drag it with the mouse, or use the
@@ -36,7 +39,7 @@ export function PictureRow({
 
   function move(way: "back" | "on", time: number) {
     const { goal, time: lastTime } = lastMove.current;
-    const from = time - lastTime < 500 ? goal : row.current!.scrollLeft;
+    const from = time - lastTime < arrowGlide ? goal : row.current!.scrollLeft;
     const stops = rowStops(row.current!);
     const next =
       way === "on"
@@ -45,6 +48,11 @@ export function PictureRow({
     if (next === undefined) return;
     lastMove.current = { goal: next, time };
     moveRowTo(row.current!, next);
+  }
+
+  /** The visitor moves the row another way, so the next press counts from where it is. */
+  function forgetLastMove() {
+    lastMove.current.time = -Infinity;
   }
 
   /** Keyboard focus on a picture. A press with the mouse moves nothing. */
@@ -93,6 +101,8 @@ export function PictureRow({
           tabIndex={moves ? 0 : undefined}
           data-more={hasMoreAfter || undefined}
           onFocus={onFocus}
+          onPointerDown={forgetLastMove}
+          onWheel={forgetLastMove}
         >
           {children}
         </ul>

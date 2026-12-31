@@ -9,8 +9,8 @@ const slack = 1;
  *
  * It measures the way to the window's right edge, and sets it on the column:
  * --row-room from the column's left edge, --row-right from its right edge. CSS
- * alone can't: 100vw counts the page's
- * scrollbar, so on Windows the page would scroll sideways by its width.
+ * alone can't: 100vw counts the page's scrollbar, so on Windows the page would
+ * scroll sideways by its width.
  */
 export function useRowPlace(
   column: RefObject<HTMLElement | null>,

@@ -1,7 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
-import { focusFrameSides, isNear, onAllSides, pressTab } from "./focusFrame";
-import { pixels } from "./pixels";
-import { expectAtSection, followSectionLink, phone } from "./steps";
+import {
+  focusFrameSides,
+  isNear,
+  onAllSides,
+  pressTab,
+  type Color,
+} from "./focusFrame";
+import { pixels, type Box } from "./pixels";
+import {
+  expectAtSection,
+  expectNoSidewaysScroll,
+  followSectionLink,
+  phone,
+  waitUntilStill,
+} from "./steps";
 
 const capstone = "AI Content Generator and Template Hub";
 const dailyTimeRecord = "Daily time record and payroll app";
@@ -139,16 +151,25 @@ const scrolled = (page: Page) =>
 const furthest = (page: Page) =>
   row(page).evaluate((element) => element.scrollWidth - element.clientWidth);
 
-/** Waits until the row stands still: it glides, and the browser snaps it. */
-async function waitUntilRowIsStill(page: Page) {
-  await row(page).evaluate(async (element) => {
-    let still = 0;
-    for (let last = element.scrollLeft; still < 10; last = element.scrollLeft) {
-      await new Promise(requestAnimationFrame);
-      still = element.scrollLeft === last ? still + 1 : 0;
-    }
-  });
+/** How many of the pixels in a strip of the page have a line's color. */
+async function countLinePixels(
+  page: Page,
+  strip: Box,
+  isLine: (color: Color) => boolean,
+) {
+  const { data } = await pixels(page, strip, "css");
+  let count = 0;
+  for (let at = 0; at < data.length; at += 4) {
+    if (isLine([data[at], data[at + 1], data[at + 2]])) count++;
+  }
+  return count;
 }
+
+/** The accent, as the focus frame and the row's outline show it. */
+const focusColors: Record<"light" | "dark", Color> = {
+  light: [0x60, 0x10, 0x1a],
+  dark: [0xd9, 0x25, 0x3d],
+};
 
 async function openAt(page: Page, viewport: { width: number; height: number }) {
   await page.setViewportSize(viewport);
@@ -185,7 +206,7 @@ test.describe("the row", () => {
     await expect.poll(() => scrolled(page)).toBe(2 * onePicture);
     await back.click();
     await expect.poll(() => scrolled(page)).toBe(onePicture);
-    await waitUntilRowIsStill(page);
+    await waitUntilStill(page, row(page));
     // Two quick presses, the second while the row still glides.
     await on.dblclick();
     await expect.poll(() => scrolled(page)).toBe(3 * onePicture);
@@ -232,12 +253,12 @@ test.describe("the row", () => {
     await page.mouse.move(picture.x + 280, y);
     await page.mouse.down();
     await page.mouse.move(picture.x + 40, y, { steps: 10 });
-    expect(await scrolled(page), "it follows the mouse").toBe(240);
+    await expect.poll(() => scrolled(page), "it follows the mouse").toBe(240);
     await expect(row(page)).toHaveCSS("cursor", "grabbing");
     await page.mouse.up();
 
     // At least one picture on. A quick drag may glide past it, to the next.
-    await waitUntilRowIsStill(page);
+    await waitUntilStill(page, row(page));
     const settled = await scrolled(page);
     expect(settled).toBeGreaterThan(0);
     expect(settled % onePicture, "it settles on a picture").toBe(0);
@@ -259,7 +280,7 @@ test.describe("the row", () => {
     await expect(row(page)).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await expect.poll(() => scrolled(page)).toBeGreaterThan(100);
-    await waitUntilRowIsStill(page);
+    await waitUntilStill(page, row(page));
 
     await pressTab(page);
     await expect(card(page, capstone).getByRole("link")).toBeFocused();
@@ -278,40 +299,34 @@ test.describe("the row", () => {
     expect(moved).toBe(onePicture);
   });
 
-  test("it has a plain square outline while it has keyboard focus", async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    await openAt(page, tablet);
-    await arrow(page, "Next project").focus();
-    await pressTab(page);
-    await expect(row(page)).toBeFocused();
-    const box = (await row(page).boundingBox())!;
-    const isLine = isNear([0x60, 0x10, 0x1a]);
-    /** How many pixels in a strip have the accent's color, in CSS pixels. */
-    const lineIn = async (
-      x: number,
-      y: number,
-      width: number,
-      height: number,
-    ) => {
-      const { data } = await pixels(page, { x, y, width, height }, "css");
-      let count = 0;
-      for (let at = 0; at < data.length; at += 4) {
-        if (isLine([data[at], data[at + 1], data[at + 2]])) count++;
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`it has a plain square outline while it has keyboard focus, in ${colorScheme} mode`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await openAt(page, tablet);
+      await arrow(page, "Next project").focus();
+      await pressTab(page);
+      await expect(row(page)).toBeFocused();
+      const box = (await row(page).boundingBox())!;
+      const [left, top] = [Math.round(box.x), Math.round(box.y)];
+      const right = Math.round(box.x + box.width);
+      const bottom = Math.round(box.y + box.height);
+      // Across each side. The right one counts most: the row fades out there,
+      // and its outline must not.
+      for (const [side, strip] of Object.entries({
+        left: { x: left, y: top + 100, width: 5, height: 1 },
+        right: { x: right - 5, y: top + 100, width: 5, height: 1 },
+        top: { x: left + 200, y: top, width: 1, height: 32 },
+        bottom: { x: left + 200, y: bottom - 32, width: 1, height: 32 },
+      })) {
+        expect(
+          await countLinePixels(page, strip, isNear(focusColors[colorScheme])),
+          `the thickness of the ${side} line`,
+        ).toBe(2);
       }
-      return count;
-    };
-    // Across each side, between two pictures or beside them. The right side
-    // counts most: the row fades out there, and its outline must not.
-    const [left, top] = [Math.round(box.x), Math.round(box.y)];
-    const right = Math.round(box.x + box.width);
-    const bottom = Math.round(box.y + box.height);
-    expect(await lineIn(left, top + 100, 5, 1), "left").toBe(2);
-    expect(await lineIn(right - 5, top + 100, 5, 1), "right").toBe(2);
-    expect(await lineIn(left + 200, top, 1, 32), "top").toBe(2);
-    expect(await lineIn(left + 200, bottom - 32, 1, 32), "bottom").toBe(2);
-  });
+    });
+  }
 
   for (const width of [320, 390, 700, 1024, 1280]) {
     test(`the page doesn't scroll sideways at ${width}px, also with the row at its end`, async ({
@@ -321,11 +336,10 @@ test.describe("the row", () => {
       await row(page).evaluate((element) =>
         element.scrollTo({ left: 9999, behavior: "instant" }),
       );
-      const moved = await page.evaluate(() => {
-        window.scrollTo({ left: 500, behavior: "instant" });
-        return window.scrollX;
-      });
-      expect(moved).toBe(0);
+      await expect
+        .poll(async () => (await furthest(page)) - (await scrolled(page)))
+        .toBeLessThanOrEqual(1);
+      await expectNoSidewaysScroll(page);
     });
   }
 
@@ -379,9 +393,7 @@ test.describe("the capstone card answers", () => {
       await expect(link).toBeFocused();
       await expect(link.getByText("Read the case study")).toBeVisible();
 
-      const isLine = isNear(
-        colorScheme === "light" ? [0x60, 0x10, 0x1a] : [0xd9, 0x25, 0x3d],
-      );
+      const isLine = isNear(focusColors[colorScheme]);
       expect(await focusFrameSides(page, link, isLine)).toEqual(onAllSides);
       // None of it runs on beside or under the words.
       const picture = (await card(page, capstone)
@@ -398,11 +410,7 @@ test.describe("the capstone card answers", () => {
         right: { x: x + width, y, width: 7, height: end - y },
         bottom: { x, y: end, width, height: 7 },
       })) {
-        const { data } = await pixels(page, strip);
-        let lines = 0;
-        for (let at = 0; at < data.length; at += 4) {
-          if (isLine([data[at], data[at + 1], data[at + 2]])) lines++;
-        }
+        const lines = await countLinePixels(page, strip, isLine);
         expect(lines, `the frame's color, ${side} of the words`).toBe(0);
       }
     });

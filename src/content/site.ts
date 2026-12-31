@@ -66,7 +66,7 @@ export const sections: { id: SectionId; label: string }[] = [
 export const projectsSection = {
   heading: "Projects",
   upNextHeading: "Up next",
-  /** Fills a card's picture until real screens exist. */
+  /** The placeholder: fills a card's picture until real screens exist. */
   noScreens: "No screens yet",
   /** The names of the row's two arrows, for screen readers. */
   arrowLabels: { back: "Previous project", on: "Next project" },

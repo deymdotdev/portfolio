@@ -116,7 +116,7 @@ export function focusFrameOutside(control: Locator) {
     const box = (words || step || picture || element).getBoundingClientRect();
     let reach = words ? 9 : picture ? 6 : 10;
     // A row's own outline lies inside it.
-    if (element.matches("ul")) reach = 0;
+    if (element.matches(".picture-row-window > ul")) reach = 0;
     const view = {
       top: 0,
       bottom: innerHeight,
@@ -173,7 +173,9 @@ export async function expectFocusFrameOnEach(
     // The lines round a How I work step are checked in how-i-work.spec.ts, and
     // the plain outline of a row in projects.spec.ts.
     if (
-      await control.evaluate((it) => !!it.closest(".board-phase, ul:focus"))
+      await control.evaluate(
+        (it) => !!it.closest(".board-phase, .picture-row-window > ul:focus"),
+      )
     ) {
       continue;
     }
