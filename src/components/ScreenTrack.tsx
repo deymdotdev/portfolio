@@ -31,32 +31,40 @@ export function ScreenTrack({
     const { scrollLeft, clientWidth } = track.current!;
     return Math.round(scrollLeft / clientWidth);
   }
-  function jumpToScreen() {
-    const slot = index + 1; // after the copy of the last one
+  function jumpTo(slot: number) {
     track.current!.scrollLeft = slot * track.current!.clientWidth;
   }
+  /** To the open screen, whose slot comes after the copy of the last one. */
+  function jumpToScreen() {
+    jumpTo(index + 1);
+  }
 
-  // The arrow keys and the buttons move it at once. After a swipe it is
-  // already there.
-  const isSwiped = useRef(false);
+  // The place the track has last reported, or was sent to. The arrow keys and
+  // the buttons change `index` without it, and then the track follows at once.
+  const trackPlace = useRef<number>(null);
   const onIndex = useEffectEvent(() => {
-    if (!isSwiped.current) jumpToScreen();
-    isSwiped.current = false;
+    if (trackPlace.current === index) return;
+    trackPlace.current = index;
+    jumpToScreen();
   });
   useLayoutEffect(() => onIndex(), [index]);
 
   const onScroll = useEffectEvent(() => {
     const place = slots[nearestSlot()];
-    if (place === undefined || place === index) return;
-    isSwiped.current = true;
+    if (place === undefined || place === trackPlace.current) return;
+    trackPlace.current = place;
     onMove(place);
   });
+  /**
+   * From a copy to the real screen. It goes by where the track is and not by
+   * `index`: on a busy phone this can run before onScroll knows of the move.
+   */
   const onRest = useEffectEvent(() => {
     const { scrollLeft, clientWidth } = track.current!;
     const slot = nearestSlot();
     const isCopy = slot === 0 || slot === slots.length - 1;
     const isSnapped = Math.abs(scrollLeft - slot * clientWidth) <= 1;
-    if (isCopy && isSnapped) jumpToScreen();
+    if (isCopy && isSnapped) jumpTo(slots[slot] + 1);
   });
   const onResize = useEffectEvent(jumpToScreen);
 

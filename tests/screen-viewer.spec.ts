@@ -65,7 +65,14 @@ async function expectFocusShown(button: Locator, isShown: boolean) {
   await expect.poll(lines).toBe(isShown ? '""' : "none");
 }
 
-/** A finger that drags across the viewer, `distance` px to the right. Only Chromium can imitate one. */
+/**
+ * A finger that drags across the viewer, `distance` px to the right, stops and
+ * lifts. Only Chromium can imitate one. Drag past half the window, or the track
+ * slides back.
+ *
+ * It stops first because a flick depends on speed, which a busy computer
+ * changes: now and then Chromium lets one run on past a screen.
+ */
 async function swipe(page: Page, distance: number) {
   const devTools = await page.context().newCDPSession(page);
   const { width, height } = page.viewportSize()!;
@@ -79,6 +86,7 @@ async function swipe(page: Page, distance: number) {
   for (let step = 1; step <= 8; step++) {
     await touch("touchMove", start + (distance * step) / 8);
   }
+  await page.waitForTimeout(150); // the finger rests, so that no speed is left
   await touch("touchEnd");
   await devTools.detach();
   await waitUntilStill(page, track(page));
@@ -486,13 +494,12 @@ test.describe("the viewer", () => {
     }) => {
       const still = (await viewer(page).getByRole("img").boundingBox())!;
       for (const [distance, place] of [
-        [200, 1],
-        [200, 11],
-        [200, 10],
-        [-200, 11],
-        [-200, 1],
-        [-300, 2],
-        [-60, 3],
+        [280, 1],
+        [280, 11],
+        [280, 10],
+        [-280, 11],
+        [-280, 1],
+        [-280, 2],
       ]) {
         await swipe(page, distance);
         await expectShows(page, place);
@@ -513,7 +520,7 @@ test.describe("the viewer", () => {
         .poll(() => page.evaluate(() => visualViewport!.scale))
         .toBe(2);
       await expect(track(page)).toHaveCSS("overflow-x", "hidden");
-      await swipe(page, -150);
+      await swipe(page, -280);
       await expectShows(page, 2);
     });
   });
@@ -547,6 +554,33 @@ test.describe("the viewer", () => {
       await expectShows(page, place);
       await expect.poll(isInView).toBe(21);
     }
+  });
+
+  test("on a phone that is busy, a swipe past the last screen still goes on to the first", async ({
+    page,
+  }) => {
+    await page.setViewportSize(phone);
+    await page.goto(path);
+    await pictureButton(page, "Draft history").click();
+    await expectShows(page, 11);
+    // The track checks a moment after each scroll whether it has come to rest.
+    // Here the page is busy just then, so the check runs before the browser
+    // has told the page about the next scroll.
+    await track(page).evaluate((it, left) => {
+      it.dispatchEvent(new Event("scroll")); // the check comes 100ms later
+      setTimeout(() => it.scrollBy({ left, behavior: "instant" }), 90);
+      const start = performance.now();
+      while (performance.now() - start < 200); // by now both are due
+    }, phone.width);
+    await waitUntilStill(page, track(page));
+    await expectShows(page, 1);
+    await expect
+      .poll(() =>
+        viewer(page)
+          .getByRole("img")
+          .evaluate((it) => Math.round(it.getBoundingClientRect().x)),
+      )
+      .toBe(21);
   });
 
   test("on a phone, the opened screen stays clear of the home bar", async ({
