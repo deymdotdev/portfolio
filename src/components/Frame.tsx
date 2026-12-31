@@ -1,5 +1,6 @@
 import { Link, Outlet, ScrollRestoration, type Location } from "react-router";
 import { frame } from "../content/site";
+import { useCurrentPlace } from "../useCurrentPlace";
 import { Footer } from "./Footer";
 import { JumpBehavior } from "./JumpBehavior";
 import { Sidebar } from "./Sidebar";
@@ -13,6 +14,7 @@ import { TopBar } from "./TopBar";
  * every page.
  */
 export function Frame() {
+  const { section } = useCurrentPlace();
   return (
     <>
       {/* JumpBehavior must come before ScrollRestoration (see its comment). */}
@@ -25,7 +27,7 @@ export function Frame() {
       <TopBar />
 
       <div className="mx-auto max-w-frame lg:grid lg:grid-cols-12 lg:gap-x-8 lg:px-10">
-        <Sidebar />
+        <Sidebar current={section} />
         <div className="flex min-h-dvh flex-col px-6 pt-top-bar sm:px-10 lg:col-span-9 lg:col-start-4 lg:px-0 lg:pt-0">
           <div className="mx-auto flex w-full max-w-cells flex-1 flex-col lg:mx-0">
             <main id="content" tabIndex={-1} className="flex-1">

@@ -518,6 +518,7 @@
   background-color: transparent;
   color: var(--color-ink);
   cursor: pointer;
+  touch-action: manipulation; /* quick taps don't zoom */
   transition:
     color 120ms ease,
     border-color 120ms ease;
@@ -562,6 +563,7 @@
   background-color: transparent;
   color: var(--color-muted);
   cursor: pointer;
+  touch-action: manipulation; /* quick taps don't zoom */
   transition: color 120ms ease;
 
   @media (hover: hover) {
@@ -598,6 +600,60 @@
   }
   :focus-visible > & {
     visibility: visible;
+  }
+}
+
+/*
+ * The space round and between the sidebar's groups. It shrinks in a short
+ * window, so that everything fits. The top space brings the name level with
+ * the page's first heading from a height of 800px.
+ */
+@utility sidebar-space {
+  gap: clamp(1rem, 5vh, 3rem);
+  padding-top: clamp(1.25rem, 22vh - 5rem, 6rem);
+  padding-bottom: clamp(1.25rem, 6vh, 3rem);
+}
+
+/*
+ * The sidebar's section links, with one faint line in the margin, 14px left of
+ * the words, and a short ink tick across it at the current section. The line
+ * runs on 14px above and below the words, where it fades. Both are drawn here
+ * and not in the HTML, so screen readers skip them.
+ */
+@utility margin-line {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -14px auto -14px -14px;
+    width: 1px;
+    background-image: linear-gradient(
+      transparent,
+      var(--color-faint-line) 14px calc(100% - 14px),
+      transparent
+    );
+  }
+  & ul {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.375rem, 1.5vh, 0.75rem);
+  }
+  & li {
+    position: relative;
+  }
+  & li:has([aria-current])::before {
+    content: "";
+    position: absolute;
+    left: -18px;
+    top: calc(50% - 0.75px);
+    width: 9px;
+    height: 1.5px;
+    background-color: var(--color-ink);
+    /* High-contrast mode keeps only its own colors. */
+    @media (forced-colors: active) {
+      background-color: CanvasText;
+    }
   }
 }
 
