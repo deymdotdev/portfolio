@@ -1,12 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
-  focusFrameSides,
+  countLinePixels,
+  expectFocusFrameRoundPictureOnly,
+  focusColors,
   isNear,
-  onAllSides,
   pressTab,
-  type Color,
 } from "./focusFrame";
-import { pixels, type Box } from "./pixels";
 import {
   expectAtSection,
   expectNoSidewaysScroll,
@@ -151,26 +150,6 @@ const scrolled = (page: Page) =>
 
 const furthest = (page: Page) =>
   row(page).evaluate((element) => element.scrollWidth - element.clientWidth);
-
-/** How many of the pixels in a strip of the page have a line's color. */
-async function countLinePixels(
-  page: Page,
-  strip: Box,
-  isLine: (color: Color) => boolean,
-) {
-  const { data } = await pixels(page, strip, "css");
-  let count = 0;
-  for (let at = 0; at < data.length; at += 4) {
-    if (isLine([data[at], data[at + 1], data[at + 2]])) count++;
-  }
-  return count;
-}
-
-/** The accent, as the focus frame and the row's outline show it. */
-const focusColors: Record<"light" | "dark", Color> = {
-  light: [0x60, 0x10, 0x1a],
-  dark: [0xd9, 0x25, 0x3d],
-};
 
 async function openAt(page: Page, viewport: { width: number; height: number }) {
   await page.setViewportSize(viewport);
@@ -455,26 +434,11 @@ test.describe("the capstone card answers", () => {
       await expect(link).toBeFocused();
       await expect(link.getByText("Read the case study")).toBeVisible();
 
-      const isLine = isNear(focusColors[colorScheme]);
-      expect(await focusFrameSides(page, link, isLine)).toEqual(onAllSides);
-      // None of it runs on beside or under the words.
-      const picture = (await card(page, capstone)
-        .getByRole("img")
-        .boundingBox())!;
-      const whole = (await card(page, capstone).boundingBox())!;
-      const x = Math.round(whole.x);
-      const y = Math.round(picture.y + picture.height) + 8;
-      const width = Math.round(whole.width);
-      const end = Math.round(whole.y + whole.height);
-      expect(end - y, "there are words under the picture").toBeGreaterThan(30);
-      for (const [side, strip] of Object.entries({
-        left: { x: x - 7, y, width: 7, height: end - y },
-        right: { x: x + width, y, width: 7, height: end - y },
-        bottom: { x, y: end, width, height: 7 },
-      })) {
-        const lines = await countLinePixels(page, strip, isLine);
-        expect(lines, `the frame's color, ${side} of the words`).toBe(0);
-      }
+      await expectFocusFrameRoundPictureOnly(
+        page,
+        link,
+        focusColors[colorScheme],
+      );
     });
   }
 });

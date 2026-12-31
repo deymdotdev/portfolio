@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { pixels } from "./pixels";
+import { pixels, type Box } from "./pixels";
 
 // The keyboard focus frame: reaching a control with Tab, and whether its whole
 // focus frame is in view and shows on all four sides.
@@ -17,7 +17,7 @@ export async function focusFrameSides(
   isLine: (color: Color) => boolean,
 ) {
   const reach = 10;
-  const picture = control.locator(pictureOfLink);
+  const picture = control.locator(pictureOfControl);
   const isOverPicture = (await picture.count()) > 0;
   const box = (await (isOverPicture ? picture : control).boundingBox())!;
   if (isOverPicture) {
@@ -77,9 +77,9 @@ export async function focusFrameSides(
 }
 export const onAllSides = { top: true, bottom: true, left: true, right: true };
 
-/** From a link that lies over a picture and its words, to that picture: the focus frame goes round it. */
-const pictureOfLink =
-  "xpath=self::a/preceding-sibling::*[contains(@class, 'picture-frame')]";
+/** From a link or button that lies over a picture and its words, to that picture: the focus frame goes round it. */
+const pictureOfControl =
+  "xpath=self::*[self::a or self::button]/preceding-sibling::*[contains(@class, 'picture-frame')]";
 
 /** Near enough to `wanted` to be it, blended edges and the grain included. */
 export function isNear(wanted: Color) {
@@ -187,5 +187,53 @@ export async function expectFocusFrameOnEach(
         `the focus frame round "${name}"`,
       )
       .toEqual(onAllSides);
+  }
+}
+
+/** How many of the pixels in a strip of the page have a line's color. */
+export async function countLinePixels(
+  page: Page,
+  strip: Box,
+  isLine: (color: Color) => boolean,
+) {
+  const { data } = await pixels(page, strip, "css");
+  let count = 0;
+  for (let at = 0; at < data.length; at += 4) {
+    if (isLine([data[at], data[at + 1], data[at + 2]])) count++;
+  }
+  return count;
+}
+
+/** The accent, as the focus frame and the row's outline show it. */
+export const focusColors: Record<"light" | "dark", Color> = {
+  light: [0x60, 0x10, 0x1a],
+  dark: [0xd9, 0x25, 0x3d],
+};
+
+/**
+ * The focus frame goes round the picture of this card or screen, and none of it
+ * runs on beside or under the words. `control` lies over both and has focus.
+ */
+export async function expectFocusFrameRoundPictureOnly(
+  page: Page,
+  control: Locator,
+  focusFrame: Color,
+) {
+  const isLine = isNear(focusFrame);
+  expect(await focusFrameSides(page, control, isLine)).toEqual(onAllSides);
+  const picture = (await control.locator(pictureOfControl).boundingBox())!;
+  const whole = (await control.boundingBox())!;
+  const x = Math.round(whole.x);
+  const y = Math.round(picture.y + picture.height) + 8;
+  const width = Math.round(whole.width);
+  const end = Math.round(whole.y + whole.height);
+  expect(end - y, "there are words under the picture").toBeGreaterThan(30);
+  for (const [side, strip] of Object.entries({
+    left: { x: x - 7, y, width: 7, height: end - y },
+    right: { x: x + width, y, width: 7, height: end - y },
+    bottom: { x, y: end, width, height: 7 },
+  })) {
+    const lines = await countLinePixels(page, strip, isLine);
+    expect(lines, `the frame's color, ${side} of the words`).toBe(0);
   }
 }

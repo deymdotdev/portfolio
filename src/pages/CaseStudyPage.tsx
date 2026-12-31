@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { EmailContact } from "../components/EmailContact";
 import { ScreenRow } from "../components/ScreenRow";
+import { ScreenViewer } from "../components/ScreenViewer";
 import type {
   CaseStudy,
   CaseStudyBlock,
   CaseStudyPart,
+  CaseStudyScreen,
 } from "../content/caseStudies";
 import type { Project } from "../content/projects";
 import { caseStudyPage } from "../content/site";
@@ -27,6 +30,18 @@ export function CaseStudyPage({
 }) {
   const { caseStudy } = project;
   useDocumentTitle(caseStudyPage.title(project.shortTitle));
+
+  // The viewer goes through every screen on the page, in page order.
+  const screens = caseStudy.flatMap(({ body }) =>
+    body.flatMap((block) => (isScreens(block) ? block.screens : [])),
+  );
+  const [viewing, setViewing] = useState<{
+    index: number;
+    opener: HTMLElement;
+  } | null>(null);
+  function open(screen: CaseStudyScreen, opener: HTMLElement) {
+    setViewing({ index: screens.indexOf(screen), opener });
+  }
 
   return (
     <article aria-labelledby="case-study-title" className="pt-10">
@@ -59,7 +74,11 @@ export function CaseStudyPage({
             {groupBlocks(part.body).map((group, groupIndex) =>
               "screens" in group ? (
                 <div key={groupIndex} className="mt-2 min-w-0 sm:col-span-2">
-                  <ScreenRow name={group.rowName} screens={group.screens} />
+                  <ScreenRow
+                    name={group.rowName}
+                    screens={group.screens}
+                    onOpen={open}
+                  />
                 </div>
               ) : (
                 <div
@@ -81,6 +100,16 @@ export function CaseStudyPage({
         ))}
       </div>
 
+      {viewing && (
+        <ScreenViewer
+          screens={screens}
+          index={viewing.index}
+          opener={viewing.opener}
+          onMove={(index) => setViewing({ ...viewing, index })}
+          onClose={() => setViewing(null)}
+        />
+      )}
+
       {/* The ending sits on the text column, set apart by space alone. */}
       <div className="mt-20 sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="sm:col-start-2 sm:px-6">
@@ -97,12 +126,16 @@ export function CaseStudyPage({
 type RowOfScreens = Extract<CaseStudyBlock, { screens: unknown }>;
 type Text = Exclude<CaseStudyBlock, RowOfScreens>;
 
+function isScreens(block: CaseStudyBlock): block is RowOfScreens {
+  return typeof block === "object" && "screens" in block;
+}
+
 /** A part's blocks in order, with the texts between two rows of screens together. */
 function groupBlocks(body: CaseStudyPart["body"]) {
   const groups: (RowOfScreens | { texts: Text[] })[] = [];
   for (const block of body) {
     const last = groups.at(-1);
-    if (typeof block === "object" && "screens" in block) groups.push(block);
+    if (isScreens(block)) groups.push(block);
     else if (last && "texts" in last) last.texts.push(block);
     else groups.push({ texts: [block] });
   }
