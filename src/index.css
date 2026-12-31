@@ -662,10 +662,11 @@
   }
 
   /* Items start and end on whole pixels, and so do the icons in them, or the
-     dots would blur. The up to 5px left over are shared by the two ends. */
+     dots would blur. The up to 5px left over are shared by the two ends. The
+     0.1px is for browsers that make a sixth of 354px a hair under 59px. */
   & ul {
     display: grid;
-    grid-template-columns: repeat(6, round(down, 100% / 6, 1px));
+    grid-template-columns: repeat(6, round(down, (100% + 0.1px) / 6, 1px));
     margin-left: round(down, mod(100%, 6px) / 2, 1px);
   }
   & li {
@@ -679,7 +680,6 @@
     color: var(--color-muted);
     transition: none;
     touch-action: manipulation; /* quick taps don't zoom */
-    -webkit-tap-highlight-color: transparent; /* the pressed icon answers */
     --cross-gap: -5px; /* the focus frame, inside the bar */
 
     @media (hover: hover) {

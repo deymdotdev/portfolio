@@ -387,6 +387,29 @@ test.describe("links that stand alone", () => {
     }
   }
 
+  // Tailwind's base styles turn it off for the whole page. Every control here
+  // answers a press with a look of its own.
+  for (const { path } of pages) {
+    test(`the phone's own tap highlight is off for every control on ${path}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(phone);
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const highlights = await page
+        .locator("a, button, input")
+        .filter({ visible: true })
+        .evaluateAll((all) =>
+          all.map((it) =>
+            getComputedStyle(it).getPropertyValue(
+              "-webkit-tap-highlight-color",
+            ),
+          ),
+        );
+      expect(new Set(highlights)).toEqual(new Set(["rgba(0, 0, 0, 0)"]));
+    });
+  }
+
   test("the block snaps on, with nothing fading", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
