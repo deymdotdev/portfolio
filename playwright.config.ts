@@ -20,10 +20,11 @@ export default defineConfig({
     { name: "webkit-phone", use: { ...devices["iPhone 15"] } },
   ],
   // A fresh production build, served by Vite's preview server with the headers
-  // from vercel.json. Building here means the tests never run against an old dist/.
+  // from vercel.json. Building here means the tests never run against an old build,
+  // and a folder of its own means building or previewing dist/ can't disturb them.
   // --bypass-lock: Vite otherwise refuses a second preview of the same project.
   webServer: {
-    command: `npm run build && npm run preview -- --port ${port} --strictPort --bypass-lock`,
+    command: `npm run build -- --outDir test-dist && npm run preview -- --outDir test-dist --port ${port} --strictPort --bypass-lock`,
     port,
     reuseExistingServer: false,
   },

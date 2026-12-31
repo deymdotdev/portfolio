@@ -9,8 +9,10 @@ import {
   linkNames,
   navigations,
   phone,
+  scrollWith,
   sectionLinks,
   sidebarOf,
+  waitUntilStill,
 } from "./steps";
 
 // Which item each navigation marks, and how the bottom bar comes and goes. The
@@ -26,23 +28,6 @@ function marked(page: Page) {
 }
 async function expectMarked(page: Page, ...names: string[]) {
   await expect.poll(() => marked(page)).toEqual(names);
-}
-
-/** Waits until the page stands still, and has noticed where: browsers glide. */
-async function waitUntilStill(page: Page) {
-  await page.evaluate(async () => {
-    let still = 0;
-    for (let last = scrollY; still < 10; last = scrollY) {
-      await new Promise(requestAnimationFrame);
-      still = scrollY === last ? still + 1 : 0;
-    }
-  });
-}
-
-/** Scrolls by hand with a key, all the way. */
-async function scrollWith(page: Page, key: string) {
-  await page.keyboard.press(key);
-  await waitUntilStill(page);
 }
 
 /** How far down the window a section's top is, from 0 to 1. */

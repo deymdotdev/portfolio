@@ -53,6 +53,23 @@ export async function followSectionLink(
   await find(page).getByRole("link", { name: label, exact: true }).click();
 }
 
+/** Waits until the page stands still, and has noticed where: browsers glide. */
+export async function waitUntilStill(page: Page) {
+  await page.evaluate(async () => {
+    let still = 0;
+    for (let last = scrollY; still < 10; last = scrollY) {
+      await new Promise(requestAnimationFrame);
+      still = scrollY === last ? still + 1 : 0;
+    }
+  });
+}
+
+/** Scrolls by hand with a key, all the way. */
+export async function scrollWith(page: Page, key: string) {
+  await page.keyboard.press(key);
+  await waitUntilStill(page);
+}
+
 /** The jump landed: the address, keyboard focus on the section, and its heading in view. */
 export async function expectAtSection(page: Page, label: string, id: string) {
   await expect(page).toHaveURL(`/#${id}`);

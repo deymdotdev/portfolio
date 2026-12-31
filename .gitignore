@@ -2,6 +2,7 @@ references/
 context/
 node_modules/
 dist/
+test-dist/
 .playwright-cli/
 .env
 .env.*
