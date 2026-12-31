@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { pages } from "./pages";
-import { phone, smallPhone } from "./steps";
+import { expectNoSidewaysScroll, phone, smallPhone } from "./steps";
 
 // Every page with the browser's own text size at 200%. Only Chromium lets a
 // test change that setting, so Safari is checked by hand.
@@ -108,7 +108,7 @@ function namesOf(controls: Locator) {
   );
 }
 
-/** All the `expected` controls show, and each can be focused, scrolled to whole, and pressed. */
+/** All the `expected` controls show, and each can be focused, scrolled to whole, and reached with the mouse. */
 async function expectControlsReachable(place: Locator, expected: string[]) {
   const controls = visibleControls(place);
   expect(await namesOf(controls)).toEqual(expected);
@@ -116,15 +116,24 @@ async function expectControlsReachable(place: Locator, expected: string[]) {
     const control = controls.nth(i);
     // The skip link shows only while it has focus.
     await control.focus();
-    // A trial click scrolls to the control and checks that a press lands on
-    // it and not on something over it, but doesn't press.
+    await expect(control, `"${name}" takes focus`).toBeFocused();
+    // A trial scrolls to the control and checks that the mouse lands on it and
+    // not on something over it, but does nothing there. It is a hover, because
+    // a click refuses the pale arrow, which is aria-disabled but takes focus.
     await expect(
-      control.click({ trial: true, timeout: 5000 }),
-      `a press lands on "${name}"`,
+      control.hover({ trial: true, timeout: 5000 }),
+      `the mouse lands on "${name}"`,
     ).resolves.toBeUndefined();
-    // Not 1: the browser scrolls to whole pixels, so up to half a pixel is lost.
+    // A row of pictures can be taller than a small window at this text size.
+    // The most it can do is fill the window. Anything else has to show whole.
+    const most = await control.evaluate((element) =>
+      element.matches("ul")
+        ? Math.min(1, innerHeight / element.getBoundingClientRect().height)
+        : 1,
+    );
+    // Not all: the browser scrolls to whole pixels, so up to half a pixel is lost.
     await expect(control, `"${name}" shows whole`).toBeInViewport({
-      ratio: 0.97,
+      ratio: 0.97 * most,
     });
   }
 }
@@ -137,17 +146,6 @@ async function controlsAtNormalSize(page: Page, path: string) {
   const controls = await namesOf(visibleControls(page.locator("body")));
   expect(controls).toContain("Home"); // the bottom bar's too
   return controls;
-}
-
-/** Nothing sticks out to the right: a scroll sideways doesn't move the page. */
-async function expectNoSidewaysScroll(page: Page) {
-  const moved = await page.evaluate(() => {
-    window.scrollTo({ left: 500, behavior: "instant" });
-    const { scrollX } = window;
-    window.scrollTo({ left: 0, behavior: "instant" });
-    return scrollX;
-  });
-  expect(moved, "how far the page scrolls sideways").toBe(0);
 }
 
 test.describe("with the browser's text at 200%", () => {
@@ -178,6 +176,13 @@ test.describe("with the browser's text at 200%", () => {
           ),
           "the browser's own text size is 200%",
         ).toBe(true);
+
+        // At 1280px the text leaves room for the layout from 640px, where the
+        // row of projects has arrows, just before it. Phones have none.
+        if (path === "/" && width === 1280) {
+          const arrows = ["Previous project", "Next project"];
+          expected.splice(expected.indexOf("Projects"), 0, ...arrows);
+        }
 
         await expectNoSidewaysScroll(page);
         expect(await cutOffText(page)).toEqual([]);

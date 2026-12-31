@@ -211,8 +211,9 @@ test.describe("the choice", () => {
     await stop(page, "Dark").check();
     for (const [fading, hovered] of [
       [
-        page.getByRole("link", { name: "Read the case study" }),
-        page.getByRole("link", { name: "Read the case study" }),
+        // The owner's name: it fades as links do unless they turn it off.
+        sidebarOf(page).getByRole("link", { name: "Mhel Gruezo" }),
+        sidebarOf(page).getByRole("link", { name: "Mhel Gruezo" }),
       ],
       [
         page.locator(".board-svg"),

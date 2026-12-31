@@ -27,7 +27,7 @@ The brief wins on goals, scope and constraints. The newest spec wins on the deta
 
 For design work, read docs/design/visual-direction.md first. It sets the direction. It is not a spec or a feature list.
 
-- Agreed choices are in the spec and the ticket. Follow them on specifics. If two specs differ, the newer one wins.
+- Agreed choices are in the spec and the ticket. Follow them on specifics.
 - An idea that is only in a conversation or a reference image is not approved. Ask before building it.
 - references/ holds design references. Borrowing a reference's layout and measurements is fine. Never copy its images, words, code or logos, or ship them in the site.
 - If a request conflicts with the direction, say so and explain the trade-off. Don't resolve it silently.
@@ -46,7 +46,9 @@ Before adding a tool, explain what problem it solves here and wait for my OK. A 
 
 ## Checks
 
-Run `npm run check` before calling work done. It runs the same checks as the pull request check.
+While fixing, run the tests for what changed and `npm run check:code`. Run `npm run check` once before the first push and once after the last fix. GitHub runs it on every push.
+
+Before blaming a failed test on timing or load, repeat it on main and on the branch, and report both counts.
 
 ## Git and pull requests
 

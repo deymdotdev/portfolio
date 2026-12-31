@@ -17,7 +17,16 @@ export async function focusFrameSides(
   isLine: (color: Color) => boolean,
 ) {
   const reach = 10;
-  const box = (await control.boundingBox())!;
+  const picture = control.locator(pictureOfLink);
+  const isOverPicture = (await picture.count()) > 0;
+  const box = (await (isOverPicture ? picture : control).boundingBox())!;
+  if (isOverPicture) {
+    // The lines lie on the picture's edge, half of them inside it.
+    box.x += 2;
+    box.y += 2;
+    box.width -= 4;
+    box.height -= 4;
+  }
   if (await isInBottomBar(control)) {
     // The lines lie inside the item there, 3 to 5px from its edge. 1px more
     // keeps them whole where an item starts at half a pixel.
@@ -68,6 +77,10 @@ export async function focusFrameSides(
 }
 export const onAllSides = { top: true, bottom: true, left: true, right: true };
 
+/** From a link that lies over a picture and its words, to that picture: the focus frame goes round it. */
+const pictureOfLink =
+  "xpath=self::a/preceding-sibling::*[contains(@class, 'picture-frame')]";
+
 /** Near enough to `wanted` to be it, blended edges and the grain included. */
 export function isNear(wanted: Color) {
   return (color: Color) =>
@@ -95,8 +108,15 @@ export function focusFrameOutside(control: Locator) {
     // The lines end 10px from a control, and 9px from a link's block.
     const words = element.matches(".stand-alone-link") && element.children[0];
     const step = element.closest(".board-phase");
-    const box = (words || step || element).getBoundingClientRect();
-    let reach = words ? 9 : 10;
+    // On a picture's own edge, the lines end 6px from it. The words under the
+    // picture belong to the link too, but have no lines.
+    const picture =
+      element.matches(".picture-cover") &&
+      element.parentElement!.querySelector(".picture-frame");
+    const box = (words || step || picture || element).getBoundingClientRect();
+    let reach = words ? 9 : picture ? 6 : 10;
+    // A row's own outline lies inside it.
+    if (element.matches(".picture-row-window > ul")) reach = 0;
     const view = {
       top: 0,
       bottom: innerHeight,
@@ -150,8 +170,13 @@ export async function expectFocusFrameOnEach(
         `how much of the focus frame round "${name}" is out of view`,
       )
       .toEqual(nothing);
-    // The lines round a How I work step are checked in how-i-work.spec.ts.
-    if (await control.evaluate((it) => !!it.closest(".board-phase"))) {
+    // The lines round a How I work step are checked in how-i-work.spec.ts, and
+    // the plain outline of a row in projects.spec.ts.
+    if (
+      await control.evaluate(
+        (it) => !!it.closest(".board-phase, .picture-row-window > ul:focus"),
+      )
+    ) {
       continue;
     }
     expect

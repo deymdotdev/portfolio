@@ -36,7 +36,7 @@ Before each next step, a test waits for the result of the last one: the page is 
 
 ## A CSS value is checked on the built site
 
-A size, a fallback or a rounded value counts as checked only on the built site, where the Playwright tests run. A look at the dev server doesn't count.
+A size, a fallback or a rounded value counts as checked only on the built site, where the Playwright tests run. A look at the dev server doesn't count. Measure an agreed distance between the things a visitor sees, such as text to picture. Report any spacing the ticket doesn't name.
 
 **Why:** the build rewrites CSS. It shortens calculations and drops declarations it finds unnecessary, so the two can differ.
 
@@ -44,4 +44,4 @@ A size, a fallback or a rounded value counts as checked only on the built site, 
 
 ## A check fails on what it doesn't cover
 
-When a test or check filters, limits or lists what it looks at, anything left out fails or is reported. The reviewer names what each filter leaves out. A test that can't run is skipped with a reason, never passed. A test that needs a certain state, such as a dark page, first checks that it has it.
+When a test or check filters, limits or lists what it looks at, anything left out fails or is reported. The reviewer names what each filter leaves out. Each thing left out is a finding: fix it, or give the owner the reason. A test that can't run is skipped with a reason, never passed. A test that needs a certain state, such as a dark page, first checks that it has it.

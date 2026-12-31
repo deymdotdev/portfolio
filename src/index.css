@@ -107,6 +107,7 @@
   --color-muted: #5c5853;
   --color-hairline: #d9d5ce;
   --color-faint-line: #b5afa5; /* finer drawing: darker than a hairline */
+  --color-mid-line: #8c867d; /* the edge of a small control: darker still */
   --color-card: color-mix(in srgb, var(--color-ink) 4%, transparent);
 
   /*
@@ -159,6 +160,7 @@
     --color-muted: #a29f99;
     --color-hairline: #333333;
     --color-faint-line: #4c4a46;
+    --color-mid-line: #76736d;
     --accent-line: #d9253d;
     --ring: #d9253d;
     --hover-text: var(--color-ink); /* no red text in dark mode */
@@ -350,9 +352,11 @@
  * Lines round a box that run on past its corners, so they cross there. For an
  * absolutely placed ::before or ::after; the box itself must be positioned.
  * Set --cross-color, --cross-width and --cross-past (how far a line runs past
- * the corner). --cross-gap is the space between the box and the lines: 3px
- * unless set. --cross-gap-y sets it apart for the top and bottom. Browsers
- * measure from inside the box's border, so add the border's width to the gap.
+ * the corner). --cross-length is how long each line is, from its end past the
+ * corner; unless set, the lines run on and make whole sides. --cross-gap is the
+ * space between the box and the lines: 3px unless set. --cross-gap-y sets it
+ * apart for the top and bottom. Browsers measure from inside the box's border,
+ * so add the border's width to the gap.
  */
 @utility crossing-lines {
   --past-corner: calc(-1 * (var(--cross-width) + var(--cross-past)));
@@ -361,23 +365,22 @@
   inset: calc(var(--past-corner) - var(--cross-gap-y, var(--cross-gap, 3px)))
     calc(var(--past-corner) - var(--cross-gap, 3px));
   pointer-events: none;
-  background-image:
-    linear-gradient(var(--cross-color) 0 0),
-    linear-gradient(var(--cross-color) 0 0),
-    linear-gradient(var(--cross-color) 0 0),
-    linear-gradient(var(--cross-color) 0 0);
+  --level: var(--cross-length, 100%) var(--cross-width);
+  --upright: var(--cross-width) var(--cross-length, 100%);
+  --near: var(--cross-past);
+  --far: calc(100% - var(--cross-past));
+  --line: linear-gradient(var(--cross-color) 0 0);
+  /* Two lines on each side, one from each corner: top, bottom, left, right. */
+  background:
+    var(--line) 0 var(--near) / var(--level),
+    var(--line) 100% var(--near) / var(--level),
+    var(--line) 0 var(--far) / var(--level),
+    var(--line) 100% var(--far) / var(--level),
+    var(--line) var(--near) 0 / var(--upright),
+    var(--line) var(--near) 100% / var(--upright),
+    var(--line) var(--far) 0 / var(--upright),
+    var(--line) var(--far) 100% / var(--upright);
   background-repeat: no-repeat;
-  /* Top, bottom, left, right. */
-  background-position:
-    0 var(--cross-past),
-    0 calc(100% - var(--cross-past)),
-    var(--cross-past) 0,
-    calc(100% - var(--cross-past)) 0;
-  background-size:
-    100% var(--cross-width),
-    100% var(--cross-width),
-    var(--cross-width) 100%,
-    var(--cross-width) 100%;
 }
 
 /*
@@ -838,6 +841,379 @@
     outline: none; /* the focus frame is on the label */
     cursor: pointer;
     touch-action: manipulation; /* quick taps don't zoom */
+  }
+}
+
+/*
+ * A row of pictures that runs from its column's left edge to the window's
+ * right edge: PictureRow.tsx, with PictureItem.tsx in it. The projects are one.
+ * useRowPlace.ts measures the way to the window's right edge: --row-room from
+ * the column's left edge, --row-right from its right edge.
+ */
+@utility picture-row {
+  --cut: 7px; /* outside the column: less than the gap, more than the corner lines */
+  --gap: 8px;
+  /* Left free at the window's edge: more on a phone held sideways, for its camera. */
+  --end: max(16px, env(safe-area-inset-right, 0px));
+  --run: 24px; /* how far the lines behind the row run past the pictures */
+  --above: 32px; /* from the heading to the pictures: room for those lines */
+  --fade: 40px; /* also read in rowStops.ts */
+
+  /* The picture. In @supports, whole pixels, or its 1px lines would blur or
+     vanish; not a plain fallback, because the build drops one before round(). */
+  --width: calc((100vw - 3rem) * 0.833);
+  --picture-width: var(--width);
+  --picture-height: calc(var(--width) * 9 / 16);
+  @variant sm {
+    --width: 19rem;
+    --fade: 60px;
+  }
+  @variant lg {
+    /* At most half the row, so that two always show whole. */
+    --width: min(
+      clamp(19rem, 23.7vw, 21.875rem),
+      (var(--row-room, 100vw) - var(--gap) - var(--end)) / 2
+    );
+  }
+  @supports (width: round(down, 1px, 1px)) {
+    --picture-width: round(down, var(--width), 1px);
+    --picture-height: round(var(--picture-width) * 9 / 16, 1px);
+  }
+
+  & .picture-row-top {
+    /* Over the row, whose room for the lines reaches up behind it. */
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: --spacing(4);
+  }
+  & .picture-row-window {
+    position: relative;
+    margin: 0 calc(-1 * var(--row-right, 0px)) 0 calc(-1 * var(--cut));
+  }
+  @variant sm {
+    &[data-moves] .picture-row-window {
+      margin-top: calc(14px - var(--above)); /* the arrows end 14px above */
+    }
+  }
+
+  & .picture-row-window > ul {
+    display: flex;
+    gap: var(--gap);
+    padding: var(--above) var(--end) var(--above) var(--cut);
+    overflow: auto hidden;
+    overscroll-behavior-x: contain; /* a swipe past an end never leaves the page */
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: var(--cut);
+    isolation: isolate; /* keeps the lines behind the pictures, in front of the page */
+    outline: none; /* drawn below */
+    @variant lg {
+      scroll-snap-type: x proximity;
+    }
+
+    & > li {
+      flex: none;
+      width: var(--item-width, var(--picture-width));
+      scroll-snap-align: start;
+    }
+    &[data-more] {
+      mask-image: linear-gradient(to left, transparent, black var(--fade));
+    }
+    &[data-settling] {
+      scroll-snap-type: none;
+    }
+  }
+  /* The row's own focus: a plain square, because crossing lines would be cut
+     off. It is not on the row, where the fade would dim it, and it stays clear
+     of the heading. */
+  & .picture-row-window:has(> ul:focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--above) - 10px) 0 calc(var(--above) - 10px);
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+    pointer-events: none;
+  }
+
+  /* An open hand where the mouse can drag the row, and a fist while it does. */
+  @media (hover: hover) and (pointer: fine) {
+    &[data-moves] .picture-row-window > ul {
+      cursor: grab;
+    }
+  }
+  & .picture-row-window > ul[data-dragging] {
+    cursor: grabbing;
+    user-select: none;
+    /* Nothing answers the pointer while the row moves under it. */
+    & > li {
+      pointer-events: none;
+    }
+    & .picture-cover > span,
+    & .picture-cover::after {
+      visibility: hidden;
+    }
+  }
+}
+
+/* The two arrows: small square buttons, pale at their end of the row. */
+@utility picture-row-arrows {
+  display: none; /* phones swipe */
+  gap: 4px;
+  margin-left: auto;
+  margin-right: calc(var(--end) - var(--row-right, 0px));
+  @variant sm {
+    display: flex;
+  }
+
+  & button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--color-mid-line);
+    --cross-gap: 4px; /* 3px, and the border */
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    cursor: pointer;
+    touch-action: manipulation; /* quick taps don't zoom */
+
+    &[aria-disabled="true"] {
+      border-color: var(--color-hairline);
+      color: var(--color-faint-line);
+      cursor: default;
+      /* High-contrast mode keeps only its own colors. */
+      @media (forced-colors: active) {
+        border-color: GrayText;
+        color: GrayText;
+      }
+    }
+    &:not([aria-disabled="true"]) {
+      @media (hover: hover) {
+        &:hover {
+          border-color: var(--accent-line);
+          color: var(--hover-text);
+        }
+      }
+      &:active {
+        border-color: var(--accent-line);
+        color: var(--hover-text);
+      }
+    }
+  }
+}
+
+/* One picture of the row, with its words. The width comes from the row. */
+@utility picture-item {
+  position: relative;
+
+  & .picture-frame {
+    position: relative;
+    height: var(--picture-height);
+
+    & img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    /* The outline, over the picture so that it shows on a bright one too. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--color-hairline);
+    }
+    /* The picture's own edges, drawn on behind the row. They fade at both
+       ends, and stop below before the title. */
+    &::before {
+      --below: 9px;
+      --upright: linear-gradient(
+        transparent,
+        var(--color-faint-line) var(--run) calc(100% - var(--below)),
+        transparent
+      );
+      --level: linear-gradient(
+        90deg,
+        transparent,
+        var(--color-faint-line) var(--run) calc(100% - var(--run)),
+        transparent
+      );
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: calc(-1 * var(--run)) calc(-1 * var(--run)) calc(-1 * var(--below));
+      background:
+        var(--upright) var(--run) 0 / 1px 100%,
+        var(--upright) calc(100% - var(--run)) 0 / 1px 100%,
+        var(--level) 0 var(--run) / 100% 1px,
+        var(--level) 0 calc(100% - var(--below)) / 100% 1px;
+      background-repeat: no-repeat;
+      pointer-events: none;
+    }
+  }
+  /* A picture that opens nothing answers with its outline alone. */
+  @media (hover: hover) {
+    &:not(:has(.picture-cover)):hover .picture-frame::after {
+      border-color: var(--color-mid-line);
+    }
+  }
+
+  & .picture-text {
+    @apply picture-words;
+    padding-top: 12px;
+  }
+  /* Touch has no hover, so the title shows at rest that the picture opens. */
+  @media (hover: none) {
+    &:has(.picture-cover) .picture-text > :first-child {
+      text-decoration: underline 1px var(--accent-line);
+      text-underline-offset: 0.22em;
+    }
+  }
+}
+
+/* The words under a picture, and those of Up next: headings look like the text. */
+@utility picture-words {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+
+  & :is(h3, h4) {
+    font: inherit;
+    text-wrap: wrap;
+  }
+}
+
+/*
+ * The link that lies over a whole picture-item. Its box holds the title too,
+ * but the label, the accent lines and the focus frame keep to the picture.
+ */
+@utility picture-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: var(--picture-height);
+  place-items: center;
+  text-decoration-line: none;
+  touch-action: manipulation; /* quick taps don't zoom */
+
+  & > span {
+    max-height: 100%;
+    padding: 10px 14px; /* in px, so that large text still fits a small picture */
+    border: 1px solid var(--color-mid-line);
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-heading);
+    font-weight: 500;
+    font-size: var(--text-small);
+    line-height: 1;
+    text-align: center;
+    visibility: hidden;
+  }
+
+  /* Both sets of lines lie on the picture's own edge. */
+  --cross-gap: -1px;
+  &::after {
+    @apply crossing-lines;
+    --cross-color: var(--accent-line);
+    --cross-width: 1px;
+    --cross-past: 6px;
+    --cross-length: 30px;
+    visibility: hidden;
+  }
+  &::before,
+  &::after {
+    bottom: auto;
+    /* The picture, and 6px past it above and below: how far both sets of
+       lines run, measured from the picture's edge. */
+    height: calc(var(--picture-height) + 12px);
+  }
+
+  @media (hover: hover) {
+    &:hover > span,
+    &:hover::after {
+      visibility: visible;
+    }
+  }
+  &:active > span,
+  &:active::after,
+  &:focus-visible > span {
+    visibility: visible;
+  }
+  /* One set of lines at a time. */
+  &:focus-visible::after {
+    visibility: hidden;
+  }
+}
+
+/*
+ * The placeholder, for a card's picture until there are screens: drafting paper, with
+ * every fifth line stronger. The top right is empty, and the drawing gets
+ * stronger towards the label. It never suggests an interface.
+ */
+@utility empty-sheet {
+  position: relative;
+  height: 100%;
+  background-color: var(--color-card);
+  color: var(--color-muted);
+  font-family: var(--font-heading);
+  font-size: var(--text-small);
+  line-height: 1;
+  display: flex;
+  align-items: flex-end;
+  padding: 24px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(var(--color-faint-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-faint-line) 1px, transparent 1px),
+      linear-gradient(var(--color-hairline) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-hairline) 1px, transparent 1px);
+    background-size:
+      100% 100px,
+      100px 100%,
+      100% 20px,
+      20px 100%;
+    background-position:
+      0 -1px,
+      -1px 0;
+    mask-image: linear-gradient(to bottom left, transparent 28%, black 85%);
+  }
+}
+
+/* The row's last stop: plain text. The pictures' top line runs on over it. */
+@utility up-next {
+  @apply picture-words;
+  position: relative;
+  --item-width: min(15.5rem, 100vw - 3rem);
+  margin-left: 1rem;
+  padding-top: 12px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(-1 * var(--end)) auto -2rem;
+    height: 1px;
+    background-image: linear-gradient(
+      90deg,
+      var(--color-faint-line),
+      transparent
+    );
+  }
+  & h3 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: var(--text-small-heading);
+    line-height: var(--text-small-heading--line-height);
+  }
+  & ul {
+    display: grid;
+    gap: --spacing(3);
+    margin-top: --spacing(3);
   }
 }
 

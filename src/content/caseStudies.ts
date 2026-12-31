@@ -10,9 +10,9 @@ export interface CaseStudyPart {
 /**
  * The eight parts of a case study, always all eight, in this order.
  * The project's facts for the title and meta row (titles, years, role,
- * status, the card's three or four tools) are not here: they come from the
+ * status, the three or four main tools) are not here: they come from the
  * project in projects.ts, so the card and the page's top can't disagree.
- * The Tools part is the full list, not the card's short one.
+ * The Tools part is the full list, not that short one.
  */
 export type CaseStudy = [
   summary: CaseStudyPart,

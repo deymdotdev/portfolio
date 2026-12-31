@@ -4,17 +4,15 @@ import { aiContentGeneratorCaseStudy, type CaseStudy } from "./caseStudies";
 export type ProjectStatus = "Finished" | "Building";
 
 /**
- * A real piece of software the owner built or is building. A card shows
- * only the fields that are here: leave a field out until its fact is known,
- * and never fill it with a guess.
+ * A real piece of software the owner built or is building. The card and the
+ * case study show only the fields that are here: leave a field out until its
+ * fact is known, and never fill it with a guess.
  */
 export interface Project {
   /** Stable and URL-safe. It never changes once a case study uses it. */
   slug: string;
   /** The title on the card. */
   shortTitle: string;
-  /** One line on the card, under the title. */
-  summary: string;
   status: ProjectStatus;
   /** The title on the case study, when it is longer than the short title. */
   fullTitle?: string;
@@ -23,6 +21,11 @@ export interface Project {
   role?: string;
   /** Three or four, the ones that matter most. */
   tools?: string[];
+  /**
+   * A screen for the card: its address and its alt text. The file is in
+   * public/screens/, 720 × 405. Without one, the card says "No screens yet".
+   */
+  picture?: { file: string; alt: string };
   /** Only a finished project has one. Its address comes from the slug. */
   caseStudy?: CaseStudy;
 }
@@ -43,20 +46,21 @@ export const projects: Project[] = [
   {
     slug: "daily-time-record",
     shortTitle: "Daily time record and payroll app",
-    summary: "For a small business: tracks attendance and computes salaries",
     status: "Building",
   },
   {
     slug: "ai-content-generator",
     shortTitle: "AI Content Generator and Template Hub",
-    summary:
-      "Clients of a web design company describe their business and pick templates, and the developer gets AI-drafted content in one dashboard",
     status: "Finished",
     fullTitle:
       "AI-Driven Website Content Generator and Personalized Template Selection Hub for BoydTech Design",
     years: { start: 2024, end: 2025 },
     role: "Sole developer",
     tools: ["PHP", "MySQL", "JavaScript", "Gemini API"],
+    picture: {
+      file: "/screens/card-landing.webp",
+      alt: "The BoydTech Design landing page, with its logo and the tagline “Websites, Marketing, Consulting”",
+    },
     caseStudy: aiContentGeneratorCaseStudy,
   },
 ];

@@ -18,7 +18,7 @@
   --draw-page: #fff; /* the finished page */
   --draw-page-shade: #f0ede7;
   --draw-hi: #3a3733;
-  --draw-mid: #8c867d;
+  --draw-mid: var(--color-mid-line);
   --draw-lo: var(--color-faint-line);
   --draw-faint: #d3cec5;
   --draw-strong: var(--color-ink);
@@ -37,7 +37,6 @@
     --draw-page: #2d2c2a;
     --draw-page-shade: #232220;
     --draw-hi: #c9c6c0;
-    --draw-mid: #76736d;
     --draw-faint: #33322f;
     --draw-strong: #f4f2ee;
     --draw-shadow: #050505;
