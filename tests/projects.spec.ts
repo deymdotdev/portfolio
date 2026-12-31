@@ -272,6 +272,41 @@ test.describe("the row", () => {
     await expect(page).toHaveURL("/projects/ai-content-generator");
   });
 
+  test("a drag ends when the browser missed the letting go", async ({
+    page,
+  }) => {
+    test.skip(
+      test.info().project.name !== "chromium-desktop",
+      "Needs a mouse, and only Chromium can imitate it.",
+    );
+    await openAt(page, tablet);
+    const picture = (await card(page, capstone).boundingBox())!;
+    const y = picture.y + 60;
+    await page.mouse.move(picture.x + 280, y);
+    await page.mouse.down();
+    await page.mouse.move(picture.x + 200, y, { steps: 4 });
+    await expect(row(page)).toHaveCSS("cursor", "grabbing");
+
+    // The mouse comes back with its button up, and no letting go before it.
+    const devTools = await page.context().newCDPSession(page);
+    const moveWithButtonUp = (x: number) =>
+      devTools.send("Input.dispatchMouseEvent", {
+        type: "mouseMoved",
+        x,
+        y,
+        button: "none",
+        buttons: 0,
+      });
+    await moveWithButtonUp(picture.x + 190);
+    await expect(row(page)).toHaveCSS("cursor", "grab");
+    await waitUntilStill(page, row(page));
+    const settled = await scrolled(page);
+    await moveWithButtonUp(picture.x + 100);
+    expect(await scrolled(page), "it no longer follows the mouse").toBe(
+      settled,
+    );
+  });
+
   test("the arrow keys scroll it, and Tab brings the capstone card back into view", async ({
     page,
   }) => {

@@ -90,9 +90,7 @@ function visibleControls(place: Locator) {
   const kinds =
     "a[href], button, input, select, textarea, summary, audio[controls], video[controls], [tabindex]";
   return place
-    .locator(
-      `:is(${kinds}):not(:disabled, [aria-disabled="true"], [tabindex^="-"])`,
-    )
+    .locator(`:is(${kinds}):not(:disabled, [tabindex^="-"])`)
     .filter({ visible: true });
 }
 
@@ -110,7 +108,7 @@ function namesOf(controls: Locator) {
   );
 }
 
-/** All the `expected` controls show, and each can be focused, scrolled to whole, and pressed. */
+/** All the `expected` controls show, and each can be focused, scrolled to whole, and reached with the mouse. */
 async function expectControlsReachable(place: Locator, expected: string[]) {
   const controls = visibleControls(place);
   expect(await namesOf(controls)).toEqual(expected);
@@ -118,11 +116,13 @@ async function expectControlsReachable(place: Locator, expected: string[]) {
     const control = controls.nth(i);
     // The skip link shows only while it has focus.
     await control.focus();
-    // A trial click scrolls to the control and checks that a press lands on
-    // it and not on something over it, but doesn't press.
+    await expect(control, `"${name}" takes focus`).toBeFocused();
+    // A trial scrolls to the control and checks that the mouse lands on it and
+    // not on something over it, but does nothing there. It is a hover, because
+    // a click refuses the pale arrow, which is aria-disabled but takes focus.
     await expect(
-      control.click({ trial: true, timeout: 5000 }),
-      `a press lands on "${name}"`,
+      control.hover({ trial: true, timeout: 5000 }),
+      `the mouse lands on "${name}"`,
     ).resolves.toBeUndefined();
     // A row of pictures can be taller than a small window at this text size.
     // The most it can do is fill the window. Anything else has to show whole.
@@ -178,10 +178,10 @@ test.describe("with the browser's text at 200%", () => {
         ).toBe(true);
 
         // At 1280px the text leaves room for the layout from 640px, where the
-        // row of projects has arrows, just before it. Phones have none. The
-        // other arrow is disabled while the row is at its start.
+        // row of projects has arrows, just before it. Phones have none.
         if (path === "/" && width === 1280) {
-          expected.splice(expected.indexOf("Projects"), 0, "Next project");
+          const arrows = ["Previous project", "Next project"];
+          expected.splice(expected.indexOf("Projects"), 0, ...arrows);
         }
 
         await expectNoSidewaysScroll(page);

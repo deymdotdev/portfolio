@@ -38,6 +38,9 @@ export function useRowDrag(rowRef: RefObject<HTMLElement | null>) {
     }
     function onMove(event: PointerEvent) {
       if (!press) return;
+      // The browser can miss the letting go, and then no pointerup comes.
+      const isStillDown = (event.buttons & 1) === 1;
+      if (!isStillDown) return onEnd(event);
       const moved = event.clientX - press.x;
       if (!isDragging) {
         if (Math.abs(moved) < dragStart) return;
