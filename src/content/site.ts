@@ -66,13 +66,10 @@ export const sections: { id: SectionId; label: string }[] = [
 export const projectsSection = {
   heading: "Projects",
   upNextHeading: "Up next",
-  /** Fills every card's image area until real screens exist. */
-  placeholder: "Placeholder, not a screenshot",
-  /** Read by screen readers before each value in a card's facts row. */
-  statusLabel: "Status",
-  yearsLabel: "Years",
-  roleLabel: "Role",
-  toolsLabel: "Tools",
+  /** Fills a card's picture until real screens exist. */
+  noScreens: "No screens yet",
+  /** The names of the row's two arrows, for screen readers. */
+  arrowLabels: { back: "Previous project", on: "Next project" },
   /** Years with no end year: the project is still going. */
   ongoing: (start: number) => `Since ${start}`,
 };
@@ -134,7 +131,7 @@ export const caseStudyPage = {
   toolsLabel: "Tools",
   ending:
     "If you’d like to talk about this project, or about a role on your team, email me.",
-  /** The card link's text, after the card's title. */
+  /** The card link's text, in the middle of the card's picture. */
   cardLinkLabel: "Read the case study",
 };
 

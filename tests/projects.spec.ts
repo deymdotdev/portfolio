@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAtSection, followSectionLink } from "./steps";
+import { focusFrameSides, isNear, onAllSides, pressTab } from "./focusFrame";
+import { pixels } from "./pixels";
+import { expectAtSection, followSectionLink, phone } from "./steps";
 
 const capstone = "AI Content Generator and Template Hub";
 const dailyTimeRecord = "Daily time record and payroll app";
 const upNextTitles = ["Photography site", "Diagram learning tool"];
-const placeholder = "Placeholder, not a screenshot";
+const noScreens = "No screens yet";
 
 function projectsSection(page: Page) {
   return page.getByRole("region", { name: "Projects" });
@@ -48,51 +50,60 @@ test.describe("Projects section", () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 
-  test("gives each card its status word", async ({ page }) => {
-    await expect(
-      card(page, capstone).getByRole("definition").first(),
-    ).toHaveText("Finished");
-    await expect(
-      card(page, dailyTimeRecord).getByRole("definition").first(),
-    ).toHaveText("Building");
-  });
-
-  test("shows the capstone's years, role and tools", async ({ page }) => {
-    const capstoneCard = card(page, capstone);
-    await expect(capstoneCard.getByText("2024–2025")).toBeVisible();
-    await expect(capstoneCard.getByText("Sole developer")).toBeVisible();
-    await expect(
-      capstoneCard.getByText("PHP, MySQL, JavaScript, Gemini API"),
-    ).toBeVisible();
-  });
-
-  test("the daily time record card shows only its title, one line and status", async ({
+  test("shows only a title and one grey line on each card", async ({
     page,
   }) => {
-    const dailyTimeRecordCard = card(page, dailyTimeRecord);
-    await expect(
-      dailyTimeRecordCard.getByText(
-        "For a small business: tracks attendance and computes salaries",
-      ),
-    ).toBeVisible();
-    // The only fact it has is its status: no years, role or tools.
-    await expect(dailyTimeRecordCard.getByRole("term")).toHaveText(["Status"]);
-    await expect(dailyTimeRecordCard).not.toContainText(
-      /\d{4}|Tools|Role|undefined|·/,
+    for (const [title, line] of [
+      [capstone, "2024–2025"],
+      [dailyTimeRecord, "Building"],
+    ]) {
+      const one = card(page, title);
+      await expect(
+        one.getByRole("heading", { level: 3, name: title }),
+      ).toBeVisible();
+      await expect(one.getByRole("paragraph").last()).toHaveText(line);
+    }
+    await expect(card(page, capstone)).toHaveText(
+      `${capstone}2024–2025Read the case study`,
+    );
+    await expect(card(page, dailyTimeRecord)).toHaveText(
+      `${noScreens}${dailyTimeRecord}Building`,
     );
   });
 
-  test("every card has the placeholder in its image area", async ({ page }) => {
-    const cards = projectsSection(page).getByRole("article");
-    await expect(cards).toHaveCount(2);
-    for (const one of await cards.all()) {
-      await expect(one.getByText(placeholder)).toBeVisible();
-    }
-  });
-
-  test("Up next lines have no image, placeholder, status or link", async ({
+  test("the capstone card shows its picture, and a click on its title opens the case study", async ({
     page,
   }) => {
+    const picture = card(page, capstone).getByRole("img", {
+      name: "The BoydTech Design landing page",
+    });
+    await picture.scrollIntoViewIfNeeded();
+    // It loaded: a broken picture has no size of its own.
+    await expect
+      .poll(() =>
+        picture.evaluate((image) => (image as HTMLImageElement).naturalWidth),
+      )
+      .toBe(720);
+
+    // Far from the label in the picture's middle: the whole card is the link.
+    const title = (await card(page, capstone)
+      .getByRole("heading", { name: capstone })
+      .boundingBox())!;
+    await page.mouse.click(title.x + 10, title.y + title.height / 2);
+    await expect(page).toHaveURL("/projects/ai-content-generator");
+  });
+
+  test("the daily time record card says “No screens yet” and opens nothing", async ({
+    page,
+  }) => {
+    const one = card(page, dailyTimeRecord);
+    await expect(one.getByText(noScreens)).toBeVisible();
+    await expect(one.getByRole("img")).toHaveCount(0);
+    await expect(one.getByRole("link")).toHaveCount(0);
+    await expect(one.getByRole("button")).toHaveCount(0);
+  });
+
+  test("Up next lines have no picture, status or link", async ({ page }) => {
     const upNext = projectsSection(page).getByRole("region", {
       name: "Up next",
     });
@@ -104,9 +115,298 @@ test.describe("Projects section", () => {
     await expect(upNext.getByRole("article")).toHaveCount(0);
     await expect(upNext.getByRole("img")).toHaveCount(0);
     await expect(upNext.getByRole("link")).toHaveCount(0);
-    await expect(upNext).not.toContainText(placeholder);
+    await expect(upNext).not.toContainText(noScreens);
     await expect(upNext).not.toContainText(/Finished|Building/);
   });
+});
+
+/** Wide enough for the arrows, too narrow for the whole row. */
+const tablet = { width: 700, height: 900 };
+/** One picture at 700px and the gap after it, from ticket #40: 304px and 8px. */
+const onePicture = 312;
+
+function row(page: Page) {
+  return projectsSection(page).getByRole("list", { name: "Projects" });
+}
+
+function arrow(page: Page, name: "Previous project" | "Next project") {
+  return projectsSection(page).getByRole("button", { name });
+}
+
+const scrolled = (page: Page) =>
+  row(page).evaluate((element) => Math.round(element.scrollLeft));
+
+const furthest = (page: Page) =>
+  row(page).evaluate((element) => element.scrollWidth - element.clientWidth);
+
+/** Waits until the row stands still: it glides, and the browser snaps it. */
+async function waitUntilRowIsStill(page: Page) {
+  await row(page).evaluate(async (element) => {
+    let still = 0;
+    for (let last = element.scrollLeft; still < 10; last = element.scrollLeft) {
+      await new Promise(requestAnimationFrame);
+      still = element.scrollLeft === last ? still + 1 : 0;
+    }
+  });
+}
+
+async function openAt(page: Page, viewport: { width: number; height: number }) {
+  await page.setViewportSize(viewport);
+  await page.goto("/");
+  await row(page).scrollIntoViewIfNeeded();
+}
+
+/**
+ * Three projects aren't enough to see a row move by one picture: it reaches its
+ * end sooner. This adds copies of the last card, as if there were more projects.
+ */
+async function addMoreProjects(page: Page) {
+  await row(page).evaluate((element) => {
+    const [, last] = element.children;
+    for (let i = 0; i < 3; i++) last.after(last.cloneNode(true));
+  });
+}
+
+test.describe("the row", () => {
+  test("an arrow moves it by one picture, and is disabled at its end of the row", async ({
+    page,
+  }) => {
+    await openAt(page, tablet);
+    await addMoreProjects(page);
+    const back = arrow(page, "Previous project");
+    const on = arrow(page, "Next project");
+    await expect(back).toBeDisabled();
+    await expect(on).toBeEnabled();
+
+    await on.click();
+    await expect.poll(() => scrolled(page)).toBe(onePicture);
+    await expect(back).toBeEnabled();
+    await on.click();
+    await expect.poll(() => scrolled(page)).toBe(2 * onePicture);
+    await back.click();
+    await expect.poll(() => scrolled(page)).toBe(onePicture);
+    await waitUntilRowIsStill(page);
+    // Two quick presses, the second while the row still glides.
+    await on.dblclick();
+    await expect.poll(() => scrolled(page)).toBe(3 * onePicture);
+    await expect(on).toBeEnabled();
+
+    const end = await furthest(page);
+    await on.click();
+    await expect.poll(() => scrolled(page)).toBe(end);
+    await expect(on).toBeDisabled();
+    await expect(back).toBeEnabled();
+  });
+
+  test("the arrows are there while something doesn't fit, and gone when everything does", async ({
+    page,
+  }) => {
+    for (const [width, count] of [
+      [1240, 2],
+      [1280, 0],
+    ]) {
+      await openAt(page, { width, height: 800 });
+      await expect(row(page)).toBeInViewport();
+      await expect(
+        projectsSection(page).getByRole("button"),
+        `arrows at ${width}px`,
+      ).toHaveCount(count);
+    }
+  });
+
+  test("phones have no arrows", async ({ page }) => {
+    await openAt(page, phone);
+    expect(await furthest(page), "there is more to see").toBeGreaterThan(0);
+    await expect(projectsSection(page).getByRole("button")).toHaveCount(0);
+  });
+
+  test("a drag moves it and settles on a picture, without opening the one under the mouse", async ({
+    page,
+  }) => {
+    test.skip(!!test.info().project.use.hasTouch, "a finger scrolls it itself");
+    await openAt(page, tablet);
+    await addMoreProjects(page);
+    const picture = (await card(page, capstone).boundingBox())!;
+    const y = picture.y + 60;
+    // Both ends lie on the capstone card, whose picture follows the mouse.
+    await page.mouse.move(picture.x + 280, y);
+    await page.mouse.down();
+    await page.mouse.move(picture.x + 40, y, { steps: 10 });
+    expect(await scrolled(page), "it follows the mouse").toBe(240);
+    await expect(row(page)).toHaveCSS("cursor", "grabbing");
+    await page.mouse.up();
+
+    // At least one picture on. A quick drag may glide past it, to the next.
+    await waitUntilRowIsStill(page);
+    const settled = await scrolled(page);
+    expect(settled).toBeGreaterThan(0);
+    expect(settled % onePicture, "it settles on a picture").toBe(0);
+    await expect(page).toHaveURL("/");
+
+    // And a plain click still opens it.
+    await arrow(page, "Previous project").dblclick();
+    await expect.poll(() => scrolled(page)).toBe(0);
+    await card(page, capstone).getByRole("link").click();
+    await expect(page).toHaveURL("/projects/ai-content-generator");
+  });
+
+  test("the arrow keys scroll it, and Tab brings the capstone card back into view", async ({
+    page,
+  }) => {
+    await openAt(page, tablet);
+    await arrow(page, "Next project").focus();
+    await pressTab(page);
+    await expect(row(page)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(100);
+    await waitUntilRowIsStill(page);
+
+    await pressTab(page);
+    await expect(card(page, capstone).getByRole("link")).toBeFocused();
+    await expect.poll(() => scrolled(page)).toBe(0);
+  });
+
+  test("with reduced motion, an arrow moves it at once", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openAt(page, tablet);
+    await addMoreProjects(page);
+    await arrow(page, "Next project").focus();
+    const moved = await arrow(page, "Next project").evaluate((button) => {
+      (button as HTMLButtonElement).click();
+      return button.closest("section")!.querySelector("ul")!.scrollLeft;
+    });
+    expect(moved).toBe(onePicture);
+  });
+
+  test("it has a plain square outline while it has keyboard focus", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await openAt(page, tablet);
+    await arrow(page, "Next project").focus();
+    await pressTab(page);
+    await expect(row(page)).toBeFocused();
+    const box = (await row(page).boundingBox())!;
+    const isLine = isNear([0x60, 0x10, 0x1a]);
+    /** How many pixels in a strip have the accent's color, in CSS pixels. */
+    const lineIn = async (
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+    ) => {
+      const { data } = await pixels(page, { x, y, width, height }, "css");
+      let count = 0;
+      for (let at = 0; at < data.length; at += 4) {
+        if (isLine([data[at], data[at + 1], data[at + 2]])) count++;
+      }
+      return count;
+    };
+    // Across each side, between two pictures or beside them. The right side
+    // counts most: the row fades out there, and its outline must not.
+    const [left, top] = [Math.round(box.x), Math.round(box.y)];
+    const right = Math.round(box.x + box.width);
+    const bottom = Math.round(box.y + box.height);
+    expect(await lineIn(left, top + 100, 5, 1), "left").toBe(2);
+    expect(await lineIn(right - 5, top + 100, 5, 1), "right").toBe(2);
+    expect(await lineIn(left + 200, top, 1, 32), "top").toBe(2);
+    expect(await lineIn(left + 200, bottom - 32, 1, 32), "bottom").toBe(2);
+  });
+
+  for (const width of [320, 390, 700, 1024, 1280]) {
+    test(`the page doesn't scroll sideways at ${width}px, also with the row at its end`, async ({
+      page,
+    }) => {
+      await openAt(page, { width, height: 800 });
+      await row(page).evaluate((element) =>
+        element.scrollTo({ left: 9999, behavior: "instant" }),
+      );
+      const moved = await page.evaluate(() => {
+        window.scrollTo({ left: 500, behavior: "instant" });
+        return window.scrollX;
+      });
+      expect(moved).toBe(0);
+    });
+  }
+
+  test("the page doesn't scroll sideways beside a scrollbar that takes up room, as on Windows", async ({
+    playwright,
+    baseURL,
+  }) => {
+    test.skip(
+      test.info().project.name !== "chromium-desktop",
+      "Once is enough, and only Chromium can show one.",
+    );
+    // Playwright hides scrollbars unless its own flag for that is left out.
+    const browser = await playwright.chromium.launch({
+      ignoreDefaultArgs: ["--hide-scrollbars"],
+    });
+    try {
+      const page = await browser.newPage({ baseURL });
+      for (const width of [1024, 1280]) {
+        await openAt(page, { width, height: 768 });
+        const { scrollbar, sideways, rowEnd } = await row(page).evaluate(
+          (element) => {
+            const root = document.documentElement;
+            return {
+              scrollbar: window.innerWidth - root.clientWidth,
+              sideways: root.scrollWidth - root.clientWidth,
+              rowEnd: root.clientWidth - element.getBoundingClientRect().right,
+            };
+          },
+        );
+        expect(scrollbar, "the scrollbar takes up room").toBeGreaterThan(5);
+        expect(sideways).toBe(0);
+        expect(rowEnd, "the row ends at the scrollbar").toBeCloseTo(0);
+      }
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
+test.describe("the capstone card answers", () => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`keyboard focus with the frame round the picture only, in ${colorScheme} mode`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await openAt(page, tablet);
+      const link = card(page, capstone).getByRole("link");
+      await arrow(page, "Next project").focus();
+      await pressTab(page);
+      await pressTab(page);
+      await expect(link).toBeFocused();
+      await expect(link.getByText("Read the case study")).toBeVisible();
+
+      const isLine = isNear(
+        colorScheme === "light" ? [0x60, 0x10, 0x1a] : [0xd9, 0x25, 0x3d],
+      );
+      expect(await focusFrameSides(page, link, isLine)).toEqual(onAllSides);
+      // None of it runs on beside or under the words.
+      const picture = (await card(page, capstone)
+        .getByRole("img")
+        .boundingBox())!;
+      const whole = (await card(page, capstone).boundingBox())!;
+      const x = Math.round(whole.x);
+      const y = Math.round(picture.y + picture.height) + 8;
+      const width = Math.round(whole.width);
+      const end = Math.round(whole.y + whole.height);
+      expect(end - y, "there are words under the picture").toBeGreaterThan(30);
+      for (const [side, strip] of Object.entries({
+        left: { x: x - 7, y, width: 7, height: end - y },
+        right: { x: x + width, y, width: 7, height: end - y },
+        bottom: { x, y: end, width, height: 7 },
+      })) {
+        const { data } = await pixels(page, strip);
+        let lines = 0;
+        for (let at = 0; at < data.length; at += 4) {
+          if (isLine([data[at], data[at + 1], data[at + 2]])) lines++;
+        }
+        expect(lines, `the frame's color, ${side} of the words`).toBe(0);
+      }
+    });
+  }
 });
 
 test.describe("the Projects link reaches #projects", () => {

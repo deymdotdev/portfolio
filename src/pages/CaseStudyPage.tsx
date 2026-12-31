@@ -12,9 +12,7 @@ import { useDocumentTitle } from "../useDocumentTitle";
  * eight parts, and ends with an invitation to email.
  *
  * From 640px each part's heading sits in the left column and its text in the
- * right, on the project card's 2fr / 3fr split, its text where the card's text
- * starts, as the Up next list does. The page keeps the grid of the card it
- * came from. Below 640px they stack.
+ * right, on a 2fr / 3fr split. Below 640px they stack.
  */
 export function CaseStudyPage({
   project,
@@ -111,7 +109,7 @@ function MetaRow({ project }: { project: Project }) {
     tools &&
       tools.length > 0 && {
         label: caseStudyPage.toolsLabel,
-        // Each tool stays whole on a line ("Gemini API"), as on the card.
+        // Each tool stays whole on a line ("Gemini API").
         value: tools.map((tool, index) => (
           <span key={tool}>
             {index > 0 && ", "}

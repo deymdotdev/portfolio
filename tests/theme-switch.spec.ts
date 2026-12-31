@@ -211,8 +211,8 @@ test.describe("the choice", () => {
     await stop(page, "Dark").check();
     for (const [fading, hovered] of [
       [
-        page.getByRole("link", { name: "Read the case study" }),
-        page.getByRole("link", { name: "Read the case study" }),
+        page.getByRole("link", { name: "Email me" }),
+        page.getByRole("link", { name: "Email me" }),
       ],
       [
         page.locator(".board-svg"),

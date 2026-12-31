@@ -171,9 +171,10 @@ test.describe("keyboard focus", () => {
           if (window) await page.setViewportSize(window);
           await page.goto(path);
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-          // Tab stops once at the theme switch, on the chosen radio button.
+          // Tab stops once at the theme switch, on the chosen radio button, and
+          // at a row of pictures while it can be scrolled.
           const controls = page
-            .locator("a, button, input:checked")
+            .locator('a, button, input:checked, [tabindex="0"]')
             .filter({ visible: true });
           await expectFocusFrameOnEach(
             page,

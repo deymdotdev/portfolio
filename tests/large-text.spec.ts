@@ -90,7 +90,9 @@ function visibleControls(place: Locator) {
   const kinds =
     "a[href], button, input, select, textarea, summary, audio[controls], video[controls], [tabindex]";
   return place
-    .locator(`:is(${kinds}):not(:disabled, [tabindex^="-"])`)
+    .locator(
+      `:is(${kinds}):not(:disabled, [aria-disabled="true"], [tabindex^="-"])`,
+    )
     .filter({ visible: true });
 }
 
@@ -122,9 +124,14 @@ async function expectControlsReachable(place: Locator, expected: string[]) {
       control.click({ trial: true, timeout: 5000 }),
       `a press lands on "${name}"`,
     ).resolves.toBeUndefined();
-    // Not 1: the browser scrolls to whole pixels, so up to half a pixel is lost.
+    // A row of pictures can be taller than a small window at this text size.
+    // The most it can do is fill the window.
+    const most = await control.evaluate((element) =>
+      Math.min(1, innerHeight / element.getBoundingClientRect().height),
+    );
+    // Not all: the browser scrolls to whole pixels, so up to half a pixel is lost.
     await expect(control, `"${name}" shows whole`).toBeInViewport({
-      ratio: 0.97,
+      ratio: 0.97 * most,
     });
   }
 }
@@ -178,6 +185,13 @@ test.describe("with the browser's text at 200%", () => {
           ),
           "the browser's own text size is 200%",
         ).toBe(true);
+
+        // At 1280px the text leaves room for the layout from 640px, where the
+        // row of projects has arrows, just before it. Phones have none. The
+        // other arrow is disabled while the row is at its start.
+        if (path === "/" && width === 1280) {
+          expected.splice(expected.indexOf("Projects"), 0, "Next project");
+        }
 
         await expectNoSidewaysScroll(page);
         expect(await cutOffText(page)).toEqual([]);
