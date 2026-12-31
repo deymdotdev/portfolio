@@ -430,9 +430,8 @@
   --draw-strong: var(--rest-mid);
   --draw-mid: var(--rest-lo);
   --draw-lo: var(--rest-faint);
-}
-/* These two follow another tone only in dark mode, so they step back only there. */
-.board-svg [data-away] {
+
+  /* These two follow another tone only in dark mode, so they step back only there. */
   @variant dark {
     --draw-soft: var(--rest-faint);
     --draw-sun: var(--rest-mid);

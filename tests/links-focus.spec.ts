@@ -322,7 +322,13 @@ test.describe("keyboard focus", () => {
       await page.emulateMedia({ colorScheme });
       await page.goto("/");
       const stop = (name: string) => page.getByRole("radio", { name });
-      await stop("System").focus();
+      const sidesOf = (name: string, mode: "light" | "dark") =>
+        focusFrameSides(page, stop(name), isNear(schemes[mode].focusFrame));
+      const onNoSide = { top: false, bottom: false, left: false, right: false };
+
+      // A click shows no focus frame. The keys that follow it do.
+      await stop("System").click();
+      expect(await sidesOf("System", colorScheme)).toEqual(onNoSide);
       // Not on past the last stop: only some browsers go round to the first.
       for (const [key, name, mode] of [
         ["ArrowRight", "Dark", "dark"],
@@ -333,14 +339,12 @@ test.describe("keyboard focus", () => {
         await expect(stop(name)).toBeFocused();
         await expect(stop(name)).toBeChecked();
         expect(
-          await focusFrameSides(
-            page,
-            stop(name),
-            isNear(schemes[mode].focusFrame),
-          ),
+          await sidesOf(name, mode),
           `the focus frame round ${name}`,
         ).toEqual(onAllSides);
       }
+      await stop("Dark").click();
+      expect(await sidesOf("Dark", "dark")).toEqual(onNoSide);
     });
   }
 

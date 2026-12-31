@@ -6,7 +6,10 @@ import { desktop, phone, sidebarOf } from "./steps";
 // axe in light and dark mode is covered in site.spec.ts, and the focus frame
 // round a stop that Tab reaches in links-focus.spec.ts.
 
-/** Everything on the home page that has its own light and dark value. */
+/**
+ * One value from each part of the home page that is colored in its own way.
+ * Not every token: the page, its text, the drawing, the grain and the browser.
+ */
 const looks = {
   light: {
     page: "rgb(244, 242, 238)", // #F4F2EE
@@ -98,8 +101,22 @@ test.describe("the choice", () => {
     await expectLook(page, "dark");
 
     await stop(page, "Light").check();
-    await page.emulateMedia({ colorScheme: "light" });
-    await page.emulateMedia({ colorScheme: "dark" });
+    // The page hears of the device's change before the look is checked, so a
+    // wrong answer to it would show.
+    for (const colorScheme of ["light", "dark"] as const) {
+      const heard = page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            matchMedia("(prefers-color-scheme: dark)").addEventListener(
+              "change",
+              () => requestAnimationFrame(resolve),
+              { once: true },
+            ),
+          ),
+      );
+      await page.emulateMedia({ colorScheme });
+      await heard;
+    }
     await expectLook(page, "light");
 
     await stop(page, "System").check();
@@ -251,6 +268,57 @@ test.describe("the look", () => {
         { ...first, x: first.x + width },
         { ...first, x: first.x + 2 * width },
       ]);
+    });
+  }
+
+  for (const [mode, { ink, grey, line, accent }] of [
+    [
+      "light",
+      {
+        ink: "rgb(28, 26, 24)", // #1C1A18
+        grey: "rgb(92, 88, 83)", // #5C5853
+        line: "rgb(181, 175, 165)", // #B5AFA5
+        accent: "rgb(96, 16, 26)", // #60101A
+      },
+    ],
+    [
+      "dark",
+      {
+        ink: "rgb(233, 231, 227)", // #E9E7E3
+        grey: "rgb(162, 159, 153)", // #A29F99
+        line: "rgb(76, 74, 70)", // #4C4A46
+        accent: "rgb(217, 37, 61)", // #D9253D
+      },
+    ],
+  ] as const) {
+    test(`in ${mode} mode the chosen icon is ink over a 2px ink bar, the others are grey, and hover is the accent`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: mode });
+      await page.goto("/");
+      const themeSwitch = page.getByRole("group", { name: "Theme" });
+      await expect(themeSwitch).toHaveCSS("border-bottom", `1px solid ${line}`);
+
+      const stops = () =>
+        themeSwitch.locator("label").evaluateAll((labels) =>
+          labels.map((label) => {
+            const bar = getComputedStyle(label, "::after");
+            const hasBar = bar.content !== "none";
+            return [
+              getComputedStyle(label.querySelector("path")!).fill,
+              hasBar ? `${bar.height} ${bar.backgroundColor}` : "no bar",
+            ];
+          }),
+        );
+      const chosen = [ink, `2px ${ink}`];
+      const other = [grey, "no bar"];
+      await expect.poll(stops).toEqual([other, chosen, other]);
+
+      // Playwright's iPhone says it has a mouse, so the page is asked.
+      if (await page.evaluate(() => matchMedia("(hover: hover)").matches)) {
+        await stop(page, "Light").hover();
+        await expect.poll(stops).toEqual([[accent, "no bar"], chosen, other]);
+      }
     });
   }
 

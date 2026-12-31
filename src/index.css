@@ -102,7 +102,7 @@
   --text-data--line-height: 1.4;
 
   /* Neutrals, light mode. Dark mode overrides them below. */
-  --color-page: #f4f2ee;
+  --color-page: #f4f2ee; /* also in public/theme.js, both modes, and index.html */
   --color-ink: #1c1a18;
   --color-muted: #5c5853;
   --color-hairline: #d9d5ce;
@@ -273,7 +273,7 @@
     text-decoration-thickness: 2px;
   }
 
-  /* A plain square outline, for anything but a link or a button. */
+  /* A plain square outline, for anything without the focus frame below. */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
