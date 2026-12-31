@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { frame, sections, site, type SectionId } from "../content/site";
 import { EmailContact } from "./EmailContact";
+import { OwnerName } from "./OwnerName";
 import { ResumeLink } from "./ResumeLink";
 import { StatusLine } from "./StatusLine";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -8,9 +9,8 @@ import { ThemeSwitch } from "./ThemeSwitch";
 /**
  * The frame from 1024px, in six groups. It stays in view while the page
  * scrolls. In a short window the space between the groups shrinks first; only
- * then does the sidebar scroll on its own. The name has no underline at rest:
- * the accent underline shows on hover and press. The other links have none at
- * rest either, and get the accent block. Name and role sit level with the
+ * then does the sidebar scroll on its own. The links have no underline at
+ * rest, and get the accent block. Name and role sit level with the
  * page's first heading, and the last four groups at the foot, like the title
  * block of a drawing.
  *
@@ -23,15 +23,7 @@ export function Sidebar({ current }: { current: SectionId | null }) {
   return (
     <header className="sidebar-space sticky top-0 col-span-3 -mr-4 -ml-6 hidden h-dvh flex-col self-start overflow-y-auto pr-4 pl-6 lg:flex">
       <div>
-        <p className="font-heading text-small-heading font-semibold">
-          <Link
-            to="/"
-            translate="no"
-            className="inline-block no-underline hover:underline active:underline"
-          >
-            {site.name}
-          </Link>
-        </p>
+        <OwnerName />
         <p className="mt-1 font-heading text-small text-muted">{site.role}</p>
       </div>
 

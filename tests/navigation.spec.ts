@@ -2,9 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/content/site";
 import { pressTab } from "./focusFrame";
 import { pages } from "./pages";
+import { pixels, type Box } from "./pixels";
 import {
   bottomBarOf,
-  namesOf,
+  followSectionLink,
+  linkNames,
   navigations,
   phone,
   sectionLinks,
@@ -20,7 +22,7 @@ const notFound = "/no-such-page";
 
 /** The names of the marked links, as a screen reader says them. */
 function marked(page: Page) {
-  return namesOf(sectionLinks(page).and(page.locator("[aria-current=true]")));
+  return linkNames(sectionLinks(page).and(page.locator("[aria-current=true]")));
 }
 async function expectMarked(page: Page, ...names: string[]) {
   await expect.poll(() => marked(page)).toEqual(names);
@@ -38,19 +40,23 @@ async function scrollWith(page: Page, key: string) {
   });
 }
 
-/** Scrolls by hand, a page and then a line at a time, until the section's top is `share` down the window or higher. */
-async function scrollDownTo(page: Page, id: string, share: number) {
-  const top = () =>
-    page
-      .locator(`#${id}`)
-      .evaluate((it) => it.getBoundingClientRect().top / innerHeight);
-  await expect(async () => {
-    const left = (await top()) - share;
-    if (left > 0) {
-      await scrollWith(page, left > 1 ? "PageDown" : "ArrowDown");
-    }
-    expect(await top()).toBeLessThanOrEqual(share);
-  }).toPass({ intervals: [0], timeout: 25_000 });
+/** How far down the window a section's top is, from 0 to 1. */
+function topOf(page: Page, id: string) {
+  return page
+    .locator(`#${id}`)
+    .evaluate((it) => it.getBoundingClientRect().top / innerHeight);
+}
+
+/**
+ * Goes to where the section's top is just under the line at 40% of the window.
+ * By script, because the page is long: the last steps over the line are by hand.
+ */
+async function goToJustBefore(page: Page, id: string) {
+  await page.locator(`#${id}`).evaluate((it) => {
+    const { top } = it.getBoundingClientRect();
+    scrollBy({ top: top - innerHeight * 0.4 - 10, behavior: "instant" });
+  });
+  expect(await topOf(page, id)).toBeGreaterThan(0.4);
 }
 
 /** Taps an item, as a finger or a mouse does. */
@@ -86,12 +92,12 @@ for (const name of ["sidebar", "bottom bar"] as const) {
 
       let before = hero;
       for (const { id, label } of sections) {
-        // Just before the line at 40% of the window, then just past it.
-        await scrollDownTo(page, id, 0.5);
-        await expectMarked(page, ...before);
-        // In the sidebar's window the page ends before About gets that far.
+        // In the sidebar's window the page ends before About gets to the line.
         if (name === "sidebar" && id === "about") break;
-        await scrollDownTo(page, id, 0.4);
+        await goToJustBefore(page, id);
+        await expectMarked(page, ...before);
+        await scrollWith(page, "ArrowDown");
+        expect(await topOf(page, id)).toBeLessThan(0.4);
         await expectMarked(page, label);
         before = [label];
       }
@@ -115,6 +121,38 @@ for (const name of ["sidebar", "bottom bar"] as const) {
       await expect(page.getByText("How I built this")).toBeInViewport();
       await expectMarked(page);
     });
+  });
+}
+
+for (const [name, x, y] of [
+  // Where the mark is, from the middle of an item's left edge.
+  ["sidebar", () => -12, () => 0],
+  // On the bar's bottom line, 5px below the item.
+  ["bottom bar", (box: Box) => box.width / 2, (box: Box) => box.height / 2 + 5],
+] as const) {
+  test(`the ${name} shows an ink mark at the current item only`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await followSectionLink(page, name, "/", "How I work");
+    await expectMarked(page, "How I work");
+    const withInk: string[] = [];
+    for (const link of await sectionLinks(page).all()) {
+      const box = (await link.boundingBox())!;
+      const { data } = await pixels(page, {
+        x: Math.round(box.x + x(box)),
+        y: Math.round(box.y + box.height / 2 + y(box)) - 1,
+        width: 1,
+        height: 2,
+      });
+      // Ink is #1C1A18. The faint lines there are #B5AFA5.
+      const isInk = Array.from(
+        { length: data.length / 4 },
+        (_, i) => data[i * 4] < 0x50,
+      ).some(Boolean);
+      if (isInk) withInk.push(...(await linkNames(link)));
+    }
+    expect(withInk).toEqual(["How I work"]);
   });
 }
 
@@ -177,6 +215,43 @@ test.describe("the bottom bar", () => {
     await expectShown(page);
   });
 
+  test("hides and returns for a wheel or a finger too", async ({
+    page,
+    browserName,
+    hasTouch,
+  }) => {
+    test.skip(
+      browserName !== "chromium",
+      "Playwright can't turn a wheel or swipe in mobile Safari.",
+    );
+    await page.goto("/");
+    await expectShown(page);
+    const devTools = await page.context().newCDPSession(page);
+    /** Moves the page by hand: a finger on a touch screen, a wheel elsewhere. */
+    const move = async (distance: number) => {
+      if (!hasTouch) return page.mouse.wheel(0, distance);
+      const touch = (
+        type: "touchStart" | "touchMove" | "touchEnd",
+        y?: number,
+      ) =>
+        devTools.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: y === undefined ? [] : [{ x: 200, y }],
+        });
+      await touch("touchStart", 400);
+      for (let step = 1; step <= 10; step++) {
+        await touch("touchMove", 400 - (distance * step) / 10);
+      }
+      await touch("touchEnd");
+    };
+    await page.mouse.move(200, 400);
+    await move(300);
+    await expectGone(page);
+    await move(-100);
+    await expectShown(page);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  });
+
   test("stays after a tap, until the visitor scrolls by hand", async ({
     page,
   }) => {
@@ -211,7 +286,7 @@ test.describe("the bottom bar", () => {
     await expectShown(page);
     await scrollWith(page, "PageDown");
     await expectGone(page);
-    expect(await namesOf(sectionLinks(page))).toEqual([
+    expect(await linkNames(sectionLinks(page))).toEqual([
       "Home",
       "Projects",
       "How I work",

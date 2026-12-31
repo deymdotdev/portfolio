@@ -13,8 +13,9 @@ export type BarItem = "home" | SectionId | "contact";
  * A section is current once its top passes 40% of the window's height, and the
  * last one also at the end of the page, where it can be too short to get that
  * far. At the very top it's always the hero, even in a window so tall that
- * Projects is past that line. The case study belongs to Projects. The bottom bar also marks the hero
- * as Home and the footer as Contact, and nothing on the 404.
+ * Projects is past that line. The case study belongs to Projects. Neither
+ * marks anything on the 404. Only the bottom bar marks the hero, as Home, and
+ * the footer, as Contact.
  */
 export function useCurrentPlace() {
   const { pathname } = useLocation();

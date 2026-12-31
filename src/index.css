@@ -621,11 +621,11 @@
  * on its side can need more, for its camera.
  */
 @utility page-margins {
-  --margin: --spacing(6);
-  padding-left: max(var(--margin), env(safe-area-inset-left, 0px));
-  padding-right: max(var(--margin), env(safe-area-inset-right, 0px));
+  --page-margin: --spacing(6);
+  padding-left: max(var(--page-margin), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--page-margin), env(safe-area-inset-right, 0px));
   @variant sm {
-    --margin: --spacing(10);
+    --page-margin: --spacing(10);
   }
 }
 

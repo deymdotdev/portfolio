@@ -39,10 +39,11 @@ export function useHiddenByScroll() {
     let start = previous;
 
     function onScroll() {
-      const { scrollY } = window;
+      // Safari bounces past the top, and its way back isn't a scroll down.
+      const scrollY = Math.max(0, window.scrollY);
       const isUp = scrollY < previous;
       previous = scrollY;
-      if (isUp || isHeld.current || isAtPageEnd()) {
+      if (scrollY === 0 || isUp || isHeld.current || isAtPageEnd()) {
         start = scrollY;
         setIsHidden(false);
       } else if (scrollY - start > smallestScrollDown) {
@@ -52,18 +53,23 @@ export function useHiddenByScroll() {
     function release() {
       isHeld.current = false;
     }
+    function releaseOnPress({ target }: PointerEvent) {
+      // Not on the bar itself: the page can still be gliding from the last tap.
+      if (target instanceof Element && target.closest("nav")) return;
+      release();
+    }
     function releaseOnKey({ key }: KeyboardEvent) {
       if (scrollKeys.includes(key)) release();
     }
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("wheel", release, { passive: true });
-    window.addEventListener("pointerdown", release);
+    window.addEventListener("pointerdown", releaseOnPress);
     window.addEventListener("keydown", releaseOnKey);
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("wheel", release);
-      window.removeEventListener("pointerdown", release);
+      window.removeEventListener("pointerdown", releaseOnPress);
       window.removeEventListener("keydown", releaseOnKey);
     };
   }, []);

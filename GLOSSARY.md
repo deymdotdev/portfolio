@@ -73,7 +73,7 @@ The part of the **frame** on wide screens that always shows the owner's name, ro
 _Avoid_: Nav, side menu, rail
 
 **Bottom bar**:
-The part of the **frame** below 1024px that floats at the bottom of the screen: six icons, to the top of the home page, its four sections and the footer. It marks where the visitor is, and hides while they scroll down. It replaced the top bar and its menu.
+The part of the **frame** below 1024px that floats at the bottom of the screen: six icons, to the top of the home page, its four sections and the footer. It marks where the visitor is, and hides while they scroll down.
 _Avoid_: Tab bar, dock, mobile nav, top bar, menu
 
 **Name line**:

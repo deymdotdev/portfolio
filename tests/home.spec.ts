@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { desktop, namesOf, phone, sectionLinks } from "./steps";
+import { desktop, linkNames, phone, sectionLinks } from "./steps";
 
 /** The home page's sections, in the order the milestone 1 spec gives. */
 const sections = ["Projects", "How I work", "Experience", "About"];
@@ -42,7 +42,7 @@ test.describe("home page order", () => {
     await page.goto("/");
     // The icons have no visible words: these are their names for screen readers.
     await expect
-      .poll(() => namesOf(sectionLinks(page)))
+      .poll(() => linkNames(sectionLinks(page)))
       .toEqual(["Home", ...sections, "Contact"]);
     await expect(sectionLinks(page)).toHaveText(["", "", "", "", "", ""]);
   });

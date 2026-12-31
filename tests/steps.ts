@@ -34,7 +34,7 @@ export function sectionLinks(page: Page) {
 }
 
 /** The names of these links, as a screen reader says them. */
-export function namesOf(links: Locator) {
+export function linkNames(links: Locator) {
   return links.evaluateAll((all) =>
     all.map((link) => link.getAttribute("aria-label") ?? link.textContent),
   );
