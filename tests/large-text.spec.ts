@@ -141,7 +141,7 @@ async function expectControlsReachable(place: Locator, expected: string[]) {
     // A row of pictures can be taller than a small window at this text size.
     // The most it can do is fill the window. Anything else has to show whole.
     const most = await control.evaluate((element) =>
-      element.matches("ul")
+      element.matches("ul, [role=group]")
         ? Math.min(1, innerHeight / element.getBoundingClientRect().height)
         : 1,
     );
@@ -228,7 +228,10 @@ test.describe("with the browser's text at 200%", () => {
       );
 
       expect(await cutOffText(page)).toEqual([]);
-      await expectControlsReachable(viewer, ["Previous", "Next", "Close"]);
+      // At this text size only 1280px is wide enough for the other layout.
+      const buttons =
+        width < 1280 ? ["Close", "All screens"] : ["Previous", "Next", "Close"];
+      await expectControlsReachable(viewer, buttons);
       // The picture starts under the words and the buttons, never over them.
       const picture = (await viewer.getByRole("img").boundingBox())!;
       for (const part of [

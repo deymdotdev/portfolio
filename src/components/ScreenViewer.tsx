@@ -9,13 +9,16 @@ import {
 } from "react";
 import type { CaseStudyScreen } from "../content/caseStudies";
 import { screenViewer } from "../content/site";
+import { useIsPhone } from "../useIsPhone";
+import { ScreenTrack } from "./ScreenTrack";
 import { SquareButton } from "./SquareButton";
 
 /**
  * One screen, large, over the page. It is open for as long as it is rendered.
  * Previous, Next and the left and right arrow keys go through all the screens
- * and wrap round. Escape, Close or a click beside the picture closes it, and
- * keyboard focus goes back to the picture that opened it.
+ * and wrap round. On phones a swipe does, and the two buttons are there for
+ * screen readers only. Escape, Close or a click beside the picture closes it,
+ * and focus goes back to the picture that opened it.
  */
 export function ScreenViewer({
   screens,
@@ -33,7 +36,7 @@ export function ScreenViewer({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
+  const isPhone = useIsPhone();
   const titleId = useId();
   const { title, line, alt, files } = screens[index];
 
@@ -41,36 +44,55 @@ export function ScreenViewer({
     onMove((index + step + screens.length) % screens.length);
   }
 
+  // Whether the visitor used the keyboard last. The browser's own answer isn't
+  // enough: Safari shows the focus frame when a script moves focus after a tap.
+  const isKeyboardUsed = useRef(opener.matches(":focus-visible"));
+
   useLayoutEffect(() => {
     const element = dialog.current!;
     const root = document.documentElement;
     const hasScrollbarRoom = window.innerWidth > root.clientWidth;
     root.toggleAttribute("data-scrollbar-room", hasScrollbarRoom);
     element.showModal();
-    closeButton.current!.focus();
+    // The viewer itself, and not its first button: no focus frame until Tab.
+    element.focus();
     return () => {
+      if (!isKeyboardUsed.current) hideFocusFrame(opener);
       element.close();
       root.removeAttribute("data-scrollbar-room");
       // Not left to the browser: Safari doesn't focus a button on a click, so
       // it has nothing to go back to.
-      opener.focus({ preventScroll: true });
+      opener.focus({
+        preventScroll: true,
+        focusVisible: isKeyboardUsed.current,
+      });
     };
   }, [opener]);
 
-  // On the window: a click on the picture takes focus off the buttons, and the
-  // keys still have to work.
+  // On the window: a click on the picture can take focus off the viewer, and
+  // the keys still have to work.
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (["Alt", "Control", "Meta", "Shift"].includes(event.key)) return;
+    isKeyboardUsed.current = true;
     // With Alt or Cmd, these keys are the browser's Back and Forward.
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
     }
-    if (event.key === "ArrowLeft") move(-1);
-    if (event.key === "ArrowRight") move(1);
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault(); // or the phones' track would scroll as well
+    move(event.key === "ArrowLeft" ? -1 : 1);
   });
   useEffect(() => {
-    const listener = (event: KeyboardEvent) => onKeyDown(event);
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
+    const onKey = (event: KeyboardEvent) => onKeyDown(event);
+    const onPointer = () => {
+      isKeyboardUsed.current = false;
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPointer);
+    };
   }, []);
 
   function onCancel(event: SyntheticEvent) {
@@ -95,6 +117,7 @@ export function ScreenViewer({
     <dialog
       ref={dialog}
       className="screen-viewer"
+      tabIndex={-1} // so that a script can focus it in every browser
       aria-labelledby={titleId}
       onCancel={onCancel}
       onClose={onClosed}
@@ -106,53 +129,57 @@ export function ScreenViewer({
       <header>
         {/* Read out as the visitor goes on to another screen. */}
         <div className="viewer-words" aria-live="polite" aria-atomic="true">
-          <div>
-            <p id={titleId}>{title}</p>
-            <p className="text-muted">{line}</p>
-          </div>
+          <p id={titleId}>{title}</p>
+          <p className="text-muted">{line}</p>
           <p className="font-mono text-data text-muted">
             {screenViewer.count(index + 1, screens.length)}
           </p>
         </div>
         <div className="viewer-buttons">
+          {isPhone ? (
+            // Not stops for Tab: nobody would see where focus is.
+            <div className="sr-only">
+              <button type="button" tabIndex={-1} onClick={() => move(-1)}>
+                {screenViewer.previousLabel}
+              </button>
+              <button type="button" tabIndex={-1} onClick={() => move(1)}>
+                {screenViewer.nextLabel}
+              </button>
+            </div>
+          ) : (
+            <>
+              <SquareButton
+                label={screenViewer.previousLabel}
+                icon="back"
+                onClick={() => move(-1)}
+              />
+              <SquareButton
+                label={screenViewer.nextLabel}
+                icon="on"
+                onClick={() => move(1)}
+              />
+            </>
+          )}
           <SquareButton
-            label={screenViewer.previousLabel}
-            icon="back"
-            onClick={() => move(-1)}
-          />
-          <SquareButton
-            label={screenViewer.nextLabel}
-            icon="on"
-            onClick={() => move(1)}
-          />
-          <SquareButton
-            ref={closeButton}
             label={screenViewer.closeLabel}
             icon="close"
             onClick={onClose}
           />
         </div>
       </header>
-      {/* The key: a new picture each time, or the last one would stay under the
-          new title until the new one has loaded. */}
-      <picture key={files.wide}>
-        <source
-          media="(width < 40rem)"
-          srcSet={files.phone}
-          width={780}
-          height={1688}
-        />
-        {/* "lazy", and before src: React makes the <img> before it is in the
-            <picture>. Safari would start on the wide version at once, and
-            load both on a phone. */}
+      {isPhone ? (
+        <ScreenTrack screens={screens} index={index} onMove={onMove} />
+      ) : (
+        // The key: a new picture each time, or the last one would stay under
+        // the new title until the new one has loaded.
         <img
-          loading="lazy"
+          key={files.wide}
           src={files.wide}
           alt={alt}
           width={2560}
           height={1440}
         />
-      </picture>
+      )}
     </dialog>
   );
 }
@@ -160,4 +187,16 @@ export function ScreenViewer({
 /** Not on the picture, a button or the words. */
 function isBeside(target: EventTarget) {
   return !(target as Element).closest("img, button, p");
+}
+
+/** Until focus moves on, this control looks as if it had none. */
+function hideFocusFrame(control: HTMLElement) {
+  control.dataset.quietFocus = "";
+  function onBlur() {
+    // The whole window lost focus, not the control.
+    if (document.activeElement === control) return;
+    delete control.dataset.quietFocus;
+    control.removeEventListener("blur", onBlur);
+  }
+  control.addEventListener("blur", onBlur);
 }

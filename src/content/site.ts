@@ -147,6 +147,8 @@ export const screenViewer = {
   previousLabel: "Previous",
   nextLabel: "Next",
   closeLabel: "Close",
+  /** On phones: the screens side by side, for a swipe. For screen readers. */
+  trackLabel: "All screens",
   count: (place: number, all: number) => `${place} of ${all}`,
 };
 

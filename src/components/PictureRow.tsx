@@ -60,7 +60,9 @@ export function PictureRow({
   /** Keyboard focus on a picture. A press with the mouse moves nothing. */
   function onFocus({ target, currentTarget }: FocusEvent<HTMLElement>) {
     const item = [...currentTarget.children].find((it) => it.contains(target));
-    if (!item || !target.matches(":focus-visible")) return;
+    // data-quiet-focus: the viewer gave focus back after a click or a tap.
+    const isKeyboard = target.matches(":focus-visible:not([data-quiet-focus])");
+    if (!item || !isKeyboard) return;
     // A frame later: Safari stops a glide that starts while focus still moves.
     requestAnimationFrame(() => showWhole(currentTarget, item));
   }

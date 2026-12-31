@@ -1,0 +1,138 @@
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
+import type { CaseStudyScreen } from "../content/caseStudies";
+import { screenViewer } from "../content/site";
+
+/** No scrolling for this long, and no finger on it: the track has come to rest. */
+const restTime = 100; // ms
+
+/**
+ * The viewer's screens on a phone, side by side: a swipe goes to the next one.
+ * The browser does the swiping and the snapping.
+ *
+ * To wrap round, the track also has a copy of the last screen before the first
+ * and of the first after the last. When it comes to rest on a copy, it jumps to
+ * the real one, which looks the same.
+ */
+export function ScreenTrack({
+  screens,
+  index,
+  onMove,
+}: {
+  screens: CaseStudyScreen[];
+  index: number;
+  onMove: (index: number) => void;
+}) {
+  const track = useRef<HTMLDivElement>(null);
+  const last = screens.length - 1;
+  /** For each slot of the track, the place in `screens` of the one it shows. */
+  const slots = [last, ...screens.keys(), 0];
+
+  function nearestSlot() {
+    const { scrollLeft, clientWidth } = track.current!;
+    return Math.round(scrollLeft / clientWidth);
+  }
+  function jumpToScreen() {
+    const slot = index + 1; // after the copy of the last one
+    track.current!.scrollLeft = slot * track.current!.clientWidth;
+  }
+
+  // The arrow keys and the buttons move it at once. After a swipe it is
+  // already there.
+  const isSwiped = useRef(false);
+  const onIndex = useEffectEvent(() => {
+    if (!isSwiped.current) jumpToScreen();
+    isSwiped.current = false;
+  });
+  useLayoutEffect(() => onIndex(), [index]);
+
+  const onScroll = useEffectEvent(() => {
+    const place = slots[nearestSlot()];
+    if (place === undefined || place === index) return;
+    isSwiped.current = true;
+    onMove(place);
+  });
+  const onRest = useEffectEvent(() => {
+    const { scrollLeft, clientWidth } = track.current!;
+    const slot = nearestSlot();
+    const isCopy = slot === 0 || slot === slots.length - 1;
+    const isSnapped = Math.abs(scrollLeft - slot * clientWidth) <= 1;
+    if (isCopy && isSnapped) jumpToScreen();
+  });
+  const onResize = useEffectEvent(jumpToScreen);
+
+  useEffect(() => {
+    const element = track.current!;
+    let isTouched = false;
+    let rest: number | undefined;
+    function waitForRest() {
+      window.clearTimeout(rest);
+      if (!isTouched) rest = window.setTimeout(() => onRest(), restTime);
+    }
+    function onScrolled() {
+      onScroll();
+      waitForRest();
+    }
+    function onTouch({ touches }: TouchEvent) {
+      // A quick visitor swipes on before the track has rested on a copy.
+      if (!isTouched) onRest();
+      isTouched = touches.length > 0;
+      waitForRest();
+    }
+    // While the visitor has zoomed in with two fingers, a finger looks around
+    // the screen and must not swipe it away.
+    const view = window.visualViewport;
+    function onZoom() {
+      element.toggleAttribute("data-zoomed", !!view && view.scale > 1.01);
+    }
+    // Turning the phone makes each slot wider, so the place changes too.
+    let width = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth === width) return;
+      width = element.clientWidth;
+      onResize();
+    });
+
+    onZoom();
+    observer.observe(element);
+    view?.addEventListener("resize", onZoom);
+    const passive = { passive: true };
+    element.addEventListener("scroll", onScrolled, passive);
+    element.addEventListener("touchstart", onTouch, passive);
+    element.addEventListener("touchend", onTouch, passive);
+    element.addEventListener("touchcancel", onTouch, passive);
+    return () => {
+      window.clearTimeout(rest);
+      observer.disconnect();
+      view?.removeEventListener("resize", onZoom);
+      element.removeEventListener("scroll", onScrolled);
+      element.removeEventListener("touchstart", onTouch);
+      element.removeEventListener("touchend", onTouch);
+      element.removeEventListener("touchcancel", onTouch);
+    };
+  }, []);
+
+  return (
+    // A stop for Tab, as a row of pictures is, because it scrolls.
+    <div
+      ref={track}
+      className="screen-track"
+      role="group"
+      aria-label={screenViewer.trackLabel}
+      tabIndex={0}
+    >
+      {slots.map((place, slot) => {
+        const { alt, files } = screens[place];
+        const distance = Math.abs(place - index);
+        const isNear = distance <= 1 || distance === last;
+        return (
+          <div key={slot} aria-hidden={slot !== index + 1}>
+            {/* Only the open screen and the ones next to it load. */}
+            {isNear && (
+              <img src={files.phone} alt={alt} width={780} height={1688} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
