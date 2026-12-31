@@ -52,7 +52,8 @@ const jumpIsOverAfter = 200; // ms
  * The section whose link the visitor just followed, until the page scrolls
  * again: by hand, because Tab moved on to something out of view, or by script.
  * The jump itself scrolls too, and may glide, so a scroll counts only once the
- * page has stood still, or after a key or a press that can start one.
+ * page has stood still, or after a key or a press that can start one. And only
+ * if the page has moved: a busy browser can report the jump's own scroll late.
  */
 function useFollowedSection() {
   const location = useLocation();
@@ -63,6 +64,8 @@ function useFollowedSection() {
 
   useEffect(() => {
     let isJumpOver = false;
+    /** Where the jump has brought the page. */
+    let place = window.scrollY;
     function endJump() {
       isJumpOver = true;
     }
@@ -71,7 +74,11 @@ function useFollowedSection() {
     }
     let timer = window.setTimeout(endJump, jumpIsOverAfter);
     function onScroll() {
-      if (isJumpOver) return setScrolledIn(location);
+      if (isJumpOver) {
+        if (Math.abs(window.scrollY - place) >= 1) setScrolledIn(location);
+        return;
+      }
+      place = window.scrollY;
       window.clearTimeout(timer);
       timer = window.setTimeout(endJump, jumpIsOverAfter);
     }

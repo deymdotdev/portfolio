@@ -7,8 +7,11 @@ import { isAtPageEnd } from "./useCurrentPlace";
 // the screen still moves it a little, and only a clear scroll up is a request
 // for the bar.
 const downToHide = 6;
-/** At most a quarter of the window, or a phone held sideways would ask for half of it. */
-const upToShow = () => Math.min(220, window.innerHeight / 4);
+/** On a phone held sideways 220px is half the window, so there a quarter of it is enough. */
+function upToShow() {
+  const { innerWidth, innerHeight } = window;
+  return innerWidth > innerHeight ? Math.min(220, innerHeight / 4) : 220;
+}
 
 /**
  * True while the bottom bar is out of the way: after a scroll down, until a

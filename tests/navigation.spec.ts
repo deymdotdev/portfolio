@@ -259,9 +259,9 @@ test.describe("the bottom bar", () => {
     await expectShown(page);
   });
 
-  // In a window under 880px high, a quarter of it is less than 220px.
+  // Upright it is 220px, however short the window. Sideways, a quarter of it.
   for (const { viewport, enough, half } of [
-    { viewport: { width: 390, height: 900 }, enough: 220, half: 110 },
+    { viewport: { width: 390, height: 660 }, enough: 220, half: 110 },
     { viewport: { width: 844, height: 390 }, enough: 97.5, half: 50 },
   ]) {
     test(`stays away on a small scroll up, until ${enough}px in all, at ${viewport.width} × ${viewport.height}`, async ({
