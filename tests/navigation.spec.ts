@@ -26,6 +26,18 @@ async function expectMarked(page: Page, ...names: string[]) {
   await expect.poll(() => marked(page)).toEqual(names);
 }
 
+/** Scrolls by hand with a key, and waits until the page is still: browsers glide. */
+async function scrollWith(page: Page, key: string) {
+  await page.keyboard.press(key);
+  await page.evaluate(async () => {
+    let still = 0;
+    for (let last = scrollY; still < 10; last = scrollY) {
+      await new Promise(requestAnimationFrame);
+      still = scrollY === last ? still + 1 : 0;
+    }
+  });
+}
+
 /** Scrolls by hand, a page and then a line at a time, until the section's top is `share` down the window or higher. */
 async function scrollDownTo(page: Page, id: string, share: number) {
   const top = () =>
@@ -35,10 +47,10 @@ async function scrollDownTo(page: Page, id: string, share: number) {
   await expect(async () => {
     const left = (await top()) - share;
     if (left > 0) {
-      await page.keyboard.press(left > 1 ? "PageDown" : "ArrowDown");
+      await scrollWith(page, left > 1 ? "PageDown" : "ArrowDown");
     }
     expect(await top()).toBeLessThanOrEqual(share);
-  }).toPass({ intervals: [20], timeout: 20_000 });
+  }).toPass({ intervals: [0], timeout: 25_000 });
 }
 
 /** Taps an item, as a finger or a mouse does. */
@@ -83,14 +95,14 @@ for (const name of ["sidebar", "bottom bar"] as const) {
         await expectMarked(page, label);
         before = [label];
       }
-      await page.keyboard.press("End");
+      await scrollWith(page, "End");
       await expectMarked(page, ...homeEnd);
     });
 
     test("on the case study", async ({ page }) => {
       await page.goto(caseStudy);
       await expectMarked(page, "Projects");
-      await page.keyboard.press("End");
+      await scrollWith(page, "End");
       await expect(page.getByText("How I built this")).toBeInViewport();
       await expectMarked(page, ...caseStudyEnd);
     });
@@ -99,7 +111,7 @@ for (const name of ["sidebar", "bottom bar"] as const) {
       await page.goto(notFound);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectMarked(page);
-      await page.keyboard.press("End");
+      await scrollWith(page, "End");
       await expect(page.getByText("How I built this")).toBeInViewport();
       await expectMarked(page);
     });
@@ -155,13 +167,13 @@ test.describe("the bottom bar", () => {
   }) => {
     await page.goto("/");
     await expectShown(page);
-    await page.keyboard.press("PageDown");
+    await scrollWith(page, "PageDown");
     await expectGone(page);
-    await page.keyboard.press("ArrowUp");
+    await scrollWith(page, "ArrowUp");
     await expectShown(page);
-    await page.keyboard.press("PageDown");
+    await scrollWith(page, "PageDown");
     await expectGone(page);
-    await page.keyboard.press("End");
+    await scrollWith(page, "End");
     await expectShown(page);
   });
 
@@ -173,9 +185,9 @@ test.describe("the bottom bar", () => {
     await page.goto("/");
     // A scroll by hand before the tap: down, and up for the bar.
     await expectShown(page);
-    await page.keyboard.press("PageDown");
+    await scrollWith(page, "PageDown");
     await expectGone(page);
-    await page.keyboard.press("ArrowUp");
+    await scrollWith(page, "ArrowUp");
     await expectShown(page);
     await followInBar(page, "Experience");
     await expect
@@ -188,7 +200,7 @@ test.describe("the bottom bar", () => {
     await expectShown(page);
     await expectMarked(page, "Experience");
 
-    await page.keyboard.press("PageDown");
+    await scrollWith(page, "PageDown");
     await expectGone(page);
   });
 
@@ -197,7 +209,7 @@ test.describe("the bottom bar", () => {
   }) => {
     await page.goto("/");
     await expectShown(page);
-    await page.keyboard.press("PageDown");
+    await scrollWith(page, "PageDown");
     await expectGone(page);
     expect(await namesOf(sectionLinks(page))).toEqual([
       "Home",
@@ -237,7 +249,7 @@ test.describe("the bottom bar", () => {
     test(`never covers the footer at the end of ${path}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await page.keyboard.press("End");
+      await scrollWith(page, "End");
       await expectShown(page);
       const bar = (await bottomBarOf(page).boundingBox())!;
       const last = page

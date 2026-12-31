@@ -376,7 +376,7 @@ test.describe("links that stand alone", () => {
                     ? place.querySelector("h1, h2")?.textContent
                     : place.localName;
                 const label = (
-                  link.getAttribute("aria-label") ?? link.textContent
+                  link.textContent || link.getAttribute("aria-label")!
                 ).replace(", opens in a new tab", "");
                 return [`${name}: ${label}`];
               }),

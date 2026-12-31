@@ -27,7 +27,7 @@ export function Sidebar({ current }: { current: SectionId | null }) {
           <Link
             to="/"
             translate="no"
-            className="no-underline hover:underline active:underline"
+            className="inline-block no-underline hover:underline active:underline"
           >
             {site.name}
           </Link>
