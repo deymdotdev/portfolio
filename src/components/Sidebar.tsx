@@ -14,6 +14,10 @@ import { ThemeSwitch } from "./ThemeSwitch";
  * page's first heading, and the last four groups at the foot, like the title
  * block of a drawing.
  *
+ * It is as tall as the window at its smallest (svh). On a tablet the browser's
+ * address bar comes and goes while the page scrolls, and with dvh the foot
+ * would move with it.
+ *
  * It clips what sticks out, so it is wider than its text: on the left 1.5rem,
  * for the margin line and its tick, and on the right 1rem, for the focus
  * frame, which reaches 13px out.
@@ -21,7 +25,7 @@ import { ThemeSwitch } from "./ThemeSwitch";
 export function Sidebar({ current }: { current: SectionId | null }) {
   const linkClassName = "stand-alone-link no-underline";
   return (
-    <header className="sidebar-space sticky top-0 col-span-3 -mr-4 -ml-6 hidden h-dvh flex-col self-start overflow-y-auto pr-4 pl-6 lg:flex">
+    <header className="sidebar-space sticky top-0 col-span-3 -mr-4 -ml-6 hidden h-svh flex-col self-start overflow-y-auto pr-4 pl-6 lg:flex">
       <div>
         <OwnerName />
         <p className="mt-1 font-heading text-small text-muted">{site.role}</p>
