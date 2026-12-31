@@ -150,6 +150,7 @@
   --accent-fill: #60101a;
   --on-fill: #f4f2ee;
   --button-hover-frame: inset 0 0 0 2px var(--color-page);
+  --screen-dimming: none;
 }
 
 :root {
@@ -167,6 +168,8 @@
     --accent-fill: #841524;
     --on-fill: #e9e7e3;
     --button-hover-frame: none;
+    /* So that a bright screen doesn't glare. */
+    --screen-dimming: brightness(0.86);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -1031,9 +1034,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      @variant dark {
-        filter: brightness(0.86); /* so that a bright screen doesn't glare */
-      }
+      filter: var(--screen-dimming);
     }
     /* The outline, over the picture so that it shows on a bright one too. */
     &::after {
@@ -1190,6 +1191,7 @@
 
   position: fixed;
   inset: 0;
+  container-type: inline-size; /* 100cqw is its width without a scrollbar */
   width: 100%;
   height: 100dvh;
   max-width: none;
@@ -1233,6 +1235,10 @@
     & > :first-child {
       flex: 1 1 8rem;
     }
+    /* No wider than the words: a click beside them closes the viewer. */
+    & p {
+      width: fit-content;
+    }
   }
   & .viewer-buttons {
     --between: --spacing(2);
@@ -1240,7 +1246,7 @@
     gap: var(--between);
     margin-left: auto;
     /* Smaller only where large text would push them out of a narrow window. */
-    --size: min(2.75rem, (100vw - 2 * var(--beside) - 2 * var(--between)) / 3);
+    --size: min(2.75rem, (100cqw - 2 * var(--beside) - 2 * var(--between)) / 3);
   }
 
   & picture {
@@ -1250,15 +1256,13 @@
     /* As large as the window allows. At least 10rem, for a very low window. */
     width: min(
       var(--widest),
-      100vw - 2 * var(--beside),
+      100cqw - 2 * var(--beside),
       max(10rem, (100dvh - var(--above) - var(--under)) * var(--shape))
     );
     height: auto;
     aspect-ratio: var(--shape);
     outline: 1px solid var(--color-hairline);
-    @variant dark {
-      filter: brightness(0.86); /* as in the rows */
-    }
+    filter: var(--screen-dimming);
   }
 }
 

@@ -1,14 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  countLinePixels,
   expectFocusFrameRoundPictureOnly,
   focusColors,
+  focusFrameSides,
+  isNear,
+  onAllSides,
   pressTab,
 } from "./focusFrame";
 import { pageColors } from "./pages";
 import { pixels } from "./pixels";
 import { allScreens } from "./screens";
-import { desktop, phone, waitUntilStill } from "./steps";
+import { desktop, phone, waitUntilStill, scrollY } from "./steps";
 
 // The viewer: one of the case study's screens, large, over the page.
 
@@ -30,7 +34,7 @@ function viewerButton(page: Page, name: "Previous" | "Next" | "Close") {
 
 /** The viewer shows this screen, counted from 1: its words, its place and its picture. */
 async function expectShows(page: Page, place: number) {
-  const { title, line, alt } = allScreens[place - 1];
+  const { file, title, line, alt } = allScreens[place - 1];
   const open = page.getByRole("dialog", { name: title, exact: true });
   await expect(open).toBeVisible();
   await expect(open.getByRole("paragraph")).toHaveText([
@@ -39,9 +43,11 @@ async function expectShows(page: Page, place: number) {
     `${place} of 11`,
   ]);
   await expect(open.getByRole("img")).toHaveAccessibleName(alt);
+  await expect(open.getByRole("img")).toHaveAttribute(
+    "src",
+    `/screens/${file}-wide.webp`,
+  );
 }
-
-const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 
 test.describe("the viewer", () => {
   test("a click opens the picture, and Previous and Next go through all 11 and wrap round", async ({
@@ -93,6 +99,13 @@ test.describe("the viewer", () => {
         await page.mouse.click(x - 10, y + height / 2);
       },
     ],
+    [
+      "a click in the empty space above the picture",
+      async (page: Page) => {
+        const { y } = (await viewer(page).getByRole("img").boundingBox())!;
+        await page.mouse.click(page.viewportSize()!.width / 2, y - 4);
+      },
+    ],
   ] as const) {
     test(`${way} closes it, with the page at the same place and focus on the picture that opened it`, async ({
       page,
@@ -106,8 +119,10 @@ test.describe("the viewer", () => {
       await opener.click();
       await expectShows(page, 5);
       // On to one in the next row, so closing has to know which one opened it.
-      for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
-      await expectShows(page, 9);
+      for (const place of [6, 7, 8, 9]) {
+        await page.keyboard.press("ArrowRight");
+        await expectShows(page, place);
+      }
 
       await close(page);
       await expect(viewer(page)).toHaveCount(0);
@@ -123,12 +138,14 @@ test.describe("the viewer", () => {
     await page.goto(path);
     const opener = pictureButton(page, "AI draft");
     await opener.focus();
+    // No waiting in between: a quick visitor is what this is about.
     for (let i = 0; i < 3; i++) {
       await page.keyboard.press("Enter");
       await page.keyboard.press("Escape");
     }
     await page.keyboard.press("Enter");
-    // The browser's own close event arrives late. By now it has.
+    // The browser's own close event arrives a moment later, and it must not
+    // close this one. That shows nowhere, so give it a few frames.
     await waitUntilStill(page);
     await expectShows(page, 9);
     await page.keyboard.press("Escape");
@@ -153,6 +170,83 @@ test.describe("the viewer", () => {
     await waitUntilStill(page, row);
     expect(await row.evaluate((it) => it.scrollLeft)).toBeGreaterThan(0);
     await expect(viewer(page)).toHaveCount(0);
+  });
+
+  test("selecting the words with the mouse doesn't close it", async ({
+    page,
+  }) => {
+    test.skip(!!test.info().project.use.hasTouch, "it needs a mouse");
+    await page.goto(path);
+    await pictureButton(page, "Client form").click();
+    const { line } = allScreens[0];
+    const { x, y, width, height } = (await viewer(page)
+      .getByText(line, { exact: true })
+      .boundingBox())!;
+    await page.mouse.move(x + 4, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width + 60, y + height / 2, { steps: 5 });
+    await page.mouse.up();
+    expect(await page.evaluate(() => String(getSelection()))).toContain(
+      "details come first.",
+    );
+    await expectShows(page, 1);
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`its three buttons get the focus frame, in ${colorScheme} mode`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(path);
+      await pictureButton(page, "Client form").focus();
+      await page.keyboard.press("Enter");
+      for (const name of ["Close", "Next", "Previous"] as const) {
+        const button = viewerButton(page, name);
+        await expect(button).toBeFocused();
+        expect(
+          await focusFrameSides(page, button, isNear(focusColors[colorScheme])),
+          `the focus frame round ${name}`,
+        ).toEqual(onAllSides);
+        await pressTab(page, "back");
+      }
+    });
+  }
+
+  test("beside a scrollbar that takes up room, as on Windows, the page doesn't shift and the screen stays centred", async ({
+    playwright,
+    baseURL,
+  }) => {
+    test.skip(
+      test.info().project.name !== "chromium-desktop",
+      "Once is enough, and only Chromium can show one.",
+    );
+    // Playwright hides scrollbars unless its own flag for that is left out.
+    const browser = await playwright.chromium.launch({
+      ignoreDefaultArgs: ["--hide-scrollbars"],
+    });
+    try {
+      // So tall that the width limits the screen's size.
+      const viewport = { width: 1280, height: 1000 };
+      const page = await browser.newPage({ baseURL, viewport });
+      await page.goto(path);
+      const main = page.getByRole("main");
+      const before = await main.boundingBox();
+      const room = await page.evaluate(
+        () => innerWidth - document.documentElement.clientWidth,
+      );
+      expect(room, "the scrollbar takes up room").toBeGreaterThan(5);
+      await pictureButton(page, "Client form").click();
+      await expectShows(page, 1);
+      expect(await page.locator("main").boundingBox()).toMatchObject({
+        x: before!.x,
+        width: before!.width,
+      });
+      const { x, width } = (await viewer(page).getByRole("img").boundingBox())!;
+      expect(x).toBeCloseTo(24, 0);
+      expect(1280 - room - (x + width)).toBeCloseTo(24, 0);
+    } finally {
+      await browser.close();
+    }
   });
 
   for (const { viewport, version, others } of [
@@ -241,6 +335,8 @@ test.describe("the viewer", () => {
       around.forEach((value, channel) =>
         expect(Math.abs(data[channel] - value)).toBeLessThanOrEqual(5),
       );
+      // In dark mode that is the page's own color, so ask the viewer too.
+      await expect(viewer(page)).toHaveCSS("background-color", /[ ,]0\.97\)$/);
       await expect(viewer(page).getByRole("img")).toHaveCSS("filter", filter);
 
       const { violations } = await new AxeBuilder({ page }).analyze();
@@ -258,6 +354,7 @@ test.describe("a small screen answers", () => {
     page,
   }) => {
     test.skip(!!test.info().project.use.hasTouch, "a finger can't hover");
+    await page.emulateMedia({ colorScheme: "light" });
     await page.goto(path);
     const button = pictureButton(page, "Client form");
     const label = button.getByText("View", { exact: true });
@@ -276,10 +373,22 @@ test.describe("a small screen answers", () => {
     );
     expect(Math.abs(labelMiddle.x - pictureMiddle.x)).toBeLessThan(1);
     expect(Math.abs(labelMiddle.y - pictureMiddle.y)).toBeLessThan(1);
+
+    // The accent corners: a line along the first 24px of the picture's top edge.
+    const { x, y } = (await button.boundingBox())!;
+    const edge = {
+      x: Math.round(x),
+      y: Math.round(y) - 2,
+      width: 24,
+      height: 4,
+    };
+    expect(
+      await countLinePixels(page, edge, isNear(focusColors.light)),
+    ).toBeGreaterThanOrEqual(24);
   });
 
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`keyboard focus with “View”, and the frame round the picture only, in ${colorScheme} mode`, async ({
+    test(`keyboard focus with “View”, and the focus frame round the picture only, in ${colorScheme} mode`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });

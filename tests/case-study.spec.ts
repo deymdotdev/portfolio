@@ -7,6 +7,7 @@ import {
   expectNoSidewaysScroll,
   followSectionLink,
   phone,
+  scrollY,
 } from "./steps";
 
 const path = "/projects/ai-content-generator";
@@ -31,8 +32,6 @@ function cardLink(page: Page) {
       exact: true,
     });
 }
-
-const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 
 test.describe("case study", () => {
   test("opens with the full title, then the eight parts in order", async ({
@@ -98,11 +97,16 @@ test.describe("the rows of screens", () => {
       const found = await list.getByRole("listitem").evaluateAll((items) =>
         items.map((item) => ({
           alt: item.querySelector("img")!.alt,
+          file: item.querySelector("img")!.getAttribute("src"),
           words: [...item.querySelectorAll("p")].map((p) => p.textContent),
         })),
       );
       expect(found, row).toEqual(
-        screens.map(({ title, line, alt }) => ({ alt, words: [title, line] })),
+        screens.map(({ file, title, line, alt }) => ({
+          alt,
+          file: `/screens/${file}-small.webp`,
+          words: [title, line],
+        })),
       );
 
       // The words just before it and just after it, in reading order.
@@ -116,7 +120,7 @@ test.describe("the rows of screens", () => {
     }
   });
 
-  test("the honesty note comes after the Summary, and doesn’t mention a video", async ({
+  test("the honesty note comes after the Summary, with the approved words only", async ({
     page,
   }) => {
     await page.goto(path);
@@ -128,6 +132,8 @@ test.describe("the rows of screens", () => {
     );
     expect(positions).not.toContain(-1);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    // The whole paragraph, so nothing is added to it.
+    await expect(page.getByText(note, { exact: true })).toBeVisible();
   });
 
   test("a small picture loads only as the visitor gets near it, and moves nothing", async ({

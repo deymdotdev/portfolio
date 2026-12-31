@@ -204,4 +204,37 @@ test.describe("with the browser's text at 200%", () => {
       });
     }
   }
+
+  for (const width of widths) {
+    test(`the open viewer at ${width}px doesn't cut off text or lose a control`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await doubleBrowserText(page);
+      await page.setViewportSize({ width, height: smallPhone.height });
+      await page.goto("/projects/ai-content-generator");
+      // The longest line under a title.
+      await page
+        .getByRole("button", { name: "View: Template library" })
+        .click();
+      const viewer = page.getByRole("dialog", { name: "Template library" });
+      await expect(viewer).toBeVisible();
+      await expect(viewer.getByText("8 of 11")).toHaveCSS(
+        "font-size",
+        "25.6px",
+      );
+
+      expect(await cutOffText(page)).toEqual([]);
+      await expectControlsReachable(viewer, ["Previous", "Next", "Close"]);
+      // The picture starts under the words and the buttons, never over them.
+      const picture = (await viewer.getByRole("img").boundingBox())!;
+      for (const part of [
+        ...(await viewer.getByRole("button").all()),
+        ...(await viewer.getByRole("paragraph").all()),
+      ]) {
+        const { y, height } = (await part.boundingBox())!;
+        expect(y + height).toBeLessThanOrEqual(picture.y + 0.5);
+      }
+    });
+  }
 });

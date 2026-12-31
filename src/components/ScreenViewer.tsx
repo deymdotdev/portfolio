@@ -84,9 +84,11 @@ export function ScreenViewer({
   function onClosed() {
     if (dialog.current && !dialog.current.open) onClose();
   }
+  // Both the press and the click: selecting the words with the mouse can end
+  // beside them, and then the click counts as beside too.
+  const isPressedBeside = useRef(false);
   function onClick({ target }: MouseEvent) {
-    const isBeside = !(target as Element).closest("img, button, .viewer-words");
-    if (isBeside) onClose();
+    if (isPressedBeside.current && isBeside(target)) onClose();
   }
 
   return (
@@ -96,6 +98,9 @@ export function ScreenViewer({
       aria-labelledby={titleId}
       onCancel={onCancel}
       onClose={onClosed}
+      onPointerDown={({ target }) => {
+        isPressedBeside.current = isBeside(target);
+      }}
       onClick={onClick}
     >
       <header>
@@ -150,4 +155,9 @@ export function ScreenViewer({
       </picture>
     </dialog>
   );
+}
+
+/** Not on the picture, a button or the words. */
+function isBeside(target: EventTarget) {
+  return !(target as Element).closest("img, button, p");
 }

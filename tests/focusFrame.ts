@@ -81,10 +81,22 @@ export const onAllSides = { top: true, bottom: true, left: true, right: true };
 const pictureOfControl =
   "xpath=self::*[self::a or self::button]/preceding-sibling::*[contains(@class, 'picture-frame')]";
 
-/** Near enough to `wanted` to be it, blended edges and the grain included. */
+/**
+ * Near enough to `wanted` to be it, blended edges and the grain included. The
+ * hue counts too, by how far red is from green and blue: a dark blue-grey, as at
+ * the edge of some screens, is no dark red.
+ */
 export function isNear(wanted: Color) {
+  const parts = ([red, green, blue]: Color) => [
+    red,
+    green,
+    blue,
+    red - green,
+    red - blue,
+  ];
+  const wantedParts = parts(wanted);
   return (color: Color) =>
-    wanted.every((value, channel) => Math.abs(color[channel] - value) < 45);
+    parts(color).every((value, i) => Math.abs(value - wantedParts[i]) < 45);
 }
 
 /** Moves keyboard focus to the next control, or one back. In Safari, Tab skips links unless Option is held. */
