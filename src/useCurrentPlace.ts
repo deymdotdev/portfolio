@@ -1,7 +1,13 @@
-import { useSyncExternalStore } from "react";
-import { matchPath, useLocation } from "react-router";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  matchPath,
+  NavigationType,
+  useLocation,
+  useNavigationType,
+} from "react-router";
 import { caseStudyPath, projects } from "./content/projects";
 import { sections, type SectionId } from "./content/site";
+import { onScrollByHand } from "./onScrollByHand";
 
 /** What the bottom bar can mark: the sections, and an item at each end. */
 export type BarItem = "home" | SectionId | "contact";
@@ -14,14 +20,18 @@ export type BarItem = "home" | SectionId | "contact";
  * last one also at the end of the page, where it can be too short to get that
  * far. At the very top it's always the hero, even in a window so tall that
  * Projects is past that line. The case study belongs to Projects. Neither
- * marks anything on the 404. Only the bottom bar marks the hero, as Home, and
+ * marks anything on the 404. After a link to a section, that section stays
+ * marked until the visitor scrolls by hand, also where the page ends before it
+ * reaches the top, as About does on a tablet. Only the bottom bar marks the hero, as Home, and
  * the footer, as Contact.
  */
 export function useCurrentPlace() {
   const { pathname } = useLocation();
-  const section = useSyncExternalStore(subscribe, () =>
+  const followed = useFollowedSection();
+  const scrolledTo = useSyncExternalStore(subscribe, () =>
     currentSection(pathname),
   );
+  const section = followed ?? scrolledTo;
   const isAtFooter = useSyncExternalStore(
     subscribe,
     () => isAtPageEnd() || hasPassedLine("contact"),
@@ -29,10 +39,40 @@ export function useCurrentPlace() {
   const isKnownPage = pathname === "/" || section !== null;
   const barItem: BarItem | null = !isKnownPage
     ? null
-    : isAtFooter
+    : isAtFooter && !followed
       ? "contact"
       : (section ?? "home");
   return { section, barItem };
+}
+
+/** The section whose link the visitor just followed, until they scroll by hand. */
+function useFollowedSection() {
+  const location = useLocation();
+  // Back, Forward and opening a page go to a place on the page, not to a section.
+  const isFollowed = useNavigationType() !== NavigationType.Pop;
+  /** The visit in which the visitor has scrolled by hand. */
+  const [scrolledIn, setScrolledIn] = useState<typeof location>();
+
+  useEffect(() => {
+    let isByHand = false;
+    const stop = onScrollByHand(() => {
+      isByHand = true;
+    });
+    // A press that doesn't scroll changes nothing.
+    function onScroll() {
+      if (isByHand) setScrolledIn(location);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      stop();
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [location]);
+
+  if (!isFollowed || scrolledIn === location || location.pathname !== "/") {
+    return null;
+  }
+  return sections.find(({ id }) => location.hash === `#${id}`)?.id ?? null;
 }
 
 function subscribe(onChange: () => void) {

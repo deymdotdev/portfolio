@@ -363,22 +363,98 @@ test.describe("the bottom bar", () => {
     });
   }
 
-  for (const [colorScheme, block] of [
+  for (const [colorScheme, accent] of [
     ["light", "rgb(96, 16, 26)"], // #60101A
-    ["dark", "rgb(132, 21, 36)"], // #841524
+    ["dark", "rgb(217, 37, 61)"], // #D9253D
   ] as const) {
-    test(`pressing an item shows the accent block in ${colorScheme} mode`, async ({
+    test(`pressing an item turns its icon accent, with nothing behind it, in ${colorScheme} mode`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme });
       await page.goto("/");
       const item = bottomBarOf(page).getByRole("link", { name: "About" });
+      const icon = item.locator("path");
       await item.hover();
-      await expect(item).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(icon).not.toHaveCSS("fill", accent);
       await page.mouse.down();
-      await expect(item).toHaveCSS("background-color", block);
+      await expect(icon).toHaveCSS("fill", accent);
+      await expect(item).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      // The phone's own highlight.
+      await expect(item).toHaveCSS(
+        "-webkit-tap-highlight-color",
+        "rgba(0, 0, 0, 0)",
+      );
     });
   }
+
+  for (const width of [320, 375, 390, 820]) {
+    test(`its icons are on whole pixels at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/");
+      await expectShown(page);
+      const places = await bottomBarOf(page)
+        .locator("svg")
+        .evaluateAll((all) =>
+          all.flatMap((icon) => {
+            const { x, y } = icon.getBoundingClientRect();
+            return [x, y];
+          }),
+        );
+      expect(places).toHaveLength(12);
+      expect(places).toEqual(places.map(Math.round));
+    });
+  }
+
+  test("on a tablet, a tap on About marks About until the visitor scrolls by hand", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto("/");
+    await followInBar(page, "About");
+    // The page ends before About gets to the top, which would mark Contact.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollHeight - innerHeight - scrollY,
+        ),
+      )
+      .toBeLessThan(2);
+    await expectMarked(page, "About");
+    // A press that scrolls nothing isn't a scroll.
+    await page.getByRole("heading", { name: "Current stack" }).click();
+    await expectMarked(page, "About");
+
+    await scrollWith(page, "ArrowUp");
+    await scrollWith(page, "End");
+    await expectMarked(page, "Contact");
+  });
+
+  test("shows no bits of the page in the space under it", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.goto("/#how-i-work");
+    await expectShown(page);
+    const bar = (await bottomBarOf(page).boundingBox())!;
+    const end = bar.y + bar.height;
+    // Puts the dark lines of a How I work step's play icon right there.
+    const icon = page
+      .getByRole("button", { name: "Plan: play this phase" })
+      .locator("svg");
+    await icon.evaluate((it, end) => {
+      const { top } = it.getBoundingClientRect();
+      scrollBy({ top: top - end, behavior: "instant" });
+    }, end);
+    await expectShown(page);
+    const { x, y, width } = (await icon.boundingBox())!;
+    expect(
+      Math.abs(y - end),
+      "the icon starts where the bar ends",
+    ).toBeLessThan(2);
+
+    const { data } = await pixels(page, { x, y: end + 1, width, height: 10 });
+    const darkest = Math.min(...data.filter((_, i) => i % 4 === 0));
+    // The page is 244 and the bar's soft shadow about 200. The lines are darker.
+    expect(darkest).toBeGreaterThan(180);
+  });
 
   test("leaves the room a phone asks for, such as an iPhone's home indicator", async ({
     page,

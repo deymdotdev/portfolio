@@ -644,10 +644,15 @@
   padding: 5px;
   border: 1px solid var(--color-faint-line);
   background-color: var(--color-page);
-  box-shadow: 0 6px 20px -4px rgb(0 0 0 / 18%);
+  /* A soft shadow over a plain sheet of the page's color. The sheet fills the
+     space under the bar, so no bits of the page show there. */
+  --shadow: rgb(0 0 0 / 18%);
+  box-shadow:
+    0 6px 20px -4px var(--shadow),
+    0 var(--bar-lift) 0 0 var(--color-page);
   transition: transform 220ms ease;
   @variant dark {
-    box-shadow: 0 6px 20px -4px rgb(0 0 0 / 70%);
+    --shadow: rgb(0 0 0 / 70%);
   }
 
   /* Off the window's end, shadow included. Only moved, so screen readers still
@@ -656,20 +661,25 @@
     transform: translateY(calc(100% + var(--bar-lift) + 24px));
   }
 
+  /* Items start and end on whole pixels, and so do the icons in them, or the
+     dots would blur. The up to 5px left over are shared by the two ends. */
   & ul {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(6, round(down, 100% / 6, 1px));
+    margin-left: round(down, mod(100%, 6px) / 2, 1px);
   }
   & li {
     position: relative;
-    flex: 1;
   }
   & a {
     display: grid;
-    place-items: center;
+    align-items: center;
+    padding-left: round(down, (100% - 22px) / 2, 1px);
     height: 48px;
     color: var(--color-muted);
     transition: none;
     touch-action: manipulation; /* quick taps don't zoom */
+    -webkit-tap-highlight-color: transparent; /* the pressed icon answers */
     --cross-gap: -5px; /* the focus frame, inside the bar */
 
     @media (hover: hover) {
@@ -681,8 +691,7 @@
       color: var(--color-ink);
     }
     &:active {
-      background-color: var(--accent-fill);
-      color: var(--on-fill);
+      color: var(--accent-line);
     }
   }
   /* The active mark, on the bar's bottom line. */
@@ -699,8 +708,7 @@
       background-color: CanvasText;
     }
     & a:active {
-      background-color: Highlight;
-      color: HighlightText;
+      color: Highlight;
     }
   }
 }
