@@ -7,7 +7,8 @@ import { isAtPageEnd } from "./useCurrentPlace";
 // the screen still moves it a little, and only a clear scroll up is a request
 // for the bar.
 const downToHide = 6;
-const upToShow = 220;
+/** At most a quarter of the window, or a phone held sideways would ask for half of it. */
+const upToShow = () => Math.min(220, window.innerHeight / 4);
 
 /**
  * True while the bottom bar is out of the way: after a scroll down, until a
@@ -42,7 +43,7 @@ export function useHiddenByScroll() {
         setAway(false, scrollY);
       } else if (isAway) {
         turn = Math.max(turn, scrollY);
-        if (turn - scrollY >= upToShow) setAway(false, scrollY);
+        if (turn - scrollY >= upToShow()) setAway(false, scrollY);
       } else {
         turn = Math.min(turn, scrollY);
         if (scrollY - turn > downToHide) setAway(true, scrollY);

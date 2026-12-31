@@ -28,9 +28,8 @@ async function expectMarked(page: Page, ...names: string[]) {
   await expect.poll(() => marked(page)).toEqual(names);
 }
 
-/** Scrolls by hand with a key, and waits until the page is still: browsers glide. */
-async function scrollWith(page: Page, key: string) {
-  await page.keyboard.press(key);
+/** Waits until the page stands still, and has noticed where: browsers glide. */
+async function waitUntilStill(page: Page) {
   await page.evaluate(async () => {
     let still = 0;
     for (let last = scrollY; still < 10; last = scrollY) {
@@ -38,6 +37,12 @@ async function scrollWith(page: Page, key: string) {
       still = scrollY === last ? still + 1 : 0;
     }
   });
+}
+
+/** Scrolls by hand with a key, all the way. */
+async function scrollWith(page: Page, key: string) {
+  await page.keyboard.press(key);
+  await waitUntilStill(page);
 }
 
 /** How far down the window a section's top is, from 0 to 1. */
@@ -156,6 +161,42 @@ for (const [name, x, y] of [
   });
 }
 
+for (const name of ["sidebar", "bottom bar"] as const) {
+  test.describe(`in the ${name}, a section whose link was followed`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await followSectionLink(page, name, "/", "Projects");
+      await expectMarked(page, "Projects");
+    });
+
+    test("isn't marked any more once Tab has moved on to another", async ({
+      page,
+    }) => {
+      // The last link in Experience.
+      const badges = page.getByRole("link", {
+        name: "All my badges on Credly",
+      });
+      for (let presses = 0; presses < 20; presses++) {
+        await pressTab(page);
+        if (await badges.evaluate((it) => it === document.activeElement)) break;
+      }
+      await expect(badges).toBeFocused();
+      expect(await topOf(page, "experience")).toBeLessThan(0.4);
+      await expectMarked(page, "Experience");
+    });
+
+    test("isn't marked any more after a scroll by script", async ({ page }) => {
+      // Again and again, because the first can still be part of the jump.
+      await expect(async () => {
+        await goToJustBefore(page, "experience");
+        await page.evaluate(() => scrollBy({ top: 20, behavior: "instant" }));
+        await waitUntilStill(page);
+        expect(await marked(page)).toEqual(["Experience"]);
+      }).toPass({ timeout: 5000 });
+    });
+  });
+}
+
 test("the hero is marked at the top of a tall window too, where Projects is past the line", async ({
   page,
 }) => {
@@ -218,41 +259,48 @@ test.describe("the bottom bar", () => {
     await expectShown(page);
   });
 
-  test("stays away on a small scroll up, until 220px in all", async ({
-    page,
-    browserName,
-  }) => {
-    test.skip(
-      browserName !== "chromium",
-      "Playwright can't turn a wheel in mobile Safari.",
-    );
-    await page.goto("/");
-    await expectShown(page);
-    await page.mouse.move(200, 400);
-    /** Turns the wheel, and waits until the page has moved that far. */
-    const turnWheel = async (distance: number) => {
-      const from = await page.evaluate(() => scrollY);
-      await page.mouse.wheel(0, distance);
-      await expect
-        .poll(() => page.evaluate(() => Math.round(scrollY)))
-        .toBe(Math.round(from + distance));
-    };
-    await turnWheel(500);
-    await expectGone(page);
-    await turnWheel(-110);
-    await turnWheel(5);
-    await turnWheel(-110);
-    // 215px up in all. Two frames, for a bar that would come back too early.
-    await page.evaluate(
-      () =>
-        new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(resolve)),
-        ),
-    );
-    await expectGone(page);
-    await turnWheel(-5);
-    await expectShown(page);
-  });
+  // In a window under 880px high, a quarter of it is less than 220px.
+  for (const { viewport, enough, half } of [
+    { viewport: { width: 390, height: 900 }, enough: 220, half: 110 },
+    { viewport: { width: 844, height: 390 }, enough: 97.5, half: 50 },
+  ]) {
+    test(`stays away on a small scroll up, until ${enough}px in all, at ${viewport.width} × ${viewport.height}`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(
+        browserName !== "chromium",
+        "Playwright can't turn a wheel in mobile Safari.",
+      );
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      await expectShown(page);
+      await page.mouse.move(200, 200);
+      /** Turns the wheel, and waits until the page has moved that far. */
+      const turnWheel = async (distance: number) => {
+        const from = await page.evaluate(() => scrollY);
+        await page.mouse.wheel(0, distance);
+        await expect
+          .poll(() => page.evaluate(() => Math.round(scrollY)))
+          .toBe(Math.round(from + distance));
+      };
+      await turnWheel(500);
+      await expectGone(page);
+      await turnWheel(-half);
+      await turnWheel(5);
+      await turnWheel(-half);
+      // Up to 5px short of enough. Two frames, for a bar that would come back too early.
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          ),
+      );
+      await expectGone(page);
+      await turnWheel(-5);
+      await expectShown(page);
+    });
+  }
 
   test("slides for 320ms, slowly at first when it leaves and settling when it returns", async ({
     page,
@@ -529,6 +577,42 @@ test.describe("the bottom bar", () => {
     await scrollWith(page, "ArrowUp");
     await scrollWith(page, "End");
     await expectMarked(page, "Contact");
+  });
+
+  test("stands in one row with its icons centered in a browser without round()", async ({
+    page,
+  }) => {
+    // Such a browser skips every declaration that has it, as it does this name.
+    let replaced = 0;
+    await page.route("**/*.css", async (route) => {
+      const response = await route.fetch();
+      const css = (await response.text()).replace(/\b(round|mod)\(/g, () => {
+        replaced++;
+        return "unknown(";
+      });
+      await route.fulfill({ response, body: css });
+    });
+    await page.goto("/");
+    await expectShown(page);
+    expect(replaced).toBeGreaterThan(0);
+    const bar = (await bottomBarOf(page).boundingBox())!;
+    const items = await sectionLinks(page).evaluateAll((all) =>
+      all.map((link) => {
+        const item = link.getBoundingClientRect();
+        const icon = link.querySelector("svg")!.getBoundingClientRect();
+        return {
+          top: item.top,
+          width: item.width,
+          offCenter: icon.x + icon.width / 2 - (item.x + item.width / 2),
+        };
+      }),
+    );
+    expect(items).toHaveLength(6);
+    for (const { top, width, offCenter } of items) {
+      expect(top).toBeCloseTo(bar.y + 4, 1); // the bar's 1px outline and 3px padding
+      expect(width).toBeCloseTo(59, 0);
+      expect(offCenter).toBeCloseTo(0, 0);
+    }
   });
 
   test("leaves the room a phone asks for, such as an iPhone's home indicator", async ({

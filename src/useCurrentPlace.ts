@@ -21,9 +21,9 @@ export type BarItem = "home" | SectionId | "contact";
  * far. At the very top it's always the hero, even in a window so tall that
  * Projects is past that line. The case study belongs to Projects. Neither
  * marks anything on the 404. After a link to a section, that section stays
- * marked until the visitor scrolls by hand, also where the page ends before it
- * reaches the top, as About does on a tablet. Only the bottom bar marks the hero, as Home, and
- * the footer, as Contact.
+ * marked until the next scroll, also where the page ends before it reaches the
+ * top, as About does on a tablet. Only the bottom bar marks the hero, as Home,
+ * and the footer, as Contact.
  */
 export function useCurrentPlace() {
   const { pathname } = useLocation();
@@ -45,26 +45,43 @@ export function useCurrentPlace() {
   return { section, barItem };
 }
 
-/** The section whose link the visitor just followed, until they scroll by hand. */
+/** The page has stood still for this long: the jump to a section is over. */
+const jumpIsOverAfter = 200; // ms
+
+/**
+ * The section whose link the visitor just followed, until the page scrolls
+ * again: by hand, because Tab moved on to something out of view, or by script.
+ * The jump itself scrolls too, and may glide, so a scroll counts only once the
+ * page has stood still, or after a key or a press that can start one.
+ */
 function useFollowedSection() {
   const location = useLocation();
   // Back, Forward and opening a page go to a place on the page, not to a section.
   const isFollowed = useNavigationType() !== NavigationType.Pop;
-  /** The visit in which the visitor has scrolled by hand. */
+  /** The visit in which the page has scrolled again. */
   const [scrolledIn, setScrolledIn] = useState<typeof location>();
 
   useEffect(() => {
-    let isByHand = false;
-    const stop = onScrollByHand(() => {
-      isByHand = true;
-    });
-    // A press that doesn't scroll changes nothing.
-    function onScroll() {
-      if (isByHand) setScrolledIn(location);
+    let isJumpOver = false;
+    function endJump() {
+      isJumpOver = true;
     }
+    function endJumpOnTab({ key }: KeyboardEvent) {
+      if (key === "Tab") endJump();
+    }
+    let timer = window.setTimeout(endJump, jumpIsOverAfter);
+    function onScroll() {
+      if (isJumpOver) return setScrolledIn(location);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(endJump, jumpIsOverAfter);
+    }
+    const stop = onScrollByHand(endJump);
+    window.addEventListener("keydown", endJumpOnTab);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.clearTimeout(timer);
       stop();
+      window.removeEventListener("keydown", endJumpOnTab);
       window.removeEventListener("scroll", onScroll);
     };
   }, [location]);

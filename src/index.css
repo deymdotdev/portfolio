@@ -658,13 +658,9 @@
     transition-timing-function: ease-in;
   }
 
-  /* Items start and end on whole pixels, and so do the icons in them, or the
-     dots would blur. The up to 5px left over are shared by the two ends. The
-     0.1px is for browsers that make a sixth of 354px a hair under 59px. */
   & ul {
     display: grid;
-    grid-template-columns: repeat(6, round(down, (100% + 0.1px) / 6, 1px));
-    margin-left: round(down, mod(100%, 6px) / 2, 1px);
+    grid-template-columns: repeat(6, 1fr);
   }
   & li {
     position: relative;
@@ -672,7 +668,7 @@
   & a {
     display: grid;
     align-items: center;
-    padding-left: round(down, (100% - 22px) / 2, 1px);
+    padding-left: calc((100% - 22px) / 2); /* centers the icon */
     height: 44px;
     color: var(--color-muted);
     transition: none;
@@ -689,6 +685,19 @@
     }
     &:active {
       color: var(--accent-line);
+    }
+  }
+  /* Items start and end on whole pixels, and so do the icons in them, or the
+     dots would blur. The up to 5px left over are shared by the two ends. The
+     0.1px is for browsers that make a sixth of 354px a hair under 59px.
+     In @supports, because the build drops a plain fallback before round(). */
+  @supports (width: round(down, 1px, 1px)) {
+    & ul {
+      grid-template-columns: repeat(6, round(down, (100% + 0.1px) / 6, 1px));
+      margin-left: round(down, mod(100%, 6px) / 2, 1px);
+    }
+    & a {
+      padding-left: round(down, (100% - 22px) / 2, 1px);
     }
   }
   /* The active mark, on the bar's bottom line. */
