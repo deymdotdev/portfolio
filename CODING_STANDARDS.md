@@ -28,4 +28,4 @@ A test presses Tab, clicks and scrolls, and lets the browser do the rest. Where 
 
 ## A check fails on what it doesn't cover
 
-When a test or check filters, limits or lists what it looks at, anything left out fails or is reported. The reviewer names what each filter leaves out.
+When a test or check filters, limits or lists what it looks at, anything left out fails or is reported. The reviewer names what each filter leaves out. A test that can't run is skipped with a reason, never passed. A test that needs a certain state, such as a dark page, first checks that it has it.

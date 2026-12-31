@@ -19,7 +19,7 @@
   --draw-page-shade: #f0ede7;
   --draw-hi: #3a3733;
   --draw-mid: #8c867d;
-  --draw-lo: #b5afa5;
+  --draw-lo: var(--color-faint-line);
   --draw-faint: #d3cec5;
   --draw-strong: var(--color-ink);
   --draw-shadow: #8a8478;
@@ -28,7 +28,7 @@
   --draw-sun: var(--draw-page);
   --draw-note: var(--draw-shade-1);
 
-  @media (prefers-color-scheme: dark) {
+  @variant dark {
     --draw-top: #232322;
     --draw-shade-0: #131313;
     --draw-shade-1: #171716;
@@ -38,7 +38,6 @@
     --draw-page-shade: #232220;
     --draw-hi: #c9c6c0;
     --draw-mid: #76736d;
-    --draw-lo: #4c4a46;
     --draw-faint: #33322f;
     --draw-strong: #f4f2ee;
     --draw-shadow: #050505;
@@ -431,10 +430,9 @@
   --draw-strong: var(--rest-mid);
   --draw-mid: var(--rest-lo);
   --draw-lo: var(--rest-faint);
-}
-/* These two follow another tone only in dark mode, so they step back only there. */
-@media (prefers-color-scheme: dark) {
-  .board-svg [data-away] {
+
+  /* These two follow another tone only in dark mode, so they step back only there. */
+  @variant dark {
     --draw-soft: var(--rest-faint);
     --draw-sun: var(--rest-mid);
   }

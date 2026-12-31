@@ -262,7 +262,9 @@ test.describe("keyboard focus", () => {
     for (const control of controls) {
       await page.keyboard.press(isSafari ? "Alt+Tab" : "Tab");
       await expect(control).toBeFocused();
-      const name = await control.innerText();
+      const name = await control.evaluate(
+        (it) => (it.closest("label") ?? it).textContent,
+      );
       expect
         .soft(
           await focusFrameOutside(control),
@@ -293,13 +295,16 @@ test.describe("keyboard focus", () => {
     const size = window ? `at ${window.width} × ${window.height}` : "";
     for (const { path } of pages) {
       test(
-        `Tab shows the whole focus frame on every link and button on ${path} in ${colorScheme} mode ${size}`.trim(),
+        `Tab shows the whole focus frame on every link, button and the theme switch on ${path} in ${colorScheme} mode ${size}`.trim(),
         async ({ page }) => {
           await page.emulateMedia({ colorScheme });
           if (window) await page.setViewportSize(window);
           await page.goto(path);
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-          const controls = page.locator("a, button").filter({ visible: true });
+          // Tab stops once at the theme switch, on the chosen radio button.
+          const controls = page
+            .locator("a, button, input:checked")
+            .filter({ visible: true });
           await expectFocusFrameOnEach(
             page,
             await controls.all(),
@@ -308,6 +313,42 @@ test.describe("keyboard focus", () => {
         },
       );
     }
+  }
+
+  for (const colorScheme of colorSchemes) {
+    test(`the focus frame follows the arrow keys through the theme switch, starting in ${colorScheme} mode`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/");
+      const stop = (name: string) => page.getByRole("radio", { name });
+      const sidesOf = (name: string, mode: "light" | "dark") =>
+        focusFrameSides(page, stop(name), isNear(schemes[mode].focusFrame));
+      const onNoSide = { top: false, bottom: false, left: false, right: false };
+
+      // A click shows no focus frame, also with Shift or Ctrl. The arrow keys
+      // that follow it do.
+      await stop("System").click();
+      await page.keyboard.press("Shift");
+      await page.keyboard.press("Control");
+      expect(await sidesOf("System", colorScheme)).toEqual(onNoSide);
+      // Not on past the last stop: only some browsers go round to the first.
+      for (const [key, name, mode] of [
+        ["ArrowRight", "Dark", "dark"],
+        ["ArrowLeft", "System", colorScheme],
+        ["ArrowLeft", "Light", "light"],
+      ] as const) {
+        await page.keyboard.press(key);
+        await expect(stop(name)).toBeFocused();
+        await expect(stop(name)).toBeChecked();
+        expect(
+          await sidesOf(name, mode),
+          `the focus frame round ${name}`,
+        ).toEqual(onAllSides);
+      }
+      await stop("Dark").click();
+      expect(await sidesOf("Dark", "dark")).toEqual(onNoSide);
+    });
   }
 
   for (const [kind, gap, find] of [
@@ -521,7 +562,7 @@ test.describe("links that stand alone", () => {
         // The sidebar shows only on a wide window.
         if (place === "the sidebar") await page.setViewportSize(desktop);
         await openWithoutLeaving(page, path);
-        // Asked, because Playwright's iPhone says it has a mouse.
+        // The page is asked, because the CSS follows the same answer.
         const hasHover = await page.evaluate(
           () => matchMedia("(hover: hover)").matches,
         );

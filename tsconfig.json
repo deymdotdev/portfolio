@@ -5,6 +5,8 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
+    "allowJs": true,
+    "checkJs": true,
     "types": ["vite/client"],
     "strict": true,
     "noUnusedLocals": true,
@@ -15,5 +17,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src", "public/theme.js"]
 }

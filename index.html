@@ -27,16 +27,9 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta
-      name="theme-color"
-      content="#F4F2EE"
-      media="(prefers-color-scheme: light)"
-    />
-    <meta
-      name="theme-color"
-      content="#171717"
-      media="(prefers-color-scheme: dark)"
-    />
+    <!-- theme.js sets the mode, and this color with it, before the first paint. -->
+    <meta name="theme-color" content="#F4F2EE" />
+    <script src="/theme.js"></script>
     <link
       rel="preload"
       href="/fonts/newsreader-400.woff2"

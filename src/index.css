@@ -1,6 +1,21 @@
 @import "tailwindcss";
 @import "./how-i-work/how-i-work.css" layer(components);
 
+/*
+ * Dark styles: @variant dark in CSS, dark: in a class. They follow the mode
+ * that public/theme.js marks on <html>, which is the visitor's choice or, on
+ * System, the device's setting. Never use prefers-color-scheme for a style: it
+ * would miss the choice. Paper is always light, as when browsers followed the
+ * device: they print no backgrounds, and light text would be lost.
+ */
+@custom-variant dark {
+  @media not print {
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
+      @slot;
+    }
+  }
+}
+
 /* ---------- Fonts: self-hosted, Latin subset (licenses in public/fonts) ---------- */
 
 @font-face {
@@ -87,10 +102,11 @@
   --text-data--line-height: 1.4;
 
   /* Neutrals, light mode. Dark mode overrides them below. */
-  --color-page: #f4f2ee;
+  --color-page: #f4f2ee; /* also in public/theme.js, both modes, and index.html */
   --color-ink: #1c1a18;
   --color-muted: #5c5853;
   --color-hairline: #d9d5ce;
+  --color-faint-line: #b5afa5; /* finer drawing: darker than a hairline */
   --color-card: color-mix(in srgb, var(--color-ink) 4%, transparent);
 
   /*
@@ -123,14 +139,14 @@
   --button-hover-frame: inset 0 0 0 2px var(--color-page);
 }
 
-/* Follows the system setting live, with no script. Light when there's none. */
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  @variant dark {
     color-scheme: dark;
     --color-page: #171717;
     --color-ink: #e9e7e3;
     --color-muted: #a29f99;
     --color-hairline: #333333;
+    --color-faint-line: #4c4a46;
     --accent-line: #d9253d;
     --ring: #d9253d;
     --hover-text: var(--color-ink); /* no red text in dark mode */
@@ -257,7 +273,7 @@
     text-decoration-thickness: 2px;
   }
 
-  /* A plain square outline, for anything but a link or a button. */
+  /* A plain square outline, for anything without the focus frame below. */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
@@ -266,17 +282,25 @@
   /* On keyboard focus the browser scrolls the control into view. This adds the
      focus frame, whose lines end at most 13px above and below it. */
   a,
-  button {
+  button,
+  input {
     scroll-margin-block: 13px;
   }
 
   /*
-   * The focus frame, on links and buttons: a square whose lines cross at the
-   * corners. A control moves it with --cross-gap, the space between itself and
-   * the lines. The focus frame follows the control's box, so a link that can
-   * wrap must be an inline block: a wrapped inline link has no single box.
+   * The focus frame, on links, buttons and a label that holds its input (a
+   * stop of the theme switch): a square whose lines cross at the corners. A
+   * control moves it with --cross-gap, the space between itself and the lines.
+   * The focus frame follows the control's box, so a link that can wrap must be
+   * an inline block: a wrapped inline link has no single box.
+   * data-last-used: see ThemeSwitch.tsx.
    */
-  :is(a, button):focus-visible {
+  :is(
+    a:focus-visible,
+    button:focus-visible,
+    :where(:not([data-last-used="pointer"])) > label:has(:focus-visible),
+    :where([data-last-used="keys"]) > label:has(:focus)
+  ) {
     position: relative;
     outline: none;
 
@@ -298,6 +322,12 @@
     ::after {
       transition: none !important;
     }
+  }
+  /* While public/theme.js changes the mode, so nothing lags behind the page. */
+  [data-theme-changing] *,
+  [data-theme-changing] ::before,
+  [data-theme-changing] ::after {
+    transition: none !important;
   }
 }
 
@@ -572,6 +602,74 @@
 }
 
 /*
+ * The theme switch: three stops on one thin line, with an ink bar on the line
+ * under the chosen one. Each stop is a <label> with its radio button laid over
+ * all of it, see-through, so a press or a finger exploring the screen lands on
+ * the real control. 44px stops in the footer, smaller ones in the sidebar.
+ */
+@utility theme-switch {
+  display: flex;
+  width: fit-content;
+  border-bottom: 1px solid var(--color-faint-line);
+
+  & label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--color-muted);
+    @variant lg {
+      width: 2.125rem;
+      height: 1.75rem;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--accent-line);
+      }
+    }
+    &:active {
+      color: var(--accent-line);
+    }
+    /* Last, so the chosen icon stays ink: choosing it again does nothing. */
+    &:has(:checked) {
+      color: var(--color-ink);
+    }
+    &:has(:checked)::after {
+      content: "";
+      position: absolute;
+      inset: auto 1px -1px;
+      height: 2px;
+      background-color: var(--color-ink);
+    }
+    /* High-contrast mode drops the bar's color: the whole stop is filled instead. */
+    @media (forced-colors: active) {
+      &:has(:checked) {
+        background-color: Highlight;
+      }
+      /* Not on the label: its focus frame would take this color too. */
+      &:has(:checked) svg {
+        color: HighlightText;
+      }
+      &:has(:checked)::after {
+        content: none;
+      }
+    }
+  }
+  & input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    appearance: none;
+    outline: none; /* the focus frame is on the label */
+    cursor: pointer;
+    touch-action: manipulation; /* quick taps don't zoom */
+  }
+}
+
+/*
  * A list in long-form text: a muted en dash before each item. From 640px the
  * dash hangs in the gutter, so the items' text lines up with the paragraphs
  * around it. On phones there is no gutter to hang in, so the list indents.
@@ -627,11 +725,13 @@
     mix-blend-mode: overlay;
     opacity: 0.22;
 
-    @media (prefers-color-scheme: dark) {
-      opacity: 0.3;
-    }
     @media (forced-colors: active), print {
       display: none;
+    }
+  }
+  @variant dark {
+    &::before {
+      opacity: 0.3;
     }
   }
 }

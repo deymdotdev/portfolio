@@ -21,7 +21,7 @@ Read what a task needs. Each fact has one home: point to it instead of copying i
 - context/project-context.md: my private facts and options (see Private sources).
 - CODING_STANDARDS.md: the rules a reviewer applies to every pull request. Read it before writing or reviewing code.
 
-The brief wins on goals, scope and constraints. The newest spec wins on the details of what it covers. If they disagree, tell me.
+The brief wins on goals, scope and constraints. The newest spec wins on the details of what it covers. If they disagree, tell me. If a ticket or spec says something about the site that the code contradicts, tell me before building on it.
 
 ## Visual design
 

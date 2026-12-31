@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Not 4173, Vite's own preview port, so the tests also run while a preview is open.
-const port = 4273;
+// TEST_PORT sets another one, so copies of the site can be tested side by side.
+const port = Number(process.env.TEST_PORT ?? 4273);
 
 export default defineConfig({
   testDir: "./tests",

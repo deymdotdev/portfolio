@@ -101,6 +101,9 @@ export const frame = {
   githubLabel: "GitHub",
   linkedinLabel: "LinkedIn",
   repoLinkLabel: "How I built this",
+  /** The theme switch: its name for screen readers, and one for each icon. */
+  themeLabel: "Theme",
+  themeChoices: { light: "Light", system: "System", dark: "Dark" },
 };
 
 /** The resume link's words. Experience has its own label. */

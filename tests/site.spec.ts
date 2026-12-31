@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { projects } from "../src/content/projects";
-import { pages } from "./pages";
+import { pageColors, pages } from "./pages";
 import { collectPolicyViolations } from "./policyViolations";
 
 // Read straight from vercel.json, not through vercel-headers.ts, which the
@@ -53,6 +53,10 @@ test.describe("accessibility", () => {
         await page.emulateMedia({ colorScheme });
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(page.locator("body")).toHaveCSS(
+          "background-color",
+          pageColors[colorScheme],
+        );
 
         const results = await new AxeBuilder({ page }).analyze();
         const serious = results.violations.filter(

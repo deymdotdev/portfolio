@@ -45,6 +45,12 @@ const readers: Record<string, Reader> = {
 /** Allowed without a metadata check. Any type in neither list fails. */
 const uncheckedTypes = [".woff2", ".txt", ".svg", ".ico", ".json"];
 
+/**
+ * Scripts, allowed one by one and by their full path in public/, because a
+ * script isn't searched for metadata. Any other script fails.
+ */
+const uncheckedScripts = ["theme.js"];
+
 /* ---------- Metadata that can be found as text ---------- */
 
 /** Blocks that can sit among other data, in any kind of file. */
@@ -495,7 +501,10 @@ function problemsWith(path: string, file: Buffer): string[] {
     } catch (error) {
       problems.push(`can't be checked: ${(error as Error).message}`);
     }
-  } else if (!uncheckedTypes.includes(type)) {
+  } else if (
+    !uncheckedTypes.includes(type) &&
+    !uncheckedScripts.includes(path)
+  ) {
     problems.push("is of a type that isn't allowed in public/");
   }
 
@@ -561,7 +570,7 @@ for (const { path, isFile } of entries) {
   if (problems.length > 0) continue;
   const checked = extname(path).toLowerCase() in readers;
   console.log(
-    `✓ public/${path} ${checked ? "has no metadata" : "is a type allowed without a metadata check"}`,
+    `✓ public/${path} ${checked ? "has no metadata" : "is allowed without a metadata check"}`,
   );
 }
 

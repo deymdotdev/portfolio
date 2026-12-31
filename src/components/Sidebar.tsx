@@ -4,6 +4,7 @@ import { EmailContact } from "./EmailContact";
 import { ResumeLink } from "./ResumeLink";
 import { SectionLinks } from "./SectionLinks";
 import { StatusLine } from "./StatusLine";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 /**
  * The frame from 1024px. It stays in view while the page scrolls and scrolls
@@ -63,6 +64,7 @@ export function Sidebar() {
             </a>
           </li>
         </ul>
+        <ThemeSwitch />
       </div>
     </header>
   );

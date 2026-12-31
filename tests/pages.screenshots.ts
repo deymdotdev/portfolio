@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { pages } from "./pages";
+import { pageColors, pages } from "./pages";
 
 // Not part of `npm run check`: playwright.screenshots.config.ts runs this file,
 // and the Screenshots workflow uploads the images from every pull request.
@@ -12,12 +12,11 @@ for (const { name, path } of pages) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-      // Without the emulation above, the "dark" shots would quietly be light.
-      expect(
-        await page.evaluate(
-          () => matchMedia("(prefers-color-scheme: dark)").matches,
-        ),
-      ).toBe(colorScheme === "dark");
+      // Without this, a "dark" shot could quietly be of a light page.
+      await expect(page.locator("body")).toHaveCSS(
+        "background-color",
+        pageColors[colorScheme],
+      );
 
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
