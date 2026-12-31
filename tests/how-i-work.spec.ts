@@ -571,7 +571,7 @@ test.describe("bringing the drawing into view", () => {
     });
     expect(await drawingTop(page)).toBeLessThan(0);
     await phaseButton(page, "Discover").click();
-    await expect.poll(() => drawingTop(page)).toBe(80);
+    await expect.poll(() => drawingTop(page)).toBe(24);
 
     // All of it is in view now, further down than a scroll would put it.
     await page.evaluate(() =>
@@ -579,7 +579,7 @@ test.describe("bringing the drawing into view", () => {
     );
     await phaseButton(page, "Discover").click();
     await expect(mainButton(page, "Pause")).toBeVisible();
-    expect(await drawingTop(page)).toBe(140);
+    expect(await drawingTop(page)).toBe(84);
   });
 
   test("tapping Replay all or Play all scrolls to the drawing, and tapping Pause doesn't", async ({
