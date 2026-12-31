@@ -15,3 +15,12 @@ export const pages = [
     title: "Page not found · Mhel Gruezo",
   },
 ];
+
+/**
+ * The page's background in each mode, as a browser gives it. A test that needs
+ * a dark page checks this: a dark device alone doesn't prove that it got one.
+ */
+export const pageColors = {
+  light: "rgb(244, 242, 238)", // #F4F2EE
+  dark: "rgb(23, 23, 23)", // #171717
+};

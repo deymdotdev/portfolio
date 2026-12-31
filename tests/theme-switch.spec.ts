@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { pages } from "./pages";
+import { pageColors, pages } from "./pages";
 import { collectPolicyViolations } from "./policyViolations";
 import { desktop, phone, sidebarOf } from "./steps";
 
@@ -12,7 +12,7 @@ import { desktop, phone, sidebarOf } from "./steps";
  */
 const looks = {
   light: {
-    page: "rgb(244, 242, 238)", // #F4F2EE
+    page: pageColors.light,
     text: "rgb(28, 26, 24)", // #1C1A18
     drawing: "rgb(251, 250, 247)", // #FBFAF7
     grain: "0.22",
@@ -20,7 +20,7 @@ const looks = {
     scrollbars: "light",
   },
   dark: {
-    page: "rgb(23, 23, 23)", // #171717
+    page: pageColors.dark,
     text: "rgb(233, 231, 227)", // #E9E7E3
     drawing: "rgb(35, 35, 34)", // #232322
     grain: "0.3",
@@ -67,6 +67,53 @@ async function expectPageColor(page: Page, mode: Mode) {
     "background-color",
     looks[mode].page,
   );
+}
+
+/**
+ * Skips a test about hover where the page's own (hover: hover) rules are off.
+ * A browser without touch must have hover, so it never skips these tests.
+ */
+async function needsHover(page: Page) {
+  const hasHover = await page.evaluate(
+    () => matchMedia("(hover: hover)").matches,
+  );
+  if (!test.info().project.use.hasTouch) {
+    expect(hasHover, "a browser without touch has hover").toBe(true);
+  }
+  test.skip(!hasHover, "This touch screen has no hover.");
+}
+
+/** The browser bar's color and the page's, both as the browser gives them. */
+function barAndPage(page: Page) {
+  return page.evaluate(() => {
+    const bar = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    )!;
+    const sample = document.body.appendChild(document.createElement("i"));
+    sample.style.color = bar.content;
+    const { color } = getComputedStyle(sample);
+    sample.remove();
+    return {
+      bar: color,
+      page: getComputedStyle(document.body).backgroundColor,
+    };
+  });
+}
+
+/** How strongly two "rgb(…)" colors contrast, from 1 to 21, as WCAG counts it. */
+function contrast(...colors: [string, string]) {
+  const [dark, light] = colors
+    .map((color) => {
+      const [red, green, blue] = color.match(/[\d.]+/g)!.map((channel) => {
+        const share = Number(channel) / 255;
+        return share <= 0.04045
+          ? share / 12.92
+          : ((share + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    })
+    .sort((a, b) => a - b);
+  return (light + 0.05) / (dark + 0.05);
 }
 
 test.describe("the choice", () => {
@@ -125,17 +172,20 @@ test.describe("the choice", () => {
     await expectLook(page, "light");
   });
 
-  test("changes the drawing and the links at once with the page, and their hover fades stay", async ({
-    page,
-  }) => {
-    // Opened with reduced motion, the drawing is finished: it answers pointing
-    // only at a phase that is already drawn.
+  /** Opens the home page with fades on, after reduced motion finished the drawing. */
+  async function openWithFades(page: Page) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await expect(
       page.getByRole("button", { name: "Replay all" }),
     ).toBeVisible();
     await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+
+  test("changes the drawing and the links at once with the page", async ({
+    page,
+  }) => {
+    await openWithFades(page);
     // Right after the switch's own code has run: what has started to fade.
     await page.evaluate(() =>
       window.addEventListener("change", () => {
@@ -150,11 +200,15 @@ test.describe("the choice", () => {
       await expectLook(page, name === "Dark" ? "dark" : "light");
       await page.evaluate(() => delete document.documentElement.dataset.fades);
     }
+  });
 
-    // Playwright's iPhone says it has a mouse, so the page is asked.
-    if (!(await page.evaluate(() => matchMedia("(hover: hover)").matches))) {
-      return;
-    }
+  test("leaves the hover fades of the links and the drawing on", async ({
+    page,
+  }) => {
+    // The drawing answers pointing only at a phase that is already drawn.
+    await openWithFades(page);
+    await needsHover(page);
+    await stop(page, "Dark").check();
     for (const [fading, hovered] of [
       [
         page.getByRole("link", { name: "Read the case study" }),
@@ -284,6 +338,29 @@ test("no style in the built stylesheet asks the device for its mode, or uses lig
   }
 });
 
+for (const mode of ["light", "dark"] as const) {
+  // The color is written in index.html, theme.js and index.css.
+  test(`the browser bar has exactly the page's color in ${mode} mode`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: mode });
+    await page.goto("/");
+    const colors = await barAndPage(page);
+    expect(colors.page).toBe(pageColors[mode]);
+    expect(colors.bar).toBe(colors.page);
+  });
+}
+
+test("the browser bar has the page's color when theme.js doesn't load", async ({
+  page,
+}) => {
+  await page.route("**/theme.js", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const colors = await barAndPage(page);
+  expect(colors.bar).toBe(colors.page);
+});
+
 test("the dark mode prints with dark text, because paper has no dark background", async ({
   page,
 }) => {
@@ -343,7 +420,7 @@ test.describe("the look", () => {
       },
     ],
   ] as const) {
-    test(`in ${mode} mode the chosen icon is ink over a 2px ink bar, the others are grey, and hover is the accent`, async ({
+    test(`in ${mode} mode the chosen icon is ink over a 2px ink bar, and the others are grey`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: mode });
@@ -365,37 +442,64 @@ test.describe("the look", () => {
       const chosen = [ink, `2px ${ink}`];
       const other = [grey, "no bar"];
       await expect.poll(stops).toEqual([other, chosen, other]);
+    });
 
-      // Playwright's iPhone says it has a mouse, so the page is asked.
-      if (await page.evaluate(() => matchMedia("(hover: hover)").matches)) {
-        await stop(page, "Light").hover();
-        await expect.poll(stops).toEqual([[accent, "no bar"], chosen, other]);
-      }
+    test(`in ${mode} mode an icon turns accent on hover, but the chosen one stays ink`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: mode });
+      await page.goto("/");
+      await needsHover(page);
+      const icon = (name: "Light" | "System") =>
+        page.locator("label", { has: stop(page, name) }).locator("path");
+      await stop(page, "Light").hover();
+      await expect(icon("Light")).toHaveCSS("fill", accent);
+      await stop(page, "System").hover();
+      await expect(icon("System")).toHaveCSS("fill", ink);
+      await expect(icon("Light")).toHaveCSS("fill", grey);
     });
   }
 
-  test("in high-contrast mode, only the chosen stop is filled", async ({
+  test("in high-contrast mode, only the chosen stop is filled, and its icon stands out on the fill", async ({
     page,
     browserName,
   }) => {
     test.skip(browserName !== "chromium", "Only Chromium can imitate it.");
-    await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
-    await page.goto("/");
-    const fills = () =>
+    const stops = () =>
       page.getByRole("radio").evaluateAll((radios) => {
-        // The system's own colors, as this browser paints them.
+        // The system's own color, as this browser paints it.
         const sample = document.body.appendChild(document.createElement("i"));
         sample.style.backgroundColor = "Highlight";
         const highlight = getComputedStyle(sample).backgroundColor;
         sample.remove();
-        return radios.map(
-          (radio) =>
-            getComputedStyle(radio.parentElement!).backgroundColor ===
-            highlight,
-        );
+        return radios.map((radio) => {
+          const label = radio.parentElement!;
+          const fill = getComputedStyle(label).backgroundColor;
+          const icon = getComputedStyle(label.querySelector("path")!).fill;
+          return { isFilled: fill === highlight, fill, icon };
+        });
       });
-    expect(await fills()).toEqual([false, true, false]);
-    await stop(page, "Dark").check();
-    expect(await fills()).toEqual([false, false, true]);
+    // The system's colors differ in each mode.
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ forcedColors: "active", colorScheme });
+      await page.goto("/");
+      for (const [name, place] of [
+        ["System", 1],
+        ["Dark", 2],
+        ["Light", 0],
+      ] as const) {
+        await stop(page, name).check();
+        const all = await stops();
+        expect(all.map(({ isFilled }) => isFilled)).toEqual(
+          [0, 1, 2].map((i) => i === place),
+        );
+        // What WCAG asks of an icon.
+        const { fill, icon } = all[place];
+        expect(
+          contrast(fill, icon),
+          `${name}'s icon ${icon} on ${fill}`,
+        ).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 });
