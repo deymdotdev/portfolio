@@ -400,7 +400,7 @@ test.describe("links that stand alone", () => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       const highlights = await page
-        .locator("a, button, input")
+        .locator("a, button, summary, input")
         .filter({ visible: true })
         .evaluateAll((all) =>
           all.map((it) =>

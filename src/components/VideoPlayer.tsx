@@ -60,12 +60,13 @@ export function VideoPlayer({ video }: { video: CaseStudyVideo }) {
             <button
               type="button"
               className="video-cover"
-              aria-label={`${caseStudyPage.playLabel}: ${video.name}, ${video.length}`}
+              // The words on it come first, for a visitor who says them aloud.
+              aria-label={`${caseStudyPage.playLabel} ${video.length}: ${video.name}`}
               onClick={start}
             >
               <span>
                 <Triangle />
-                {caseStudyPage.playLabel}
+                {caseStudyPage.playLabel}{" "}
                 <span className="font-mono text-data font-normal text-muted">
                   {video.length}
                 </span>

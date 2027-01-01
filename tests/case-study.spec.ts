@@ -492,7 +492,7 @@ test.describe("the rows of screens", () => {
 test.describe("the video", () => {
   const playButton = (page: Page) =>
     page.getByRole("button", {
-      name: "Play video: The app at work, from a client’s answers to a first draft, 1:15",
+      name: "Play video 1:15: The app at work, from a client’s answers to a first draft",
       exact: true,
     });
   const player = (page: Page) =>
@@ -599,9 +599,11 @@ test.describe("the video", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
+    let isHeld = false;
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route("**/video/capstone-cover.webp", async (route) => {
+      isHeld = true;
       await held;
       await route.continue();
     });
@@ -612,11 +614,43 @@ test.describe("the video", () => {
       return { width: Math.round(width), height: Math.round(height) };
     };
     const size = { width: 768, height: 432 };
+    const next = page.getByRole("heading", { name: "The problem" });
+    const nextTop = async () =>
+      (await next.boundingBox())!.y + (await scrollY(page));
+    // The browser has asked for the cover, and it isn't there yet.
+    await playButton(page).scrollIntoViewIfNeeded();
+    await expect.poll(() => isHeld).toBe(true);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const before = await nextTop();
     expect(await sizeOf(playButton(page))).toEqual(size);
     release();
     await playButton(page).click();
     await expect(player(page)).toBeVisible();
     expect(await sizeOf(player(page))).toEqual(size);
+    expect(await nextTop()).toBeCloseTo(before, 0);
+  });
+
+  test("its text version answers hover with the block, and opens with the keyboard", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(path);
+    const summary = textVersion(page).locator("summary");
+    const words = summary.locator("span");
+    const block = "rgb(96, 16, 26)"; // #60101A
+    await expect(words).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    if (!test.info().project.use.hasTouch) {
+      await summary.hover();
+      await expect(words).toHaveCSS("background-color", block);
+      await page.mouse.move(0, 0);
+      await expect(words).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    }
+    while (!(await summary.evaluate((it) => it === document.activeElement))) {
+      await pressTab(page);
+    }
+    await expect(words).toHaveCSS("background-color", block);
+    await page.keyboard.press("Enter");
+    await expect(textVersion(page).locator("li").first()).toBeVisible();
   });
 
   for (const { place, width, height, isFullScreen } of [
@@ -644,14 +678,13 @@ test.describe("the video", () => {
         player(page).evaluate((it) => document.fullscreenElement === it);
       if (isFullScreen) await expect.poll(isFull).toBe(true);
       else {
-        // Full screen would start with the press, before the video gets going.
-        await expect
-          .poll(() =>
-            player(page).evaluate(
-              (it) => (it as HTMLVideoElement).networkState,
-            ),
-          )
-          .not.toBe(0);
+        // Full screen could still be on its way, so wait for one started here:
+        // the browser answers them in order.
+        await page.evaluate(() => document.body.requestFullscreen());
+        const first = () =>
+          page.evaluate(() => document.fullscreenElement?.localName);
+        expect(await first()).toBe("body");
+        await page.evaluate(() => document.exitFullscreen());
         expect(await isFull()).toBe(false);
       }
     });
