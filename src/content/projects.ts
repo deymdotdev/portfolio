@@ -16,6 +16,8 @@ export interface Project {
   status: ProjectStatus;
   /** The formal title, word for word: the grey line under the case study's title. */
   fullTitle?: string;
+  /** The company it was built for, as the full title spells it. */
+  client?: string;
   /** No end year means the project is still going. */
   years?: { start: number; end?: number };
   role?: string;
@@ -54,6 +56,7 @@ export const projects: Project[] = [
     status: "Finished",
     fullTitle:
       "AI-Driven Website Content Generator and Personalized Template Selection Hub for BoydTech Design",
+    client: "BoydTech Design",
     years: { start: 2024, end: 2025 },
     role: "Sole developer",
     tools: ["PHP", "MySQL", "Bootstrap", "Gemini API"],

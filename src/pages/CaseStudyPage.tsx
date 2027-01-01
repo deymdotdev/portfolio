@@ -71,7 +71,7 @@ export function CaseStudyPage({
             </h1>
             {project.fullTitle && (
               <p className="mt-4 font-heading text-small text-balance text-muted">
-                {project.fullTitle}
+                <FullTitle {...project} />
               </p>
             )}
           </hgroup>
@@ -179,12 +179,27 @@ function TextBlock({ block }: { block: Text }) {
     // removed, and Tailwind removes them.
     <ul
       role="list"
+      // Tool names are brand names: not for auto-translation.
+      translate={block.isNames ? "no" : undefined}
       className={`case-study-list max-w-[65ch] ${block.isNames ? "list-of-names" : ""}`}
     >
       {block.list.map((item) => (
         <li key={item}>{item}</li>
       ))}
     </ul>
+  );
+}
+
+/** The full title, word for word. The client's name in it is not for auto-translation. */
+function FullTitle({ fullTitle = "", client }: Project) {
+  const start = client ? fullTitle.indexOf(client) : -1;
+  if (!client || start === -1) return fullTitle;
+  return (
+    <>
+      {fullTitle.slice(0, start)}
+      <span translate="no">{client}</span>
+      {fullTitle.slice(start + client.length)}
+    </>
   );
 }
 

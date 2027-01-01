@@ -47,6 +47,10 @@ test.describe("case study", () => {
       { exact: true },
     );
     await expect(fullTitle).toBeVisible();
+    await expect(fullTitle.getByText("BoydTech Design")).toHaveAttribute(
+      "translate",
+      "no",
+    );
     await expect(fullTitle).toHaveCSS("font-size", "14px");
     await expect(fullTitle).toHaveCSS("color", "rgb(92, 88, 83)"); // #5C5853
     await expect(
@@ -250,6 +254,10 @@ test("the full Tools list names all eight, in two columns on phones only", async
     await page.setViewportSize({ width, height: 800 });
     await page.goto(path);
     const items = partOf(page, "Tools").getByRole("listitem");
+    // Brand names: automatic translation leaves them alone.
+    await expect(
+      partOf(page, "Tools").locator("ul[translate=no]"),
+    ).toBeVisible();
     await expect(items).toHaveText([
       "PHP",
       "MySQL",
@@ -260,6 +268,12 @@ test("the full Tools list names all eight, in two columns on phones only", async
       "Gemini 2.5 Flash",
       "cPanel",
     ]);
+    // "Gemini 2.5 Flash" is as tall as "HTML": it stays on one line.
+    const heights = await items.evaluateAll((all) =>
+      all.map((item) => item.getBoundingClientRect().height),
+    );
+    expect(heights[6], `at ${width}px`).toBe(heights[2]);
+    await expectNoSidewaysScroll(page);
     const starts = await items.evaluateAll((all) =>
       all.map((item) => Math.round(item.getBoundingClientRect().left)),
     );
