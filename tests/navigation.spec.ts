@@ -301,23 +301,26 @@ test.describe("the bottom bar", () => {
     const slideAfter = async (key: string) => {
       // In place before the key is pressed. It looks when the bar changes, and
       // not at "transitionrun": that can arrive when the slide is already over.
-      const recorder = await bottomBarOf(page).evaluateHandle((bar) => {
-        const started = new Promise<Animation>((resolve) => {
+      const measured = await bottomBarOf(page).evaluateHandle((bar) => {
+        const started = new Promise<Animation[]>((resolve) => {
           const observer = new MutationObserver(() => {
-            const [slide] = bar.getAnimations();
-            if (!slide) return;
+            const slides = bar.getAnimations();
+            if (slides.length === 0) return;
             observer.disconnect();
-            slide.pause();
-            resolve(slide);
+            for (const slide of slides) slide.pause();
+            resolve(slides);
           });
           observer.observe(bar, { attributes: true });
         });
         const measure = async () => {
-          const slide = await started;
-          const duration = Number(slide.effect!.getTiming().duration);
+          const slides = await started;
+          const durations = slides.map((it) =>
+            Number(it.effect!.getTiming().duration),
+          );
+          const [slide] = slides;
           const places = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((tenth) => {
             const time = tenth / 10;
-            slide.currentTime = time * duration;
+            slide.currentTime = time * durations[0];
             const { bottom } = bar.getBoundingClientRect();
             return { time, below: bottom - (innerHeight - 12) };
           });
@@ -325,12 +328,12 @@ test.describe("the bottom bar", () => {
           slide.currentTime = 0;
           slide.play();
           await slide.finished;
-          return { duration, places };
+          return { durations, places };
         };
         return { done: measure() };
       });
       await page.keyboard.press(key);
-      return recorder.evaluate(({ done }) => done);
+      return measured.evaluate(({ done }) => done);
     };
     // All the way is 88px: its own 52px, the 12px under it and 24px of shadow.
     // `even` is where a slide at one speed would be: both slides stay above it,
@@ -339,14 +342,15 @@ test.describe("the bottom bar", () => {
       ["PageDown", (time: number) => 88 * time, expectGone],
       ["End", (time: number) => 88 * (1 - time), expectShown],
     ] as const) {
-      const { duration, places } = await slideAfter(key);
-      expect(duration).toBe(320);
-      expect(places).toHaveLength(9);
+      const { durations, places } = await slideAfter(key);
+      // One slide, and no other animation on the bar itself.
+      expect(durations).toEqual([320]);
       for (const { time, below } of places) {
         expect(below).toBeGreaterThan(0);
         expect(below).toBeLessThan(even(time) - 1);
       }
       await expectEnd(page);
+      await waitUntilStill(page);
     }
 
     await page.emulateMedia({ reducedMotion: "reduce" });
