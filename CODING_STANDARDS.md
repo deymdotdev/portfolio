@@ -20,7 +20,7 @@ A test looks for the wanted result itself, on the element it names. "Something c
 
 ## A new test is seen failing
 
-Before a new test counts, break the feature it covers and see the test fail, in each browser it runs in. Then put the feature back.
+Before a new test counts, break the feature it covers and see the test fail, in each browser it runs in. Break it in a separate copy, such as a git worktree, so that no broken file can be committed or reviewed. Name what was broken in the pull request description.
 
 **Why:** a test that has only ever passed may not be able to fail.
 
