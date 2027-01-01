@@ -48,6 +48,10 @@ Before adding a tool, explain what problem it solves here and wait for my OK. A 
 
 While fixing, run the tests for what changed and `npm run check:code`. Name the whole test file, such as `tests/projects.spec.ts`: a shorter filter also matches the folder path and can run every test. Run `npm run check` once before the first push. GitHub runs it on every push.
 
+When a change adds or alters what a page shows, also run `tests/site.spec.ts`: it holds the accessibility checks.
+
+Give each reviewer or second copy that runs browser tests its own `TEST_PORT`, and stop its server afterwards.
+
 Before each push, run code-review on the commits it hasn't covered yet.
 
 When a change touches swiping, scrolling or window height, give me a short list of things to try on my phone and tablet before you polish the tests and the pull request. The test browsers can't imitate all of it.
