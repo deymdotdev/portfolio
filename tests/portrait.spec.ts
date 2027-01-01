@@ -198,9 +198,10 @@ test.describe("portrait", () => {
     });
   }
 
-  // The portrait is largest at 1024px, and has another place there. The markers
-  // are counted apart from the sketch's lines, or nothing would tell that they
-  // are there. Those of the page lines lie on the cards, so they have no number.
+  // The portrait is largest at 1024px, and has another place there. The sketch's
+  // markers are counted apart from its lines, so that they can't go missing
+  // unseen. Those of the page lines could: they lie on the cards, outside this
+  // picture. tests/page-lines.spec.ts checks that they are there.
   for (const [what, shown, viewport, fewest] of [
     ["line of the sketch", ".portrait-stroke", desktop, 1000],
     ["marker of the sketch", ".portrait-marker", desktop, 200],

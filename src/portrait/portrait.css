@@ -8,8 +8,9 @@
  * every side. To show where each number comes from, a place in a layer is
  * written as the layer's own offset plus x or y.
  *
- * The sizes that the code needs too come from sketch.ts, through Portrait.tsx:
- * --box-width, --picture-*, --marker-size and --sheet-*.
+ * The sizes that the code needs too come from there: --box-width, --picture-*,
+ * --marker-size and --sheet-* through Portrait.tsx, and --hero-gap, the space
+ * between the words and this column, from Hero.tsx.
  */
 
 .portrait {
@@ -44,7 +45,7 @@
   /* The left fades start where the words' column ends, so nothing reaches it.
      They are over by x = 60 at the latest, which shortens them from 1024 to
      1115px: the owner then stays at full strength. */
-  --words-end: calc(-1 * (--spacing(12) + var(--inset) + var(--x)));
+  --words-end: calc(-1 * (var(--hero-gap) + var(--inset) + var(--x)));
 
   position: relative; /* for the page lines */
   width: var(--width);
@@ -52,7 +53,8 @@
 }
 
 /* The part that answers the pointer: what shows of the photo, from top to
-   bottom. No z-index, opacity or transform here or around it: the photo must blend with the page itself. */
+   bottom. No z-index, opacity or transform here or around it: the photo must
+   blend with the page itself. */
 .portrait-picture {
   position: relative;
   top: calc(-1 * var(--picture-raised));
@@ -230,7 +232,7 @@
   animation: draw-stroke 900ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
 }
 
-/* The same size in every window: 7px squares with 1px lines. */
+/* The same size in every window. */
 .portrait-marker {
   position: absolute;
   left: calc(var(--left) + var(--mark-x) * var(--u) - var(--marker-size) / 2);

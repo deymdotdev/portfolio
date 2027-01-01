@@ -4,7 +4,6 @@ import {
   boxWidth,
   drawRoom,
   markers,
-  markerSize,
   picture,
   sheet,
   type Stroke,
@@ -97,7 +96,11 @@ function PortraitPicture() {
   );
 }
 
-/** The sizes that portrait.css shares with the code (sketch.ts). */
+/** How wide and high a marker is with its crossing lines, in px. Its drawing below fits this. */
+const markerSize = 15;
+const markerView = `${-markerSize / 2} ${-markerSize / 2} ${markerSize} ${markerSize}`;
+
+/** The sizes that portrait.css shares with the code, which is their one home. */
 const sizes = {
   "--box-width": boxWidth,
   "--picture-top": picture.top,
@@ -109,8 +112,6 @@ const sizes = {
   "--sheet-width": sheet.width,
   "--sheet-height": sheet.height,
 } as CSSProperties;
-
-const markerView = `${-markerSize / 2} ${-markerSize / 2} ${markerSize} ${markerSize}`;
 
 /** A marker, in px: a 7px square, whose lines run on 3.5px past its corners. */
 const square = "M-3.5-3.5h7v7h-7z";
