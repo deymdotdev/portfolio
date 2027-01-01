@@ -150,6 +150,10 @@
   --accent-fill: #60101a;
   --on-fill: #f4f2ee;
   --button-hover-frame: inset 0 0 0 2px var(--color-page);
+  --screen-dimming: none;
+  /* Around an opened screen: a step darker than the page, so that a white
+     screen stands out. In dark mode, the page color. */
+  --viewer-around: color-mix(in srgb, var(--color-ink) 13%, var(--color-page));
 }
 
 :root {
@@ -167,6 +171,9 @@
     --accent-fill: #841524;
     --on-fill: #e9e7e3;
     --button-hover-frame: none;
+    /* So that a bright screen doesn't glare. */
+    --screen-dimming: brightness(0.86);
+    --viewer-around: var(--color-page);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -189,6 +196,22 @@
   @media (prefers-reduced-motion: no-preference) {
     html[data-jump] {
       scroll-behavior: smooth;
+    }
+  }
+
+  /* The page stands still behind the viewer. ScreenViewer.tsx sets the mark
+     where a scrollbar takes up room, as on Windows: its room then stays, so
+     nothing moves sideways. The viewer can't cover that strip, so the page's
+     own background gives it the viewer's color. */
+  html:has(.screen-viewer[open]) {
+    overflow: hidden;
+    &[data-scrollbar-room] {
+      scrollbar-gutter: stable;
+      background-color: color-mix(
+        in srgb,
+        var(--viewer-around) 97%,
+        var(--color-page)
+      );
     }
   }
 
@@ -914,7 +937,7 @@
     }
 
     & > li {
-      flex: none;
+      flex: var(--item-grow, 0) 0 auto;
       width: var(--item-width, var(--picture-width));
       scroll-snap-align: start;
     }
@@ -967,39 +990,44 @@
     display: flex;
   }
 
-  & button {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 1px solid var(--color-mid-line);
-    --cross-gap: 4px; /* 3px, and the border */
+  & .square-button {
     background-color: var(--color-page);
-    color: var(--color-ink);
-    cursor: pointer;
-    touch-action: manipulation; /* quick taps don't zoom */
+  }
+}
 
-    &[aria-disabled="true"] {
-      border-color: var(--color-hairline);
-      color: var(--color-faint-line);
-      cursor: default;
-      /* High-contrast mode keeps only its own colors. */
-      @media (forced-colors: active) {
-        border-color: GrayText;
-        color: GrayText;
-      }
+/* A small square button with an icon: SquareButton.tsx. 32px unless --size is set. */
+@utility square-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--size, 32px);
+  height: var(--size, 32px);
+  border: 1px solid var(--color-mid-line);
+  --cross-gap: 4px; /* 3px, and the border */
+  color: var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation; /* quick taps don't zoom */
+
+  &[aria-disabled="true"] {
+    border-color: var(--color-hairline);
+    color: var(--color-faint-line);
+    cursor: default;
+    /* High-contrast mode keeps only its own colors. */
+    @media (forced-colors: active) {
+      border-color: GrayText;
+      color: GrayText;
     }
-    &:not([aria-disabled="true"]) {
-      @media (hover: hover) {
-        &:hover {
-          border-color: var(--accent-line);
-          color: var(--hover-text);
-        }
-      }
-      &:active {
+  }
+  &:not([aria-disabled="true"]) {
+    @media (hover: hover) {
+      &:hover {
         border-color: var(--accent-line);
         color: var(--hover-text);
       }
+    }
+    &:active {
+      border-color: var(--accent-line);
+      color: var(--hover-text);
     }
   }
 }
@@ -1016,6 +1044,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      filter: var(--screen-dimming);
     }
     /* The outline, over the picture so that it shows on a bright one too. */
     &::after {
@@ -1084,7 +1113,7 @@
 }
 
 /*
- * The link that lies over a whole picture-item. Its box holds the title too,
+ * The link or button that lies over a whole picture-item. Its box holds the title too,
  * but the label, the accent lines and the focus frame keep to the picture.
  */
 @utility picture-cover {
@@ -1092,8 +1121,10 @@
   inset: 0;
   display: grid;
   grid-template-rows: var(--picture-height);
+  align-content: start; /* a button would center the picture's row in its box */
   place-items: center;
   text-decoration-line: none;
+  cursor: pointer;
   touch-action: manipulation; /* quick taps don't zoom */
 
   & > span {
@@ -1136,12 +1167,232 @@
   }
   &:active > span,
   &:active::after,
-  &:focus-visible > span {
+  &:focus-visible:not([data-quiet-focus]) > span {
     visibility: visible;
   }
   /* One set of lines at a time. */
-  &:focus-visible::after {
+  &:focus-visible:not([data-quiet-focus])::after {
     visibility: hidden;
+  }
+  /* The viewer closed after a click or a tap: focus is back, unseen. */
+  &[data-quiet-focus]::before {
+    content: none;
+  }
+}
+
+/*
+ * The viewer: one screen, large, over the page. ScreenViewer.tsx. Every screen
+ * has the same size and place. From 640px the page stays faintly visible, and
+ * the words and buttons lie in the space that is kept free above the screen.
+ * Below that the background is solid, the title, the count and Close are one
+ * row with the grey line under it, and the screen gets all the space below.
+ * Previous and Next stand beside the grey line, but not on phones. With large
+ * text the words can need more: then they push the screen down.
+ */
+@utility screen-viewer {
+  --above: 5.5rem;
+  --under: 5.5rem;
+  --beside: 1.5rem;
+
+  position: fixed;
+  inset: 0;
+  container-type: inline-size; /* 100cqw is its width without a scrollbar */
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  display: grid;
+  /* At least a small picture, for a very low window. */
+  grid-template-rows: max-content minmax(calc(10rem * 9 / 16), 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: var(--under);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  outline: none; /* it takes focus only when it opens; the buttons show theirs */
+  color: var(--color-ink);
+  background-color: color-mix(in srgb, var(--viewer-around) 97%, transparent);
+  @variant max-sm {
+    --above: 0px;
+    /* More on an iPhone, for its home bar. */
+    --under: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    grid-template-rows: max-content minmax(10rem, 1fr);
+    background-color: var(--viewer-around);
+  }
+  &::backdrop {
+    background: none;
+  }
+
+  & header {
+    min-height: var(--above);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    align-content: start;
+    column-gap: --spacing(6);
+    padding: --spacing(4) max(var(--beside), env(safe-area-inset-right, 0px)) 0
+      max(var(--beside), env(safe-area-inset-left, 0px));
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    @variant max-sm {
+      align-items: start;
+      padding-top: --spacing(6);
+      padding-bottom: --spacing(3);
+    }
+  }
+  & .viewer-words {
+    display: grid;
+    grid-template: "title count" "line count" / minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: --spacing(6);
+
+    /* No wider than the words: a click beside them closes the viewer. */
+    & > p {
+      width: fit-content;
+    }
+    & > :nth-child(1) {
+      grid-area: title;
+    }
+    & > :nth-child(2) {
+      grid-area: line;
+    }
+    & > :nth-child(3) {
+      grid-area: count;
+    }
+    @variant max-sm {
+      grid-area: 1 / 1 / 2 / -1;
+      /* The last column is under Close, which lies over this box. */
+      grid-template: "title count ." "line line line" / minmax(0, 1fr) auto 30px;
+      column-gap: 0;
+      & > :nth-child(2) {
+        align-self: start;
+      }
+    }
+    /* A very narrow phone: room for two lines, so the screens stay in place. */
+    @media (width < 22rem) {
+      grid-template-rows: auto minmax(2lh, auto);
+    }
+    /* Large text on a phone: the title needs the whole row. */
+    @media (width < 17rem) {
+      grid-template: "title ." "line line" "count count" / minmax(0, 1fr) 30px;
+    }
+  }
+  & .viewer-buttons {
+    display: flex;
+    gap: --spacing(2);
+    --size: 2.75rem;
+    @variant max-sm {
+      grid-area: 1 / 2;
+      /* In px, as its icon is. The icon lies on the margin, in the title's row,
+         and the box round it for the finger reaches past both. */
+      --size: 44px;
+      margin: calc((1lh - var(--size)) / 2) -14px;
+      margin-left: 0;
+
+      & .square-button {
+        border-width: 0;
+        --cross-gap: 3px;
+      }
+    }
+  }
+  /* Previous and Next beside the grey line, under Close. The line keeps clear
+     of them, with room for two lines, so that nothing moves when one wraps. */
+  @variant max-sm {
+    & header[data-buttons] {
+      & .viewer-words {
+        grid-template-rows: auto minmax(44px, auto);
+        & > :nth-child(2) {
+          min-height: 2lh;
+          margin-right: 86px;
+        }
+      }
+      & .viewer-buttons {
+        align-self: stretch;
+        margin-bottom: 0;
+        display: grid;
+        grid-template: ". close" 1fr "back on" auto / auto auto;
+        gap: 0;
+        & > :nth-child(1) {
+          grid-area: back;
+        }
+        & > :nth-child(2) {
+          grid-area: on;
+        }
+        & > :nth-child(3) {
+          grid-area: close;
+        }
+      }
+    }
+  }
+  @media (width < 22rem) {
+    & header[data-buttons] .viewer-words > :nth-child(2) {
+      min-height: 3lh;
+    }
+  }
+  /* Large text in a narrow window: the two buttons get a row of their own. */
+  @media (width < 17rem) {
+    & header[data-buttons] .viewer-words {
+      grid-template-rows: auto;
+      padding-bottom: 52px;
+      & > :nth-child(2) {
+        margin-right: 0;
+      }
+    }
+  }
+}
+
+/* The place of one opened screen: all the room under the words. The whole
+   screen shows, as large as this allows. ScreenViewer.tsx and ScreenTrack.tsx. */
+@utility screen-slot {
+  container-type: size;
+  display: grid;
+  place-items: center;
+
+  & img {
+    width: min(80rem, 100cqw - 3rem, 100cqh * 16 / 9);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    outline: 1px solid var(--color-hairline);
+    filter: var(--screen-dimming);
+  }
+  @variant max-sm {
+    place-items: start center;
+    & img {
+      width: min(100cqw - 1.5rem, 100cqh * 390 / 844);
+      aspect-ratio: 390 / 844;
+    }
+  }
+}
+
+/* The screens side by side on a touch screen: ScreenTrack.tsx. Each has a slot
+   as wide as the window. */
+@utility screen-track {
+  /* 1px more above and below, or it would cut off the screens' outline. */
+  margin-block: -1px;
+  padding-block: 1px;
+  display: flex;
+  overflow: auto hidden;
+  /* No bounce of the browser's own: ScreenTrack.tsx pulls the track past its
+     end, the same on every touch screen, and this springs it back. */
+  overscroll-behavior-x: none;
+  transition: translate 250ms ease-out;
+  &[data-pulled] {
+    transition: none;
+  }
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  /* A plain square inside it, as on a row: crossing lines would be cut off. */
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+  &[data-zoomed] {
+    overflow-x: hidden;
+  }
+
+  & > div {
+    flex: none;
+    width: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always; /* one swipe, one screen */
   }
 }
 
@@ -1181,6 +1432,82 @@
       0 -1px,
       -1px 0;
     mask-image: linear-gradient(to bottom left, transparent 28%, black 85%);
+  }
+}
+
+/*
+ * After the last picture: the row goes on as a drawing, NextFrames in
+ * PictureRow.tsx. Empty frames the size of the pictures, with a grid of 20px
+ * squares, which fade out to the right. Not on phones.
+ */
+@utility next-frames {
+  position: relative;
+  display: none;
+  height: var(--picture-height);
+  margin-right: calc(-1 * var(--end)); /* on to the window's edge */
+  pointer-events: none;
+  /* At least half a frame, and all that is left of the window. */
+  --item-width: calc(var(--picture-width) / 2);
+  --item-grow: 1;
+  @variant sm {
+    display: block;
+  }
+
+  --step: calc(var(--picture-width) + var(--gap));
+  --fade-out: linear-gradient(90deg, black 15%, transparent 95%);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+  }
+  /* The squares, starting again in each frame. The mask leaves the gaps free. */
+  &::before {
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+          90deg,
+          var(--color-hairline) 0 1px,
+          transparent 1px 20px
+        )
+        0 0 / var(--step) 100%,
+      repeating-linear-gradient(
+        var(--color-hairline) 0 1px,
+        transparent 1px 20px
+      );
+    mask-image:
+      var(--fade-out),
+      repeating-linear-gradient(
+        90deg,
+        black 0 var(--picture-width),
+        transparent var(--picture-width) var(--step)
+      );
+    mask-composite: intersect;
+  }
+  /* The frames. As behind the pictures, their edges run on past the corners. */
+  &::after {
+    --below: 9px;
+    inset: calc(-1 * var(--run)) 0 calc(-1 * var(--below));
+    --level: linear-gradient(var(--color-faint-line) 0 0);
+    background:
+      repeating-linear-gradient(
+        90deg,
+        var(--color-faint-line) 0 1px,
+        transparent 1px calc(var(--picture-width) - 1px),
+        var(--color-faint-line) calc(var(--picture-width) - 1px)
+          var(--picture-width),
+        transparent var(--picture-width) var(--step)
+      ),
+      var(--level) 0 var(--run) / 100% 1px no-repeat,
+      var(--level) 0 calc(100% - var(--below)) / 100% 1px no-repeat;
+    mask-image:
+      var(--fade-out),
+      linear-gradient(
+        transparent,
+        black var(--run) calc(100% - var(--below)),
+        transparent
+      );
+    mask-composite: intersect;
   }
 }
 

@@ -2,6 +2,7 @@ import { useRef, type FocusEvent, type ReactNode } from "react";
 import { moveRowTo, rowStops, showWhole } from "../rowStops";
 import { useRowDrag } from "../useRowDrag";
 import { useRowPlace } from "../useRowPlace";
+import { SquareButton } from "./SquareButton";
 
 /** About how long a browser glides after a press. */
 const arrowGlide = 500; // ms
@@ -12,7 +13,8 @@ const arrowGlide = 500; // ms
  * arrow keys and the two arrows, which show from 640px. When everything fits,
  * the row stands still and the arrows and the fade are gone.
  *
- * Its children are <li>s: PictureItem in each one, or text.
+ * Its children are <li>s: PictureItem in each one, or text. The last one can be
+ * <NextFrames />, the drawing that runs on after the pictures.
  */
 export function PictureRow({
   heading,
@@ -20,8 +22,8 @@ export function PictureRow({
   arrowLabels,
   children,
 }: {
-  /** Sits across from the arrows. */
-  heading: ReactNode;
+  /** Sits across from the arrows. Without one, the arrows stand alone. */
+  heading?: ReactNode;
   /** The row's name for screen readers. */
   label: string;
   arrowLabels: { back: string; on: string };
@@ -58,7 +60,9 @@ export function PictureRow({
   /** Keyboard focus on a picture. A press with the mouse moves nothing. */
   function onFocus({ target, currentTarget }: FocusEvent<HTMLElement>) {
     const item = [...currentTarget.children].find((it) => it.contains(target));
-    if (!item || !target.matches(":focus-visible")) return;
+    // data-quiet-focus: the viewer gave focus back after a click or a tap.
+    const isKeyboard = target.matches(":focus-visible:not([data-quiet-focus])");
+    if (!item || !isKeyboard) return;
     // A frame later: Safari stops a glide that starts while focus still moves.
     requestAnimationFrame(() => showWhole(currentTarget, item));
   }
@@ -71,22 +75,18 @@ export function PictureRow({
           <div className="picture-row-arrows">
             {/* Not the disabled attribute: a button that turns it on while
                 it has keyboard focus loses the visitor's place. */}
-            <button
-              type="button"
-              aria-label={arrowLabels.back}
+            <SquareButton
+              label={arrowLabels.back}
+              icon="back"
               aria-disabled={!hasMoreBefore}
               onClick={(event) => move("back", event.timeStamp)}
-            >
-              <Arrow path="M14 8H2.5M7 3.5 2.5 8 7 12.5" />
-            </button>
-            <button
-              type="button"
-              aria-label={arrowLabels.on}
+            />
+            <SquareButton
+              label={arrowLabels.on}
+              icon="on"
               aria-disabled={!hasMoreAfter}
               onClick={(event) => move("on", event.timeStamp)}
-            >
-              <Arrow path="M2 8H13.5M9 3.5 13.5 8 9 12.5" />
-            </button>
+            />
           </div>
         )}
       </div>
@@ -111,18 +111,11 @@ export function PictureRow({
   );
 }
 
-function Arrow({ path }: { path: string }) {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.25"
-      aria-hidden="true"
-    >
-      <path d={path} />
-    </svg>
-  );
+/**
+ * After the last picture, from 640px: the row goes on as a drawing of empty
+ * frames that fades out. It fills what is left of the window, and at the end of
+ * a long row half a frame shows. It holds nothing, so screen readers skip it.
+ */
+export function NextFrames() {
+  return <li aria-hidden="true" className="next-frames" />;
 }

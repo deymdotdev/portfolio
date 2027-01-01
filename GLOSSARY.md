@@ -96,6 +96,10 @@ _Avoid_: Headshot, avatar, profile picture
 The home page section that holds the **project cards** and the **Up next** list.
 _Avoid_: Work section, gallery, portfolio section
 
+**Viewer**:
+What a **screen** on the **case study** opens in: one large **screen** over the page, with its title, its line, a count and Close. It goes through all the **screens** of the page, by buttons, arrow keys or a swipe.
+_Avoid_: Lightbox, modal, popup, gallery
+
 **How I work**:
 The home page section that shows the owner's current workflow as four phases (Discover, Plan, Build, Ship), beside a drawing that the visitor can replay.
 _Avoid_: Process, workflow section, approach
@@ -107,7 +111,7 @@ _Avoid_: Job history, resume section, background
 ## Look
 
 **Accent**:
-The site's one color. It appears only on things that respond to the visitor: hover, focus, press and selection. At rest, the accent appears only as the thin underline on links.
+The site's one color. It appears only on things that respond to the visitor: hover, focus, press and selection. At rest, the accent appears only as the thin underline on links and, on touch screens, on the titles of pictures that open.
 _Avoid_: Brand color, highlight, primary color
 
 **Focus frame**:

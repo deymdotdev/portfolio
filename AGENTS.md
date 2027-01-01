@@ -46,7 +46,11 @@ Before adding a tool, explain what problem it solves here and wait for my OK. A 
 
 ## Checks
 
-While fixing, run the tests for what changed and `npm run check:code`. Run `npm run check` once before the first push and once after the last fix. GitHub runs it on every push.
+While fixing, run the tests for what changed and `npm run check:code`. Name the whole test file, such as `tests/projects.spec.ts`: a shorter filter also matches the folder path and can run every test. Run `npm run check` once before the first push. GitHub runs it on every push.
+
+After a later commit that adds a component or hook, run code-review on that commit before pushing.
+
+When a change touches swiping, scrolling or window height, give me a short list of things to try on my phone and tablet before you polish the tests and the pull request. The test browsers can't imitate all of it.
 
 Before blaming a failed test on timing or load, repeat it on main and on the branch, and report both counts.
 

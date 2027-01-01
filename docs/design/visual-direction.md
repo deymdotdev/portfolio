@@ -17,7 +17,7 @@
 ## What I lean toward
 
 - A monochrome palette, with a barely warm off-white and a neutral near-black, plus one accent color in light and dark modes.
-- The accent works like a light switch: it shows only on what responds to the visitor (hover, focus, press, selection). At rest, the accent appears only as the thin underline on links. Even the main button stays ink, or off-white in dark mode, until it's hovered or focused.
+- The accent works like a light switch: it shows only on what responds to the visitor (hover, focus, press, selection). At rest, the accent appears only as the thin underline on links and, on touch screens, on the titles of pictures that open. Even the main button stays ink, or off-white in dark mode, until it's hovered or focused.
 - Tactile, paper-like surfaces.
 - Moderate type sizes. Hierarchy comes from spacing and composition, not from large text.
 - A little monospace, for data and code only (dates, labels, file names).

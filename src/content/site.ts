@@ -129,10 +129,27 @@ export const caseStudyPage = {
   roleLabel: "Role",
   statusLabel: "Status",
   toolsLabel: "Tools",
+  /** The names of a row's two arrows, for screen readers. The page has three rows. */
+  arrowLabels: (rowName: string) => ({
+    back: `Previous screen: ${rowName}`,
+    on: `Next screen: ${rowName}`,
+  }),
+  /** In the middle of a screen's picture: it opens the viewer. */
+  screenLabel: "View",
   ending:
     "If you’d like to talk about this project, or about a role on your team, email me.",
   /** The card link's text, in the middle of the card's picture. */
   cardLinkLabel: "Read the case study",
+};
+
+/** The words of the viewer, which shows a case study's screens large. */
+export const screenViewer = {
+  previousLabel: "Previous",
+  nextLabel: "Next",
+  closeLabel: "Close",
+  /** On touch screens: the screens side by side, for a swipe. For screen readers. */
+  trackLabel: "All screens",
+  count: (place: number, all: number) => `${place} of ${all}`,
 };
 
 export const notFoundPage = {

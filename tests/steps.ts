@@ -68,6 +68,9 @@ export async function waitUntilStill(page: Page, row?: Locator) {
   });
 }
 
+/** How far down the page is scrolled. */
+export const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
+
 /** Nothing sticks out to the right: a scroll sideways doesn't move the page. */
 export async function expectNoSidewaysScroll(page: Page) {
   const moved = await page.evaluate(() => {

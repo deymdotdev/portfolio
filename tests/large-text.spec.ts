@@ -7,6 +7,20 @@ import { expectNoSidewaysScroll, phone, smallPhone } from "./steps";
 
 const widths = [320, 390, 768, 1024, 1280];
 
+/** Each page's rows of pictures, and the arrows they get from 640px. */
+const screenRow = (row: string) => ({
+  row,
+  arrows: [`Previous screen: ${row}`, `Next screen: ${row}`],
+});
+const rowsWithArrows: Record<string, { row: string; arrows: string[] }[]> = {
+  "/": [{ row: "Projects", arrows: ["Previous project", "Next project"] }],
+  "/projects/ai-content-generator": [
+    screenRow("Client side"),
+    screenRow("Developer side"),
+    screenRow("AI step"),
+  ],
+};
+
 /**
  * Doubles the text size in the browser's settings, from 16px to 32px. Making
  * the page's root bigger instead would leave the layout's breakpoints where
@@ -127,7 +141,7 @@ async function expectControlsReachable(place: Locator, expected: string[]) {
     // A row of pictures can be taller than a small window at this text size.
     // The most it can do is fill the window. Anything else has to show whole.
     const most = await control.evaluate((element) =>
-      element.matches("ul")
+      element.matches("ul, [role=group]")
         ? Math.min(1, innerHeight / element.getBoundingClientRect().height)
         : 1,
     );
@@ -177,11 +191,12 @@ test.describe("with the browser's text at 200%", () => {
           "the browser's own text size is 200%",
         ).toBe(true);
 
-        // At 1280px the text leaves room for the layout from 640px, where the
-        // row of projects has arrows, just before it. Phones have none.
-        if (path === "/" && width === 1280) {
-          const arrows = ["Previous project", "Next project"];
-          expected.splice(expected.indexOf("Projects"), 0, ...arrows);
+        // At 1280px the text leaves room for the layout from 640px, where a
+        // row of pictures has arrows, just before it. Phones have none.
+        if (width === 1280) {
+          for (const { row, arrows } of rowsWithArrows[path] ?? []) {
+            expected.splice(expected.indexOf(row), 0, ...arrows);
+          }
         }
 
         await expectNoSidewaysScroll(page);
@@ -191,5 +206,60 @@ test.describe("with the browser's text at 200%", () => {
         await expectControlsReachable(page.locator("body"), expected);
       });
     }
+  }
+
+  // With a mouse, Previous and Next always show. Of the touch screens, only the
+  // phones do without: the swipe track is there instead.
+  for (const { width, hasTouch, buttons } of [
+    ...widths.map((width) => ({
+      width,
+      hasTouch: false,
+      buttons: ["Previous", "Next", "Close"],
+    })),
+    { width: 320, hasTouch: true, buttons: ["Close", "All screens"] },
+    { width: 390, hasTouch: true, buttons: ["Close", "All screens"] },
+    {
+      width: 768,
+      hasTouch: true,
+      buttons: ["Previous", "Next", "Close", "All screens"],
+    },
+  ]) {
+    test(`the open viewer at ${width}px${hasTouch ? " on a touch screen" : ""} doesn't cut off text or lose a control`, async ({
+      browser,
+      baseURL,
+    }) => {
+      const page = await browser.newPage({
+        baseURL,
+        hasTouch,
+        isMobile: hasTouch,
+      });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await doubleBrowserText(page);
+      await page.setViewportSize({ width, height: smallPhone.height });
+      await page.goto("/projects/ai-content-generator");
+      // The longest line under a title.
+      await page
+        .getByRole("button", { name: "View: Template library" })
+        .click();
+      const viewer = page.getByRole("dialog", { name: "Template library" });
+      await expect(viewer).toBeVisible();
+      await expect(viewer.getByText("8 of 11")).toHaveCSS(
+        "font-size",
+        "25.6px",
+      );
+
+      expect(await cutOffText(page)).toEqual([]);
+      await expectControlsReachable(viewer, buttons);
+      // The picture starts under the words and the buttons, never over them.
+      const picture = (await viewer.getByRole("img").boundingBox())!;
+      for (const part of [
+        ...(await viewer.getByRole("button").all()),
+        ...(await viewer.getByRole("paragraph").all()),
+      ]) {
+        const { y, height } = (await part.boundingBox())!;
+        expect(y + height).toBeLessThanOrEqual(picture.y + 0.5);
+      }
+      await page.close();
+    });
   }
 });

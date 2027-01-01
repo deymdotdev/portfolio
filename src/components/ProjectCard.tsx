@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { caseStudyPath, type Project } from "../content/projects";
 import { caseStudyPage, projectsSection } from "../content/site";
 import { formatYears } from "../formatYears";
@@ -23,7 +22,6 @@ export function ProjectCard({ project }: { project: Project }) {
               alt={picture.alt}
               width={720}
               height={405}
-              className="dark:brightness-86"
             />
           ) : (
             <p className="empty-sheet">{projectsSection.noScreens}</p>
@@ -32,18 +30,11 @@ export function ProjectCard({ project }: { project: Project }) {
         title={<h3 id={headingId}>{shortTitle}</h3>}
         line={years ? formatYears(years) : status}
         cover={
-          caseStudy && (
-            // The title is in the link's name, so it makes sense on its own,
-            // as in a screen reader's list of links. The name starts with the
-            // visible words.
-            <Link
-              to={caseStudyPath(slug)}
-              aria-label={`${caseStudyPage.cardLinkLabel}: ${shortTitle}`}
-              className="picture-cover"
-            >
-              <span>{caseStudyPage.cardLinkLabel}</span>
-            </Link>
-          )
+          caseStudy && {
+            to: caseStudyPath(slug),
+            label: caseStudyPage.cardLinkLabel,
+            about: shortTitle,
+          }
         }
       />
     </article>

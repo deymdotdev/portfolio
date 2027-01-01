@@ -1,5 +1,31 @@
-/** One piece of a case study part: a paragraph, or a list of short items. */
-export type CaseStudyBlock = string | { list: string[] };
+/** A picture of the project's real, working app, with the words it needs. */
+export interface CaseStudyScreen {
+  title: string;
+  /** One short line under the title. */
+  line: string;
+  alt: string;
+  files: ScreenFiles;
+}
+
+/** One screen's three pictures, by their addresses. The files are in public/screens/. */
+export interface ScreenFiles {
+  /** For the row: 720 × 405. */
+  small: string;
+  /** For the viewer: 2560 × 1440. */
+  wide: string;
+  /** For the viewer on phones, the app at phone size: 780 × 1688. */
+  phone: string;
+}
+
+/**
+ * One piece of a case study part: a paragraph, a list of short items, a quiet
+ * note, or a row of screens. The row's name is for screen readers.
+ */
+export type CaseStudyBlock =
+  | string
+  | { list: string[] }
+  | { note: string }
+  | { rowName: string; screens: CaseStudyScreen[] };
 
 /** One of a case study's eight parts: its heading, then its text. */
 export interface CaseStudyPart {
@@ -25,6 +51,14 @@ export type CaseStudy = [
   today: CaseStudyPart,
 ];
 
+function screenFiles(name: string): ScreenFiles {
+  return {
+    small: `/screens/${name}-small.webp`,
+    wide: `/screens/${name}-wide.webp`,
+    phone: `/screens/${name}-phone.webp`,
+  };
+}
+
 /**
  * The capstone, built for BoydTech Design. Drafted from the owner's notes;
  * the owner rewrites and approves every line in the pull request.
@@ -33,7 +67,10 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
   {
     heading: "Summary",
     body: [
-      "A web platform for BoydTech Design, a web design company: clients describe their business and pick templates they like, so the developer starts with complete input and an AI-drafted first take on the content.",
+      "A web platform for BoydTech Design, a web design company: clients describe their business and pick templates they like, and the developer gets an AI-drafted first take on the content. The platform was meant to give the developer complete input from the start.",
+      {
+        note: "The screens on this page come from a private demo copy with made-up data. Its templates were made for the demo, and its AI drafts are real Gemini answers, saved in advance, from a newer model than the original’s.",
+      },
     ],
   },
   {
@@ -62,6 +99,35 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
           "send a message through a contact form",
         ],
       },
+      {
+        rowName: "Client side",
+        screens: [
+          {
+            title: "Client form",
+            line: "The business details come first.",
+            alt: "The client form with the Business Information part filled in for Kalmaro Paddle Tours",
+            files: screenFiles("01-client-form"),
+          },
+          {
+            title: "Design feel",
+            line: "Colors, symbols and designs the client likes.",
+            alt: "The form's Design Feel and Visual Inspiration part, filled in",
+            files: screenFiles("02-design-feel"),
+          },
+          {
+            title: "Template hub",
+            line: "Designs to browse, like and pick from.",
+            alt: "The template hub: website templates, each with a Set as reference button",
+            files: screenFiles("03-template-hub"),
+          },
+          {
+            title: "Set as reference",
+            line: "The client picks a design and adds a note.",
+            alt: "A window with a note and a preview of the Island Tours template",
+            files: screenFiles("04-set-as-reference"),
+          },
+        ],
+      },
       "The developer works in an admin dashboard with:",
       {
         list: [
@@ -71,14 +137,66 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
           "the contact form messages",
         ],
       },
-      "It isn’t a website builder, and it doesn’t make a finished website. It’s a step in the developer’s process: complete input before the calls, so the calls are fewer and more focused.",
+      {
+        rowName: "Developer side",
+        screens: [
+          {
+            title: "Client requests",
+            line: "One row for each form, with its status.",
+            alt: "The admin list of client forms, with Kalmaro Paddle Tours at the top",
+            files: screenFiles("05-client-requests"),
+          },
+          {
+            title: "One client’s answers",
+            line: "The whole form in one window.",
+            alt: "The answers Kalmaro Paddle Tours gave, grouped by the form's parts",
+            files: screenFiles("06-one-clients-answers"),
+          },
+          {
+            title: "Template picks",
+            line: "Which design each client chose.",
+            alt: "The admin list of template picks, with template codes and statuses",
+            files: screenFiles("07-template-picks"),
+          },
+          {
+            title: "Template library",
+            line: "Where the developer adds and edits templates.",
+            alt: "The template upload panel, a table of templates with thumbnails",
+            files: screenFiles("08-template-library"),
+          },
+        ],
+      },
+      "It isn’t a website builder, and it doesn’t make a finished website. It’s a step in the developer’s process. It was meant to give them complete input before the calls, so that the calls could be fewer and more focused.",
     ],
   },
   {
     heading: "How the AI step works",
     body: [
-      "A fixed prompt is written into the PHP code. When a client sends the form, the PHP code takes their answers and sends them, with that prompt, to the Gemini API.",
-      "Gemini sends back a draft: content suggestions and ideas for the client’s site, written with search engines in mind. The draft appears in the admin dashboard, next to the rest of what the client sent.",
+      "A fixed prompt is written into the PHP code. The client’s answers are saved first. When the developer opens the client’s request, the PHP code sends the answers and that prompt to the Gemini API, then saves the draft that comes back.",
+      "Gemini sends back a draft: content suggestions and ideas for the client’s site, written with search engines in mind. The draft has its own page in the admin dashboard, where the developer can read it or generate a new one.",
+      {
+        rowName: "AI step",
+        screens: [
+          {
+            title: "AI draft",
+            line: "Headline options for the client’s site.",
+            alt: "The saved AI draft for Kalmaro Paddle Tours, starting with homepage headline options",
+            files: screenFiles("09-ai-draft"),
+          },
+          {
+            title: "Suggested sections",
+            line: "Further down the same draft.",
+            alt: "The same draft further down: suggested website sections and button texts",
+            files: screenFiles("10-suggested-sections"),
+          },
+          {
+            title: "Draft history",
+            line: "Each saved draft, with its date and model.",
+            alt: "The history window with a saved draft, its date and the model that wrote it",
+            files: screenFiles("11-draft-history"),
+          },
+        ],
+      },
       "The prompt is the same for every client; only the answers change. The draft is a starting point for the developer, not finished copy.",
     ],
   },

@@ -167,6 +167,8 @@ test.describe("keyboard focus", () => {
       test(
         `Tab shows the whole focus frame on every link, button and the theme switch on ${path} in ${colorScheme} mode ${size}`.trim(),
         async ({ page }) => {
+          // The case study has over 30 controls, and each is photographed.
+          test.slow();
           await page.emulateMedia({ colorScheme });
           if (window) await page.setViewportSize(window);
           await page.goto(path);
