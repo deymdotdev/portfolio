@@ -333,7 +333,8 @@ test.describe("the bottom bar", () => {
       return recorder.evaluate(({ done }) => done);
     };
     // All the way is 88px: its own 52px, the 12px under it and 24px of shadow.
-    // `even` is where a slide at one speed would be: both slides stay above it.
+    // `even` is where a slide at one speed would be: both slides stay above it,
+    // by more than the 1px that rounding could make.
     for (const [key, even, expectEnd] of [
       ["PageDown", (time: number) => 88 * time, expectGone],
       ["End", (time: number) => 88 * (1 - time), expectShown],
@@ -343,7 +344,7 @@ test.describe("the bottom bar", () => {
       expect(places).toHaveLength(9);
       for (const { time, below } of places) {
         expect(below).toBeGreaterThan(0);
-        expect(below).toBeLessThan(even(time));
+        expect(below).toBeLessThan(even(time) - 1);
       }
       await expectEnd(page);
     }
