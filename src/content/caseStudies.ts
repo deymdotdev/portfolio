@@ -21,7 +21,7 @@ export interface ScreenFiles {
 export interface CaseStudyVideo {
   /** What the video is, for screen readers. */
   name: string;
-  /** How long it is, as the play button shows it. */
+  /** How long it is, rounded down, as browsers show it in the player. */
   length: string;
   /** An MP4, 1920 × 1080. Ask the owner before raising its size limit: check-public-files.ts. */
   file: string;
@@ -91,7 +91,7 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
       {
         video: {
           name: "The app at work, from a client’s answers to a first draft",
-          length: "1:15",
+          length: "1:14",
           file: "/video/capstone.mp4",
           cover: "/video/capstone-cover.webp",
           textVersion: {

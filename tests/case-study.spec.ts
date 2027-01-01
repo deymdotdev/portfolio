@@ -492,7 +492,7 @@ test.describe("the rows of screens", () => {
 test.describe("the video", () => {
   const playButton = (page: Page) =>
     page.getByRole("button", {
-      name: "Play video 1:15: The app at work, from a client’s answers to a first draft",
+      name: "Play video 1:14: The app at work, from a client’s answers to a first draft",
       exact: true,
     });
   const player = (page: Page) =>

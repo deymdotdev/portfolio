@@ -1477,6 +1477,7 @@
     font-family: var(--font-heading);
     font-size: var(--text-small);
     cursor: pointer;
+    touch-action: manipulation; /* quick taps don't zoom */
     &::-webkit-details-marker {
       display: none;
     }
