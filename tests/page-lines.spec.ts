@@ -166,7 +166,6 @@ test.describe("page lines", () => {
     });
   }
 
-  // The markers are left out: they lie on a card's corner on purpose.
   test("they move with the cards in every frame while the row glides", async ({
     page,
   }) => {
@@ -206,9 +205,13 @@ test.describe("page lines", () => {
     );
     expect(distances.length, "frames in which it moved").toBeGreaterThan(1);
     // Chrome tells the page of a scroll only after its first frame.
-    expect(Math.max(...distances.slice(1))).toBeLessThan(1);
+    const isSafari = test.info().project.name.startsWith("webkit");
+    const followed = isSafari ? distances : distances.slice(1);
+    expect(Math.max(...followed)).toBeLessThan(1);
   });
 
+  // The markers are left out: they lie on a card's corner on purpose. So are the
+  // sidebar's words: only the last, almost invisible bit of a line comes near them.
   // On a tablet, lines run through the status facts. On a computer, none runs
   // through the middle of a word, so a missing fade wouldn't show there.
   for (const [viewport, title] of [

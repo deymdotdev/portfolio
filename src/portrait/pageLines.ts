@@ -123,8 +123,8 @@ function strengthAt(share: number, stops: PageLine["stops"]) {
 }
 
 /**
- * How much of its strength a line keeps at a point: 7% among words, all of it
- * away from them. The edge is 9px beside the words and 6px above and below
+ * How much of its strength a line keeps at a point: down to about 7% among
+ * words, all of it away from them. The edge is 9px beside the words and 6px above and below
  * them, and as soft as a 9px blur.
  */
 export function shareNearWords([x, y]: Point, { texts, unit }: FirstScreen) {
