@@ -71,7 +71,10 @@ export function CaseStudyPage({
             </h1>
             {project.fullTitle && (
               <p className="mt-4 font-heading text-small text-balance text-muted">
-                <FullTitle {...project} />
+                <FullTitle
+                  fullTitle={project.fullTitle}
+                  client={project.client}
+                />
               </p>
             )}
           </hgroup>
@@ -191,14 +194,20 @@ function TextBlock({ block }: { block: Text }) {
 }
 
 /** The full title, word for word. The client's name in it is not for auto-translation. */
-function FullTitle({ fullTitle = "", client }: Project) {
-  const start = client ? fullTitle.indexOf(client) : -1;
-  if (!client || start === -1) return fullTitle;
+function FullTitle({
+  fullTitle,
+  client,
+}: {
+  fullTitle: string;
+  client?: string;
+}) {
+  if (!client) return fullTitle;
+  const [before, after] = fullTitle.split(client);
   return (
     <>
-      {fullTitle.slice(0, start)}
+      {before}
       <span translate="no">{client}</span>
-      {fullTitle.slice(start + client.length)}
+      {after}
     </>
   );
 }

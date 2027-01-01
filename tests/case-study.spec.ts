@@ -132,9 +132,16 @@ async function topOfPage(page: Page) {
     const heading = document.querySelector("h1")!;
     // The heading and the full title under it share one column.
     const titles = heading.parentElement!;
+    const box = (element: Element) => element.getBoundingClientRect();
+    const facts = document.querySelector("main dl")!;
     return {
       heading: wordsOf(heading),
       titles: wordsOf(titles),
+      // The agreed distances, between boxes: words have a little air of their own.
+      headingToFullTitle:
+        box(titles.querySelector("p")!).top - box(heading).bottom,
+      titlesToFacts: box(facts).top - box(titles).bottom,
+      toolsRowEnd: box(facts.lastElementChild!).right,
       role,
       years,
       status,
@@ -187,17 +194,33 @@ test.describe("the facts", () => {
     for (const width of [1360, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
-      const { heading, titles, role, years, status, tools, windowWidth } =
-        await topOfPage(page);
+      const {
+        heading,
+        titles,
+        headingToFullTitle,
+        toolsRowEnd,
+        role,
+        years,
+        status,
+        tools,
+        windowWidth,
+      } = await topOfPage(page);
       expect(heading.lines, `heading lines at ${width}px`).toBe(2);
       // About 5rem of empty space after the heading's longest line.
-      expect(role.left - heading.right).toBeGreaterThan(74);
-      expect(role.left - heading.right).toBeLessThan(86);
+      expect(role.left - heading.right).toBeGreaterThan(75);
+      expect(role.left - heading.right).toBeLessThan(81);
+      expect(headingToFullTitle).toBeCloseTo(16, 0); // 1rem, under the heading
       // The grey line under it stays clear of the facts too.
       expect(titles.lines).toBe(4);
       expect(role.left - titles.right).toBeGreaterThan(60);
-      // The thin line between the rows, from the facts to the window's edge:
-      // the faint line's color, then a fade that is over just before the edge.
+      // The thin line between the rows, from the facts to the window's edge: the
+      // faint line's color, then a fade. Its end is too pale to read, so the box
+      // it is drawn across has to reach the edge too.
+      expect(toolsRowEnd).toBeCloseTo(windowWidth, 0);
+      await expect(page.locator("body")).toHaveCSS(
+        "background-color",
+        pageColors.light, // lineStrength knows the light colors
+      );
       const line = { from: role.left, to: windowWidth };
       const space = { top: role.bottom, bottom: tools.top };
       const strength = (at: number) => lineStrength(page, line, space, at);
@@ -206,8 +229,8 @@ test.describe("the facts", () => {
       expect(middle, "fading").toBeGreaterThan(0.4);
       expect(middle, "fading").toBeLessThan(0.7);
       const late = await strength(0.85);
-      expect(late, "still there near the edge").toBeGreaterThan(0.1);
-      expect(late, "almost gone near the edge").toBeLessThan(0.35);
+      expect(late, "still there near the edge").toBeGreaterThan(0.13);
+      expect(late, "almost gone near the edge").toBeLessThan(0.25);
       expect(tools.lines).toBe(2);
       for (const fact of [role, years, status]) {
         expect(fact.top).toBeCloseTo(role.top, 0);
@@ -228,10 +251,19 @@ test.describe("the facts", () => {
     for (const width of [640, 820, 1280, 1359]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
-      const { heading, titles, role, years, status, tools, windowWidth } =
-        await topOfPage(page);
+      const {
+        heading,
+        headingToFullTitle,
+        titlesToFacts,
+        role,
+        years,
+        status,
+        tools,
+        windowWidth,
+      } = await topOfPage(page);
       expect(heading.lines, `at ${width}px`).toBe(width === 640 ? 2 : 1);
-      expect(role.top - titles.bottom, `at ${width}px`).toBeGreaterThan(40);
+      expect(headingToFullTitle).toBeCloseTo(16, 0); // 1rem, under the heading
+      expect(titlesToFacts, `at ${width}px`).toBeCloseTo(48, 0); // 3rem
       for (const fact of [years, status, tools]) {
         expect(fact.top, `at ${width}px`).toBeCloseTo(role.top, 0);
       }
@@ -252,10 +284,19 @@ test.describe("the facts", () => {
     ]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
-      const { heading, titles, role, years, status, tools, windowWidth } =
-        await topOfPage(page);
+      const {
+        heading,
+        headingToFullTitle,
+        titlesToFacts,
+        role,
+        years,
+        status,
+        tools,
+        windowWidth,
+      } = await topOfPage(page);
       expect(heading.lines, `at ${width}px`).toBeLessThanOrEqual(2);
-      expect(role.top - titles.bottom, `at ${width}px`).toBeGreaterThan(32);
+      expect(headingToFullTitle).toBeCloseTo(16, 0); // 1rem, under the heading
+      expect(titlesToFacts, `at ${width}px`).toBeCloseTo(40, 0); // 2.5rem
       expect(years.top).toBeCloseTo(role.top, 0);
       expect(status.top).toBeCloseTo(role.top, 0);
       expect(years.left - role.right).toBeCloseTo(apart, 0);

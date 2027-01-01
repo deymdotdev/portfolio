@@ -1651,7 +1651,12 @@
 /* With case-study-list: names, such as tools, each on one line. They take two
    columns on phones. Large browser text leaves room for one. */
 @utility list-of-names {
-  white-space: nowrap;
+  & > li {
+    /* A name may run into the page's side margin, but never past the window:
+       only there does it wrap. */
+    width: max-content;
+    max-width: calc(100% + --spacing(6));
+  }
   @variant max-sm {
     display: block;
     columns: 2 7rem;
