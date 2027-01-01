@@ -638,7 +638,7 @@
       grid-area: 1 / 1;
     }
     &::after {
-      content: attr(aria-label);
+      content: attr(data-usual-label);
       visibility: hidden;
     }
 

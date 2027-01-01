@@ -17,6 +17,8 @@ const variants = {
 export function EmailContact({ variant }: { variant: keyof typeof variants }) {
   const { result, attempt, addressRef, copy } =
     useCopyAddress<HTMLAnchorElement>();
+  const copyLabel =
+    result === "copied" ? emailContact.copied : emailContact.copyLabel;
 
   return (
     <p
@@ -38,14 +40,14 @@ export function EmailContact({ variant }: { variant: keyof typeof variants }) {
         <button
           type="button"
           className="copy-button"
-          aria-label={emailContact.copyLabel}
+          aria-label={copyLabel}
           onClick={copy}
         >
           {result === "copied" ? <CheckIcon /> : <CopyIcon />}
-          {/* While "Copied" shows, the label says so too. Its name stays
-              "Copy address": the status region announces the result. */}
+          {/* The button's name is always the word on its label, so voice
+              control finds it. The status region announces the result. */}
           <span className="copy-label" aria-hidden="true">
-            {result === "copied" ? emailContact.copied : emailContact.copyLabel}
+            {copyLabel}
           </span>
         </button>
       </span>

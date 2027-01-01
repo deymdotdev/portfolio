@@ -11,15 +11,11 @@ export interface Site {
   /** One short, personal line that supports the headline. */
   heroIntroduction: string;
   /**
-   * The status line, in its parts. It reads as one line joined by " · ",
-   * and breaks only after a "·", so each part stays whole.
+   * The status line, as two facts of two parts each. The sidebar and the footer
+   * join the parts into one line with " · ", and the hero writes each fact as a
+   * sentence of its own. Each part stays whole where it fits.
    */
-  statusLine: string[];
-  /**
-   * The status line as the hero's two facts, below 1024px, in parts that stay
-   * whole where they fit. When one changes, so does the other.
-   */
-  heroStatus: string[][];
+  status: string[][];
   email: string;
   /** The resume PDF's address. The file is in public/. */
   resumeFile: string;
@@ -44,15 +40,9 @@ export const site: Site = {
   ],
   heroIntroduction:
     "I enjoy shaping rough ideas into fast, user-friendly websites.",
-  statusLine: [
-    "Available now",
-    "junior front-end roles",
-    "remote or on-site",
-    "Philippines (UTC+8)",
-  ],
-  heroStatus: [
-    ["Available now,", "junior front-end roles"],
-    ["Remote or on-site,", "Philippines (UTC+8)"],
+  status: [
+    ["Available now", "junior front-end roles"],
+    ["remote or on-site", "Philippines (UTC+8)"],
   ],
   email: "mhelgruezo@gmail.com",
   resumeFile: "/Mhel-Gruezo-Resume.pdf",

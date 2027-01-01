@@ -15,25 +15,22 @@ export function EmailHint({ shown }: { shown: boolean }) {
 
   return (
     <div className={shown ? "email-hint" : undefined}>
-      <p role="status">
+      <p>
+        <span role="status">{shown && emailContact.hintQuestion}</span>{" "}
+        {/* Named by the words it shows, so voice control finds it by them. It
+            is outside the status regions, or "Copied" would be said twice. */}
         {shown && (
-          <>
-            {emailContact.hintQuestion}{" "}
-            {/* As on the copy button, its name stays the same while "Copied"
-                shows, and its changing label is hidden from screen readers, or
-                this region would speak again: the one below announces it. */}
-            <button
-              type="button"
-              aria-label={emailContact.hintCopyLabel}
-              onClick={copy}
-            >
-              <span aria-hidden="true">
-                {result === "copied"
-                  ? emailContact.copied
-                  : emailContact.hintCopyLabel}
-              </span>
-            </button>
-          </>
+          <button
+            type="button"
+            data-usual-label={emailContact.hintCopyLabel}
+            onClick={copy}
+          >
+            <span>
+              {result === "copied"
+                ? emailContact.copied
+                : emailContact.hintCopyLabel}
+            </span>
+          </button>
         )}
       </p>
       <p role="status">

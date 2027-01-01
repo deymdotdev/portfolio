@@ -265,11 +265,12 @@ test.describe("after a click on Email me", () => {
       expect(offer.y).toBeGreaterThanOrEqual(link.y + link.height);
 
       await copyButton(page).click();
-      // The offer is a status region too, before the one for the result.
+      // The question's status region comes before the one for the result.
       await expect(hero.getByRole("status").last()).toHaveText("Copied");
-      await expect(copyButton(page)).toHaveText("Copied");
+      const copiedButton = hero.getByRole("button", { name: "Copied" });
+      await expect(copiedButton).toBeVisible();
       // It keeps its size, so that large text doesn't move what is below it.
-      const copied = (await copyButton(page).boundingBox())!;
+      const copied = (await copiedButton.boundingBox())!;
       expect([copied.width, copied.height]).toEqual([
         offer.width,
         offer.height,

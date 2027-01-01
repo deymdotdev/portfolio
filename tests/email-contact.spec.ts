@@ -1,5 +1,6 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { phone } from "./steps";
+import { desktop, phone, sidebarOf } from "./steps";
 
 // The full email contact: on the 404 page's main content and in the footer,
 // which every page has. The sidebar's variant shares the same component.
@@ -95,7 +96,7 @@ for (const { name, within } of places) {
       );
     });
 
-    test("while Copied shows, the button's label says Copied and its name stays Copy address", async ({
+    test("while Copied shows, the button's label and name both say Copied", async ({
       page,
       context,
       browserName,
@@ -106,18 +107,92 @@ for (const { name, within } of places) {
       );
       await context.grantPermissions(["clipboard-read", "clipboard-write"]);
       await page.goto(path);
-      const button = within(page).getByRole("button", { name: "Copy address" });
       await within(page).getByRole("link", { name: email }).focus();
       await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
+      const button = within(page).getByRole("button", { name: "Copied" });
 
       await expect(within(page).getByRole("status")).toHaveText("Copied");
       await expect(button.getByText("Copied", { exact: true })).toBeVisible();
       await expect(button.getByText("Copy address")).toHaveCount(0);
-      await expect(button).toHaveAccessibleName("Copy address");
+      await expect(button).toHaveAccessibleName("Copied");
     });
   });
 }
+
+test.describe("right after a successful copy", () => {
+  test.skip(
+    () => test.info().project.name !== "chromium-desktop",
+    "Needs a mouse, and only Chromium lets a test grant clipboard access.",
+  );
+
+  for (const { place, css, label, findPlace } of [
+    {
+      place: "the sidebar",
+      css: "header",
+      label: "Copy address",
+      findPlace: sidebarOf,
+    },
+    {
+      place: "the hero",
+      css: "main section:has(h1)",
+      label: "Copy the address",
+      findPlace: (page: Page) =>
+        page.getByRole("region", { name: "Mhel Gruezo" }),
+    },
+  ]) {
+    test(`the button in ${place} is called what it shows, "Copied", and axe finds nothing`, async ({
+      page,
+      context,
+    }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.setViewportSize(desktop);
+      await page.goto("/");
+      const within = findPlace(page);
+      if (place === "the hero") {
+        await within.getByRole("link", { name: "Email me" }).click();
+      }
+      await within.getByRole("button", { name: label }).click();
+
+      // Voice control finds a button by the words on it.
+      const button = within.getByRole("button", { name: "Copied" });
+      await expect(button).toHaveAccessibleName("Copied");
+      await expect(button.getByText("Copied", { exact: true })).toBeVisible();
+      // One status region says it, and the button is not inside one.
+      await expect(
+        within.getByRole("status").filter({ hasText: "Copied" }),
+      ).toHaveText(["Copied"]);
+      await expect(within.getByRole("status").getByRole("button")).toHaveCount(
+        0,
+      );
+
+      // The rule is off unless asked for. A button named by its own text
+      // passes it by having nothing to compare, so the name is checked above.
+      // Only this place: "Copied" shows for 4 seconds, and the whole page can
+      // take axe longer. site.spec.ts checks the rest.
+      const { violations } = await new AxeBuilder({ page })
+        .include(css)
+        .options({
+          rules: { "label-content-name-mismatch": { enabled: true } },
+        })
+        .analyze();
+      const found = violations.filter(
+        ({ id, impact }) =>
+          id === "label-content-name-mismatch" ||
+          impact === "serious" ||
+          impact === "critical",
+      );
+      expect(found).toEqual([]);
+      // Still the same moment: "Copied" goes away after a few seconds.
+      await expect(button).toHaveAccessibleName("Copied");
+
+      await expect(
+        within.getByRole("button", { name: label }),
+        "the usual name comes back",
+      ).toBeVisible();
+    });
+  }
+});
 
 test("says so and selects the address when the clipboard write fails", async ({
   page,

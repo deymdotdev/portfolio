@@ -48,18 +48,29 @@ export function Hero() {
           Safari stops announcing a list once its markers are removed, and
           Tailwind removes them. */}
       <ul role="list" className="mt-10 status-frame lg:hidden">
-        {/* A part breaks inside itself only when it is wider than its box. */}
-        {site.heroStatus.map((parts) => (
+        {site.status.map((parts) => (
           <li key={parts[0]}>
-            {parts.map((part, index) => (
-              <Fragment key={part}>
-                {index > 0 && " "}
-                <span className="inline-block">{part}</span>
-              </Fragment>
-            ))}
+            <StatusFact parts={parts} />
           </li>
         ))}
       </ul>
     </section>
   );
+}
+
+/**
+ * "remote or on-site" and "Philippines (UTC+8)" as "Remote or on-site,
+ * Philippines (UTC+8)". A part breaks inside itself only when it is wider than
+ * its box.
+ */
+function StatusFact({ parts }: { parts: string[] }) {
+  return parts.map((part, index) => (
+    <Fragment key={part}>
+      {index > 0 && " "}
+      <span className="inline-block">
+        {index === 0 ? part[0].toUpperCase() + part.slice(1) : part}
+        {index < parts.length - 1 && ","}
+      </span>
+    </Fragment>
+  ));
 }
