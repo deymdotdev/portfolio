@@ -48,6 +48,7 @@ interface VideoOptions {
   config?: string;
 }
 interface SoundOptions {
+  kind?: string;
   time?: number;
   name?: string;
   vendor?: Part;
@@ -294,6 +295,7 @@ const part = (tag: number, ...d: Part[]) => {
   return cat(Buffer.from([tag, 0x80, 0x80, 0x80, b.length]), b);
 };
 const sound = ({
+  kind = "soun",
   time = 0,
   name = "SoundHandler",
   vendor = zero(8),
@@ -344,7 +346,7 @@ const sound = ({
     box(
       "mdia",
       box("mdhd", u32(0), u32(time), u32(time), zero(12)),
-      box("hdlr", zero(8), "soun", zero(12), name, "\0"),
+      box("hdlr", zero(8), kind, zero(12), name, "\0"),
       box(
         "minf",
         box("smhd", zero(8)),
@@ -353,6 +355,14 @@ const sound = ({
       ),
     ),
   );
+};
+/** The same track with empty padding in place of the box that says its kind. */
+const unlabelled = (track: Buffer) => {
+  const copy = Buffer.from(track);
+  const at = copy.indexOf("hdlr");
+  copy.write("free", at, "latin1");
+  copy.fill(0, at + 4, at - 4 + copy.readUInt32BE(at - 4));
+  return copy;
 };
 const withSound = (options?: SoundOptions) => ({
   "video/v.mp4": mp4({ udta: sound(options) }),
@@ -497,7 +507,7 @@ const cases: Case[] = [
         chunk("eXIf", gps),
       ),
     },
-    /text.*time.*EXIF|EXIF/,
+    /text.*time.*EXIF/,
   ],
   ["png plain profile", ok, { "a.png": pngWith(iccp(profileIn())) }],
   [
@@ -563,8 +573,14 @@ const cases: Case[] = [
   [
     "mp4 location track",
     bad,
-    { "video/v.mp4": mp4({ handler: "meta" }) },
-    /can't be checked/,
+    { "video/v.mp4": mp4({ udta: sound({ kind: "meta", format: "mett" }) }) },
+    /isn't video or audio/,
+  ],
+  [
+    "mp4 second video track",
+    bad,
+    { "video/v.mp4": mp4({ udta: sound({ kind: "vide", format: "avc1" }) }) },
+    /more than one video track/,
   ],
   [
     "mp4 outside file path",
@@ -902,6 +918,22 @@ const cases: Case[] = [
     bad,
     { "video/v.mp4": mp4({ udta: cat(sound(), sound()) }) },
     /more than one audio track/,
+  ],
+  [
+    "sound: a second track that doesn't say what it is",
+    bad,
+    { "video/v.mp4": mp4({ udta: cat(sound(), unlabelled(sound())) }) },
+    /can't be checked/,
+  ],
+  [
+    "sound: a second track that says it is video",
+    bad,
+    {
+      "video/v.mp4": mp4({
+        udta: cat(sound(), sound({ kind: "vide", name: "" })),
+      }),
+    },
+    /can't be checked/,
   ],
   [
     "sound: no video beside it",

@@ -393,8 +393,12 @@ function mp4Metadata(file: Buffer): string[] {
   const boxes = mp4Boxes(file);
   if (boxes[0]?.name !== "ftyp") throw new Error("it isn't an MP4");
   const kinds = mp4TrackKinds(boxes);
+  for (const kind of kinds) mp4TrackName(kind); // stops at any other kind
   if (!kinds.includes("vide") || !boxes.some(({ name }) => name === "mdat")) {
     throw new Error("it has no video");
+  }
+  if (kinds.filter((kind) => kind === "vide").length > 1) {
+    throw new Error("it has more than one video track");
   }
   if (kinds.filter((kind) => kind === "soun").length > 1) {
     throw new Error("it has more than one audio track");
@@ -404,10 +408,33 @@ function mp4Metadata(file: Buffer): string[] {
 
 /** What each track holds, such as "vide" or "soun", in the file's order. */
 function mp4TrackKinds(boxes: Block[]): string[] {
-  return boxes.flatMap(({ name, data }) => {
-    if (name === "hdlr") return [mp4TrackKind(data)];
-    return mp4Containers.has(name) ? mp4TrackKinds(mp4Boxes(data)) : [];
-  });
+  return allMp4Boxes(boxes)
+    .filter(({ name }) => name === "trak")
+    .map((track) => {
+      const inside = allMp4Boxes([track]);
+      const kinds = inside.filter(({ name }) => name === "hdlr");
+      if (kinds.length !== 1) {
+        throw new Error("it has a track that doesn't say what it is");
+      }
+      const kind = mp4TrackKind(kinds[0].data);
+      const isSound = inside
+        .filter(({ name }) => name === "stsd")
+        .flatMap(({ data }) => mp4Boxes(slice(data, 8, data.length)))
+        .some(({ name }) => name === "mp4a");
+      if (isSound && kind !== "soun") {
+        throw new Error("it has a sound track that says it is something else");
+      }
+      return kind;
+    });
+}
+
+/** These boxes and every box inside their containers. */
+function allMp4Boxes(boxes: Block[]): Block[] {
+  return boxes.flatMap((box) =>
+    mp4Containers.has(box.name)
+      ? [box, ...allMp4Boxes(mp4Boxes(box.data))]
+      : [box],
+  );
 }
 
 function mp4TrackKind(data: Buffer): string {
@@ -485,13 +512,17 @@ function isEmptyTagList({ name, data }: Block): boolean {
   );
 }
 
-/** A track's kind and name. The name can be the source file's. */
+/** The name FFmpeg gives this kind of track. */
+function mp4TrackName(kind: string): string {
+  const name = mp4TrackNames.get(kind);
+  // A phone's extra tracks hold locations.
+  if (!name) throw new Error("it has a track that isn't video or audio");
+  return name;
+}
+
+/** A track's own name, unless it is the standard one. It can be the source file's. */
 function mp4TrackMetadata(data: Buffer): string[] {
-  const standardName = mp4TrackNames.get(mp4TrackKind(data));
-  if (!standardName) {
-    // A phone's extra tracks hold locations.
-    throw new Error("it has a track that isn't video or audio");
-  }
+  const standardName = mp4TrackName(mp4TrackKind(data));
   const name = data.toString("latin1", 24).replaceAll("\0", "");
   return name === "" || name === standardName ? [] : ["track name"];
 }
