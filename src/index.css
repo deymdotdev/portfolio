@@ -1560,9 +1560,9 @@
     gap: --spacing(12);
   }
   @variant facts {
-    /* 41rem together, so that three facts still fit beside the title at 1360px. */
-    grid-template-columns: 35rem minmax(0, 1fr);
-    gap: --spacing(24);
+    /* The heading's longer line is 2rem shorter than its column, so about 5rem
+       of space shows between it and the facts. The gap stays 3rem. */
+    grid-template-columns: 24rem minmax(0, 1fr);
     margin-right: calc(-1 * var(--row-right, 0px));
   }
 }
