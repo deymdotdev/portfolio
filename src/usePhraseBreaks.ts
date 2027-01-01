@@ -38,8 +38,14 @@ export function usePhraseBreaks(
     const observer = new ResizeObserver(update);
     observer.observe(column.current!);
     // The site's font can arrive after the first paint, with other widths.
+    // Safari sends no loadingdone for it, and Chrome can be ready too early.
+    let isGone = false;
+    void document.fonts.ready.then(() => {
+      if (!isGone) measureAgain();
+    });
     document.fonts.addEventListener("loadingdone", measureAgain);
     return () => {
+      isGone = true;
       observer.disconnect();
       document.fonts.removeEventListener("loadingdone", measureAgain);
     };

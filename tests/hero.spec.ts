@@ -202,16 +202,25 @@ test.describe("the headline's lines", () => {
       await expect
         .poll(() => page.evaluate(() => innerWidth), "the window's width")
         .toBe(width);
+      // Drawn twice, so what shows belongs to this width, not to the last one.
+      await page.evaluate(async () => {
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      });
       const fits = await everyPhraseFits();
       seen.add(fits);
-      await expect
-        .poll(async () => {
-          const lines = await linesOf(text);
-          return onePhraseEach.every((phrase) =>
-            lines.some((line) => line.includes(phrase)),
-          );
-        }, `every phrase is whole at ${width}px`)
-        .toBe(fits);
+      if (!fits) {
+        await expect
+          .poll(() => linesOf(text), `even lines at ${width}px`)
+          .toEqual(even);
+        continue;
+      }
+      const splitPhrases = async () => {
+        const lines = await linesOf(text);
+        return onePhraseEach.filter(
+          (phrase) => !lines.some((line) => line.includes(phrase)),
+        );
+      };
+      await expect.poll(splitPhrases, `split at ${width}px`).toEqual([]);
     }
     expect(seen, "the widths are on both sides of the change").toEqual(
       new Set([true, false]),
