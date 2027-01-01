@@ -1,9 +1,16 @@
-import { useId, useRef, useState, type CSSProperties } from "react";
-import { drawPageLines, shareNearWords } from "../portrait/pageLines";
+import { memo, useId, useRef, useState, type CSSProperties } from "react";
+import {
+  drawCardLine,
+  drawRoomLines,
+  shareNearWords,
+  type FirstScreen,
+  type PageLine,
+} from "../portrait/pageLines";
 import { useFirstScreen } from "../useFirstScreen";
 
-/** When the first line starts to be drawn, and how long after it each next one does. */
-const firstStart = 700; // ms
+/** When the first line of the room and of the cards starts to be drawn, and how long after it each next one does. */
+const roomStart = 700; // ms
+const cardStart = 1300; // ms
 const nextStart = 12; // ms
 
 /** Room below the cards' top edge for the markers on their corners, in px. */
@@ -16,17 +23,15 @@ const markerRoom = 6;
  */
 export function PageLines() {
   const element = useRef<SVGSVGElement>(null);
-  const screen = useFirstScreen(element);
-  const id = useId();
-  // Drawn once: a line that comes into view later is simply there.
+  const { screen, corners } = useFirstScreen(element);
+  // Drawn once: a line that a wider window adds later is simply there.
   const [isDrawn, setIsDrawn] = useState(false);
 
-  const lines = screen && drawPageLines(screen);
   const area = screen && {
     x: screen.left,
     y: screen.top,
     width: screen.right - screen.left,
-    height: screen.cards.top - screen.top + markerRoom / screen.unit,
+    height: screen.cardsTop - screen.top + markerRoom / screen.unit,
   };
 
   return (
@@ -50,61 +55,105 @@ export function PageLines() {
         if (moving.length === 0) setIsDrawn(true);
       }}
     >
-      {lines && (
+      {screen && (
         <>
-          <defs>
-            {lines.map(({ from, to, stops }, index) => (
-              <linearGradient
-                key={index}
-                id={`${id}${index}`}
-                gradientUnits="userSpaceOnUse"
-                x1={from[0]}
-                y1={from[1]}
-                x2={to[0]}
-                y2={to[1]}
-              >
-                {stops.map(([offset, strength]) => (
-                  <stop
-                    key={offset}
-                    offset={offset}
-                    stopColor="currentColor"
-                    stopOpacity={strength}
-                  />
-                ))}
-              </linearGradient>
-            ))}
-          </defs>
-          {lines.map(({ path, width }, index) => (
-            <path
+          <RoomLines screen={screen} />
+          {corners.map((corner, index) => (
+            <CardLine
               key={index}
-              className="page-line"
-              d={path}
-              pathLength={1}
-              stroke={`url(#${id}${index})`}
-              strokeWidth={width / screen.unit}
-              style={{
-                animationDelay: `${firstStart + index * nextStart}ms`,
-              }}
+              corner={corner}
+              screen={screen}
+              delay={cardStart + index * nextStart}
             />
-          ))}
-          {screen.cards.corners.map((x, index) => (
-            <g
-              key={index}
-              className="page-marker"
-              style={
-                {
-                  "--share": shareNearWords([x, screen.cards.top], screen),
-                } as CSSProperties
-              }
-              transform={`translate(${x} ${screen.cards.top}) scale(${1 / screen.unit})`}
-            >
-              <path className="portrait-marker-square" d={square} />
-              <path d={crossingLines} />
-            </g>
           ))}
         </>
       )}
     </svg>
+  );
+}
+
+/** They stay as they are while the row of cards moves, so they aren't drawn up again. */
+const RoomLines = memo(function RoomLines({ screen }: { screen: FirstScreen }) {
+  return drawRoomLines(screen).map((line, index) => (
+    <Line
+      key={index}
+      line={line}
+      unit={screen.unit}
+      delay={roomStart + index * nextStart}
+    />
+  ));
+});
+
+/**
+ * The line to a card's corner, with its marker. Out of view it is only hidden:
+ * taken off the page, it would draw itself again when it came back.
+ */
+function CardLine({
+  corner,
+  screen,
+  delay,
+}: {
+  corner: number | null;
+  screen: FirstScreen;
+  delay: number;
+}) {
+  const x = corner ?? 0;
+  const { cardsTop, unit } = screen;
+  return (
+    <g visibility={corner === null ? "hidden" : undefined}>
+      <Line line={drawCardLine(x, screen)} unit={unit} delay={delay} />
+      <g
+        className="page-marker"
+        style={
+          { "--share": shareNearWords([x, cardsTop], screen) } as CSSProperties
+        }
+        transform={`translate(${x} ${cardsTop}) scale(${1 / unit})`}
+      >
+        <path className="portrait-marker-square" d={square} />
+        <path d={crossingLines} />
+      </g>
+    </g>
+  );
+}
+
+function Line({
+  line: { path, width, from, to, stops },
+  unit,
+  delay,
+}: {
+  line: PageLine;
+  unit: number;
+  delay: number;
+}) {
+  const id = useId();
+  return (
+    <>
+      <linearGradient
+        id={id}
+        gradientUnits="userSpaceOnUse"
+        x1={from[0]}
+        y1={from[1]}
+        x2={to[0]}
+        y2={to[1]}
+      >
+        {stops.map(([offset, strength]) => (
+          <stop
+            key={offset}
+            offset={offset}
+            stopColor="currentColor"
+            stopOpacity={strength}
+          />
+        ))}
+      </linearGradient>
+      <path
+        className="page-line"
+        d={path}
+        pathLength={1}
+        stroke={`url(#${id})`}
+        strokeWidth={width / unit}
+        style={{ animationDelay: `${delay}ms` }}
+      />
+    </>
   );
 }
 

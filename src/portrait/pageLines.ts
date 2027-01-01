@@ -19,8 +19,8 @@ export interface FirstScreen {
   top: number;
   /** The column the hero's words are in. */
   words: { left: number; right: number };
-  /** The top edge of the project cards, and their corners in view, from left to right. */
-  cards: { top: number; corners: number[] };
+  /** The top edge of the project cards. */
+  cardsTop: number;
   /** The boxes of the words and buttons above the cards. */
   texts: { x: number; y: number; width: number; height: number }[];
 }
@@ -69,8 +69,8 @@ const arch = {
   ],
 };
 
-/** The card lines come last, so that the others keep their place when a card moves out of view. */
-export function drawPageLines(screen: FirstScreen): PageLine[] {
+/** The room's own lines: all but those to the cards. */
+export function drawRoomLines(screen: FirstScreen): PageLine[] {
   return [
     ...drawArch(screen), // it never reaches the words
     ...[
@@ -78,9 +78,15 @@ export function drawPageLines(screen: FirstScreen): PageLine[] {
       ...drawUprights(screen),
       ...drawSightLines(screen),
       ...drawWallUprights(screen),
-      ...drawCardLines(screen),
     ].map((line) => fadeAroundWords(line, screen)),
   ];
+}
+
+/** The floor the cards stand on: a line from the vanishing point to a card's corner at x. */
+export function drawCardLine(x: number, screen: FirstScreen): PageLine {
+  const [edge, corner] = wayTo([x, screen.cardsTop], screen);
+  const line = straight(edge, corner, { strength: 0.85, width: 1, end: 0.6 });
+  return fadeAroundWords(line, screen);
 }
 
 /**
@@ -124,8 +130,8 @@ function strengthAt(share: number, stops: PageLine["stops"]) {
 
 /**
  * How much of its strength a line keeps at a point: down to about 7% among
- * words, all of it away from them. The edge is 9px beside the words and 6px above and below
- * them, and as soft as a 9px blur.
+ * words, all of it away from them. The edge is 9px beside the words and 6px
+ * above and below them, and as soft as a 9px blur.
  */
 export function shareNearWords([x, y]: Point, { texts, unit }: FirstScreen) {
   /** From 0 outside a stretch to 1 inside it. */
@@ -144,23 +150,11 @@ export function shareNearWords([x, y]: Point, { texts, unit }: FirstScreen) {
   );
 }
 
-/** The floor the cards stand on: a line from the vanishing point to each corner. */
-function drawCardLines(screen: FirstScreen) {
-  const { top, corners } = screen.cards;
-  return corners.map((x) =>
-    straight(...wayTo([x, top], screen), {
-      strength: 0.85,
-      width: 1,
-      end: 0.6,
-    }),
-  );
-}
-
 /** Level lines across the floor, at equal steps in depth. */
 function drawFloor(screen: FirstScreen) {
-  const { left, right, cards } = screen;
+  const { left, right, cardsTop } = screen;
   const { x, y: horizon } = vanishingPoint;
-  const near = 1 / (cards.top - horizon);
+  const near = 1 / (cardsTop - horizon);
   const deep = 1 / (pictureEdges(screen).bottom - horizon);
   return [0.24, 0.5, 0.77].flatMap((step) => {
     const depth = 1 / (deep + (near - deep) * step);
@@ -238,9 +232,9 @@ function hasSideWall(screen: FirstScreen) {
 
 function wallCourses(screen: FirstScreen) {
   if (!hasSideWall(screen)) return [];
-  const { right, top, cards } = screen;
+  const { right, top, cardsTop } = screen;
   return [0, 0.17, 0.21, 0.4, 0.6, 0.8].map((share) => ({
-    to: [right, top + (cards.top - top) * share] as Point,
+    to: [right, top + (cardsTop - top) * share] as Point,
     strength: share === 0 || share === 0.4 ? 0.6 : 0.48,
     width: 0.75,
     apart: 5,
@@ -250,13 +244,13 @@ function wallCourses(screen: FirstScreen) {
 /** They stand further apart as the wall comes closer. */
 function drawWallUprights(screen: FirstScreen) {
   if (!hasSideWall(screen)) return [];
-  const { right, top, cards } = screen;
+  const { right, top, cardsTop } = screen;
   const { x, y: horizon } = vanishingPoint;
   const near = right - x;
   const deep = pictureEdges(screen).right - x;
   return [0.42, 0.8].flatMap((step) => {
     const away = 1 / (1 / deep + (1 / near - 1 / deep) * step);
-    return [top, cards.top].map((end) =>
+    return [top, cardsTop].map((end) =>
       fading(
         [x + away, horizon],
         [x + away, horizon + ((end - horizon) * away) / near],

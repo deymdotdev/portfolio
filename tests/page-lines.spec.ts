@@ -58,14 +58,21 @@ function cornerDistances(page: Page) {
       .filter((left) => !rights.some((x) => inView(x) && left - x === 8));
     const corners = [...lefts, ...rights, upNext.right].filter(inView);
 
+    // A line to a corner that is out of view is on the page, but hidden.
+    const isShown = (it: Element) =>
+      getComputedStyle(it).visibility === "visible";
     const ends = [...document.querySelectorAll<SVGPathElement>(".page-line")]
+      .filter(isShown)
       .map((line) =>
         line
           .getPointAtLength(line.getTotalLength())
           .matrixTransform(line.getScreenCTM()!),
       )
       .filter(({ y }) => Math.abs(y - top) < 3);
-    const marks = [...document.querySelectorAll(".page-marker")].map((mark) => {
+    const shown = [...document.querySelectorAll(".page-marker")].filter(
+      isShown,
+    );
+    const marks = shown.map((mark) => {
       const { x, y, width, height } = mark.getBoundingClientRect();
       return { x: x + width / 2, y: y + height / 2 };
     });
@@ -208,6 +215,88 @@ test.describe("page lines", () => {
     const isSafari = test.info().project.name.startsWith("webkit");
     const followed = isSafari ? distances : distances.slice(1);
     expect(Math.max(...followed)).toBeLessThan(1);
+  });
+
+  test("while the row moves, only the cards are measured, not the words", async ({
+    page,
+  }) => {
+    await page.setViewportSize(tablet);
+    await openWithLines(page);
+    // Words are measured through a Range, and nothing else on the page uses one.
+    const wordsMeasured = () =>
+      page.evaluate(() => (window as unknown as { words: number }).words);
+    await page.evaluate(() => {
+      const counter = Object.assign(window, { words: 0 });
+      const original = Range.prototype.getBoundingClientRect;
+      Range.prototype.getBoundingClientRect = function () {
+        counter.words++;
+        return original.call(this);
+      };
+    });
+    await page.getByRole("button", { name: "Next project" }).click();
+    await waitUntilStill(page, page.getByRole("list", { name: "Projects" }));
+    await expectLinesOnCorners(page, 3);
+    expect(await wordsMeasured()).toBe(0);
+    // The count works: another window size measures the words again.
+    await page.setViewportSize({ width: 900, height: 1100 });
+    await expect.poll(wordsMeasured).toBeGreaterThan(0);
+  });
+
+  test("a line never draws itself again when the row moves during the drawing", async ({
+    page,
+  }) => {
+    await page.setViewportSize(tablet);
+    // Counts each drawing that starts after the frame the lines arrive in.
+    await page.addInitScript(() => {
+      const counter = Object.assign(window, {
+        lateDrawings: 0,
+        movedWhileDrawing: false,
+      });
+      new MutationObserver((_, observer) => {
+        const lines = document.querySelector(".page-lines:has(path)");
+        if (!lines) return;
+        observer.disconnect();
+        const seen = new Set(lines.getAnimations({ subtree: true }));
+        const row = document.querySelector("#projects ul")!;
+        row.addEventListener("scroll", () => {
+          const moving = lines.getAnimations({ subtree: true }).length;
+          if (moving > 0) counter.movedWhileDrawing = true;
+        });
+        requestAnimationFrame(function look() {
+          for (const drawing of lines.getAnimations({ subtree: true })) {
+            if (!seen.has(drawing)) counter.lateDrawings++;
+            seen.add(drawing);
+          }
+          requestAnimationFrame(look);
+        });
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto("/");
+    await expect(pageLines(page).locator("path").first()).toBeAttached();
+    const row = page.getByRole("list", { name: "Projects" });
+    const there = page.getByRole("button", { name: "Next project" });
+    const back = page.getByRole("button", { name: "Previous project" });
+
+    await there.click();
+    await waitUntilStill(page, row);
+    await back.click();
+    await waitUntilStill(page, row);
+    await waitUntilDrawn(page);
+    // And once more when all is drawn.
+    await there.click();
+    await waitUntilStill(page, row);
+    await back.click();
+    await waitUntilStill(page, row);
+    await expectLinesOnCorners(page, 3);
+    const { movedWhileDrawing, lateDrawings } = await page.evaluate(() => {
+      const { movedWhileDrawing, lateDrawings } = window as unknown as {
+        movedWhileDrawing: boolean;
+        lateDrawings: number;
+      };
+      return { movedWhileDrawing, lateDrawings };
+    });
+    expect(movedWhileDrawing).toBe(true);
+    expect(lateDrawings).toBe(0);
   });
 
   // The markers are left out: they lie on a card's corner on purpose. So are the

@@ -13,19 +13,32 @@ const cardPictures = "#projects .picture-frame";
 /**
  * Measures the parts of the home page that the page lines have to fit, in the
  * units of the portrait beside `lines`. It measures again when one of them
- * changes size, when the site's fonts arrive, and as the row of cards moves.
+ * changes size, and when the site's fonts arrive. While the row of cards moves,
+ * it measures only the cards.
+ *
+ * `corners` has a place for each left and right edge of the cards, and for the
+ * end of Up next. It is null for a corner that is out of view.
  */
 export function useFirstScreen(lines: RefObject<Element | null>) {
   const [screen, setScreen] = useState<FirstScreen>();
+  const [corners, setCorners] = useState<(number | null)[]>([]);
 
   // Before the first paint, so nothing jumps.
   useLayoutEffect(() => {
     const portrait = lines.current!.parentElement!;
     const observer = new ResizeObserver(measure);
 
+    let latest: FirstScreen | undefined;
+
     function measure() {
       const measured = measureFirstScreen(portrait);
-      if (measured) setScreen(measured);
+      if (!measured) return;
+      latest = measured;
+      setScreen(measured);
+      setCorners(measureCorners(measured));
+    }
+    function measureCards() {
+      if (latest) setCorners(measureCorners(latest));
     }
 
     measure();
@@ -39,13 +52,13 @@ export function useFirstScreen(lines: RefObject<Element | null>) {
     }
     const stopWaiting = onFontsArrive(measure);
 
-    // While the row moves, each frame measures for itself, and is drawn at once:
+    // While the row moves, each frame measures the cards, and is drawn at once:
     // Chrome tells of a scroll a frame late, and the lines would trail the cards.
     const row = document.querySelector(cardRow);
     let nextFrame = 0;
     let lastPlace: number | undefined;
     function follow() {
-      flushSync(measure);
+      flushSync(measureCards);
       const place = row!.scrollLeft;
       nextFrame = place === lastPlace ? 0 : requestAnimationFrame(follow);
       lastPlace = place;
@@ -62,19 +75,16 @@ export function useFirstScreen(lines: RefObject<Element | null>) {
     };
   }, [lines]);
 
-  return screen;
+  return { screen, corners };
 }
 
 function measureFirstScreen(portrait: Element): FirstScreen | undefined {
   const picture = portrait
     .querySelector(".portrait-picture")!
     .getBoundingClientRect();
-  const row = document.querySelector(cardRow);
-  const cards = [...document.querySelectorAll(cardPictures)].map((card) =>
-    card.getBoundingClientRect(),
-  );
+  const card = document.querySelector(cardPictures);
   // On paper there is no portrait, and so nothing to measure by.
-  if (!row || cards.length === 0 || picture.width === 0) return;
+  if (!card || picture.width === 0) return;
 
   const unit = picture.width / 280;
   const x = (px: number) => (px - picture.left) / unit;
@@ -82,19 +92,8 @@ function measureFirstScreen(portrait: Element): FirstScreen | undefined {
   const y = (px: number) => (px - picture.top) / unit - 50;
   const windowEnd = document.documentElement.clientWidth;
 
-  // The last line goes to where Up next ends.
-  const ends = cards.flatMap(({ left, right }) => [left, right]);
-  const upNext = row.querySelector(".up-next");
-  if (upNext) ends.push(upNext.getBoundingClientRect().right);
-  // The row cuts off what has moved out of it on the left. Two cards side by
-  // side share one corner.
-  const rowStart = row.getBoundingClientRect().left;
-  const corners = ends
-    .filter((end) => end >= rowStart && end < windowEnd - 4)
-    .filter((end, i, inView) => i === 0 || end - inView[i - 1] > 12);
-
   const column = portrait.previousElementSibling!.getBoundingClientRect();
-  const cardsTop = cards[0].top;
+  const cardsTop = card.getBoundingClientRect().top;
   const texts = [
     ...[...document.querySelectorAll(words)].map((element) => {
       const range = document.createRange();
@@ -111,10 +110,7 @@ function measureFirstScreen(portrait: Element): FirstScreen | undefined {
     right: x(windowEnd),
     top: y(-window.scrollY),
     words: { left: x(column.left), right: x(column.right) },
-    cards: {
-      top: y(cardsTop),
-      corners: corners.map(x),
-    },
+    cardsTop: y(cardsTop),
     texts: texts
       .filter(({ width, top }) => width > 0 && top < cardsTop)
       .map(({ left, top, width, height }) => ({
@@ -124,4 +120,26 @@ function measureFirstScreen(portrait: Element): FirstScreen | undefined {
         height: height / unit,
       })),
   };
+}
+
+function measureCorners({ unit, left, right }: FirstScreen) {
+  const row = document.querySelector(cardRow)!;
+  const rowStart = row.getBoundingClientRect().left;
+  const windowEnd = (right - left) * unit;
+  const ends = [...row.querySelectorAll(".picture-frame")].flatMap((card) => {
+    const { left, right } = card.getBoundingClientRect();
+    return [left, right];
+  });
+  // The last line goes to where Up next ends.
+  const upNext = row.querySelector(".up-next");
+  if (upNext) ends.push(upNext.getBoundingClientRect().right);
+
+  // The row cuts off what has moved out of it on the left.
+  const isInView = (end: number) => end >= rowStart && end < windowEnd - 4;
+  return ends.map((end, i) => {
+    // Two cards side by side share one corner: the left one's, while it is in view.
+    const before = ends[i - 1];
+    const isShared = i > 0 && isInView(before) && end - before <= 12;
+    return isInView(end) && !isShared ? left + end / unit : null;
+  });
 }
