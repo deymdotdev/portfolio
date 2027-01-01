@@ -226,9 +226,9 @@ test.describe("with the browser's text at 200%", () => {
       ).toHaveCSS("font-size", "40px");
       const titles = await readPartTitles(page, holdsAt);
       expectTitlesInPlace(titles, holdsAt !== null);
-      for (const { closest } of titles) {
-        if (closest !== null) expect(closest).toBeGreaterThanOrEqual(56);
-      }
+      const closest = titles.flatMap(({ closest }) => closest ?? []);
+      expect(closest).toHaveLength(2); // the two parts with pictures
+      for (const space of closest) expect(space).toBeGreaterThanOrEqual(56);
     });
   }
 

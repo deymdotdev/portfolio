@@ -118,6 +118,7 @@ async function topOfPage(page: Page) {
       ...document.querySelectorAll("main dl > div"),
     ].map(wordsOf);
     const title = document.querySelector("h1")!;
+    const toolsRow = document.querySelector("main dl > div:last-child")!;
     return {
       title: { ...wordsOf(title), width: title.offsetWidth },
       titleEnd: title.getBoundingClientRect().right,
@@ -125,6 +126,8 @@ async function topOfPage(page: Page) {
       years,
       status,
       tools,
+      // The thin line is drawn along the top of this box.
+      lineEnd: toolsRow.getBoundingClientRect().right,
       windowWidth: document.documentElement.clientWidth,
     };
   });
@@ -148,11 +151,24 @@ test.describe("the facts", () => {
     for (const width of [1360, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
-      const { title, titleEnd, role, years, status, tools, windowWidth } =
-        await topOfPage(page);
+      const {
+        title,
+        titleEnd,
+        role,
+        years,
+        status,
+        tools,
+        lineEnd,
+        windowWidth,
+      } = await topOfPage(page);
       expect(title.lines, `title lines at ${width}px`).toBe(3);
       expect(title.width).toBe(624); // 39rem
       expect(role.left - titleEnd).toBeCloseTo(32, 0); // 2rem
+      expect(lineEnd, "the line runs to the window's edge").toBeCloseTo(
+        windowWidth,
+        0,
+      );
+      expect(tools.lines).toBe(2);
       for (const fact of [role, years, status]) {
         expect(fact.top).toBeCloseTo(role.top, 0);
         expect(fact.top).toBeLessThan(title.bottom);
@@ -181,6 +197,8 @@ test.describe("the facts", () => {
       expect(years.left - role.right).toBeCloseTo(40, 0);
       expect(status.left - years.right).toBeCloseTo(40, 0);
       expect(tools.left - status.right).toBeCloseTo(40, 0);
+      // At 640px there is no room for the four tools on one line.
+      expect(tools.lines, `at ${width}px`).toBe(width === 640 ? 3 : 2);
       expect(tools.right).toBeLessThanOrEqual(windowWidth);
       await expectNoSidewaysScroll(page);
     }

@@ -1573,8 +1573,9 @@
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  /* 2.5rem apart, and less on narrow phones: 20px at 320px. */
-  gap: --spacing(3) clamp(20px, (100vw - 17.5rem) / 2, 2.5rem);
+  /* 2.5rem apart, and less on narrow phones: 20px at 320px. 100% is the
+     column, because 100vw would count the page's scrollbar. */
+  gap: --spacing(3) clamp(20px, (100% - 14.5rem) / 2, 2.5rem);
   font-family: var(--font-heading);
   font-size: var(--text-small);
   line-height: var(--text-small--line-height);

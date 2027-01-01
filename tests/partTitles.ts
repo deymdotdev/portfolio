@@ -5,7 +5,7 @@ export interface PartTitle {
   heading: string;
   /** How many positions it held still at the top of the window, beside its text. */
   held: number;
-  /** The closest it came to a picture below it, in pixels. Null without pictures. */
+  /** The closest it came to its part's first row of pictures, in pixels. Null without pictures. */
   closest: number | null;
   /** Each position where it was not where it should be, or lay over a picture. */
   wrong: string[];
@@ -48,7 +48,8 @@ export async function readPartTitles(page: Page, holdsAt: number | null) {
     );
 
     const end = document.documentElement.scrollHeight - innerHeight;
-    for (let y = 0; y <= end; y += 20) {
+    for (let step = 0; step < end + 20; step += 20) {
+      const y = Math.min(step, end); // the page's very end too
       scrollTo({ top: y, behavior: "instant" });
       for (const { title, row, first, last, result } of parts) {
         const at = box(title);
