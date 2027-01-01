@@ -26,8 +26,8 @@ const phone = "(width < 640px) and (pointer: coarse)";
 /**
  * One screen, large, over the page. It is open for as long as it is rendered.
  * Previous, Next and the left and right arrow keys go through all the screens
- * and wrap round, and so does a swipe on a touch screen. On phones the two
- * buttons are there for screen readers only. Escape, Close or a click beside
+ * and stop at the first and the last, and so does a swipe on a touch screen. On
+ * phones the two buttons are there for screen readers only. Escape, Close or a click beside
  * the picture closes it, and focus goes back to the picture that opened it.
  */
 export function ScreenViewer({
@@ -52,8 +52,12 @@ export function ScreenViewer({
   const titleId = useId();
   const { title, line, alt, files } = screens[index];
 
+  // For aria-disabled, as on the rows' arrows: a button that turns disabled
+  // while it has keyboard focus would lose the visitor's place.
+  const isFirst = index === 0;
+  const isLast = index === screens.length - 1;
   function move(step: -1 | 1) {
-    onMove((index + step + screens.length) % screens.length);
+    if (screens[index + step]) onMove(index + step);
   }
 
   // Whether the visitor used the keyboard last. The browser's own answer isn't
@@ -153,21 +157,33 @@ export function ScreenViewer({
               <SquareButton
                 label={screenViewer.previousLabel}
                 icon="back"
+                aria-disabled={isFirst}
                 onClick={() => move(-1)}
               />
               <SquareButton
                 label={screenViewer.nextLabel}
                 icon="on"
+                aria-disabled={isLast}
                 onClick={() => move(1)}
               />
             </>
           ) : (
             // Not stops for Tab: nobody would see where focus is.
             <div className="sr-only">
-              <button type="button" tabIndex={-1} onClick={() => move(-1)}>
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-disabled={isFirst}
+                onClick={() => move(-1)}
+              >
                 {screenViewer.previousLabel}
               </button>
-              <button type="button" tabIndex={-1} onClick={() => move(1)}>
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-disabled={isLast}
+                onClick={() => move(1)}
+              >
                 {screenViewer.nextLabel}
               </button>
             </div>

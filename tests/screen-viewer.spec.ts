@@ -77,8 +77,14 @@ async function expectFocusShown(button: Locator, isShown: boolean) {
  *
  * It stops first because a flick depends on speed, which a busy computer
  * changes: now and then Chromium lets one run on past a screen.
+ *
+ * `whileHeld` runs after it has stopped, before it lifts.
  */
-async function swipe(page: Page, distance: number) {
+async function swipe(
+  page: Page,
+  distance: number,
+  whileHeld?: () => Promise<void>,
+) {
   const devTools = await page.context().newCDPSession(page);
   const { width, height } = page.viewportSize()!;
   const start = (width - distance) / 2;
@@ -92,6 +98,7 @@ async function swipe(page: Page, distance: number) {
     await touch("touchMove", start + (distance * step) / 8);
   }
   await page.waitForTimeout(150); // the finger rests, so that no speed is left
+  await whileHeld?.();
   await touch("touchEnd");
   await devTools.detach();
   await waitUntilStill(page, track(page));
@@ -103,25 +110,49 @@ function track(page: Page) {
 }
 
 test.describe("the viewer", () => {
-  test("a click opens the picture, and Previous and Next go through all 11 and wrap round", async ({
+  test("a click opens the picture, and Previous and Next go through all 11 and stop at the ends", async ({
     page,
   }) => {
+    await page.emulateMedia({ colorScheme: "light" });
     await page.setViewportSize(desktop);
     await page.goto(path);
     expect(count).toBe(11);
     await pictureButton(page, "Set as reference").click();
     await expectShows(page, 4);
-    for (const place of [5, 6, 7, 8, 9, 10, 11, 1, 2]) {
-      await viewerButton(page, "Next").click();
+    const previous = viewerButton(page, "Previous");
+    const next = viewerButton(page, "Next");
+    // Pale, as the projects row's arrows are at their end of the row.
+    const [ink, pale] = ["rgb(28, 26, 24)", "rgb(181, 175, 165)"];
+
+    for (const place of [5, 6, 7, 8, 9, 10, 11]) {
+      await expect(next).toBeEnabled();
+      await next.click();
       await expectShows(page, place);
     }
-    for (const place of [1, 11, 10]) {
-      await viewerButton(page, "Previous").click();
+    await expect(next).toBeDisabled();
+    await expect(next).toHaveCSS("color", pale);
+    await expect(previous).toHaveCSS("color", ink);
+    // It keeps the visitor's place: a key on it does nothing, and Previous is
+    // one step back.
+    await next.press("Enter");
+    await expectShows(page, 11);
+    await expect(next).toBeFocused();
+    await pressTab(page, "back");
+    await expect(previous).toBeFocused();
+
+    for (const place of [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]) {
+      await page.keyboard.press("Enter");
       await expectShows(page, place);
     }
+    await expect(previous).toBeDisabled();
+    await expect(previous).toBeFocused();
+    await expect(previous).toHaveCSS("color", pale);
+    await page.keyboard.press("Enter");
+    await expectShows(page, 1);
+    await expect(next).toBeEnabled();
   });
 
-  test("Tab reaches a screen, Enter opens it, and the arrow keys wrap round, also after a click on the picture", async ({
+  test("Tab reaches a screen, Enter opens it, and the arrow keys stop at the ends, also after a click on the picture", async ({
     page,
   }) => {
     await page.goto(path);
@@ -135,17 +166,21 @@ test.describe("the viewer", () => {
     await expectFocusShown(button, true);
     await page.keyboard.press("Enter");
     await expectShows(page, 2);
-    for (const [key, place] of [
-      ["ArrowLeft", 1],
-      ["ArrowLeft", 11],
-      ["ArrowRight", 1],
-    ] as const) {
-      await page.keyboard.press(key);
-      await expectShows(page, place);
-    }
-    await viewer(page).getByRole("img").click();
+    await page.keyboard.press("ArrowLeft");
+    await expectShows(page, 1);
+    // One more key than there are screens: it does nothing at the end, and the
+    // next one the other way works at once.
+    await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowRight");
     await expectShows(page, 2);
+    await viewer(page).getByRole("img").click();
+    for (const place of [3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+      await page.keyboard.press("ArrowRight");
+      await expectShows(page, place);
+    }
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    await expectShows(page, 10);
   });
 
   for (const [way, isKeyboard, close] of [
@@ -474,9 +509,10 @@ test.describe("the viewer", () => {
     await page.goto(path);
     await pictureButton(page, "Client form").click();
     for (const [name, place] of [
-      ["Previous", 11],
-      ["Next", 1],
+      ["Previous", 1],
       ["Next", 2],
+      ["Next", 3],
+      ["Previous", 2],
     ] as const) {
       const button = viewerButton(page, name);
       // Out of sight: the box round them shows one pixel.
@@ -556,24 +592,66 @@ test.describe("the viewer", () => {
         await expectShows(page, 2);
       });
 
-      test("goes to the next and the previous screen, one at a time, and wraps round", async ({
+      test("goes to the next and the previous screen, one at a time, and stops at the ends", async ({
         page,
       }) => {
         const still = (await viewer(page).getByRole("img").boundingBox())!;
-        for (const [distance, place] of [
+        const expectSwipes = async (swipes: number[][]) => {
+          for (const [distance, place] of swipes) {
+            await swipe(page, distance);
+            await expectShows(page, place);
+            // Snapped: all of it shows, in the same place as the first one.
+            const x = async () =>
+              (await viewer(page).getByRole("img").boundingBox())!.x;
+            await expect.poll(x, `screen ${place}`).toBeCloseTo(still.x, 0);
+          }
+        };
+        await expectSwipes([
           [far, 1],
-          [far, 11],
-          [far, 10],
-          [-far, 11],
-          [-far, 1],
+          [far, 1],
           [-far, 2],
-        ]) {
-          await swipe(page, distance);
+          [-far, 3],
+        ]);
+        for (let place = 4; place <= 10; place++) {
+          await page.keyboard.press("ArrowRight");
           await expectShows(page, place);
-          // Snapped: all of it shows, in the same place as the first one.
-          const { x } = (await viewer(page).getByRole("img").boundingBox())!;
-          expect(x, `the left edge of screen ${place}`).toBeCloseTo(still.x, 0);
         }
+        await expectSwipes([
+          [-far, 11],
+          [-far, 11],
+          [far, 10],
+        ]);
+      });
+
+      test("past the end it gives way a little and springs back, and the next swipe works at once", async ({
+        page,
+      }) => {
+        await page.keyboard.press("ArrowLeft");
+        await expectShows(page, 1);
+        const left = () =>
+          track(page).evaluate((it) => it.getBoundingClientRect().x);
+        expect(await left()).toBe(0);
+        await swipe(page, far, async () => {
+          expect(await left()).toBe(48);
+        });
+        // No waiting for it to be back: a quick visitor swipes on.
+        await swipe(page, -far);
+        await expectShows(page, 2);
+        await expect.poll(left).toBe(0);
+      });
+
+      test("past the end nothing moves with reduced motion", async ({
+        page,
+      }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.keyboard.press("ArrowLeft");
+        await expectShows(page, 1);
+        await swipe(page, far, async () => {
+          const { x } = (await track(page).boundingBox())!;
+          expect(x).toBe(0);
+        });
+        await swipe(page, -far);
+        await expectShows(page, 2);
       });
 
       test("doesn’t turn the screen while the visitor has zoomed in", async ({
@@ -593,39 +671,36 @@ test.describe("the viewer", () => {
     });
   }
 
-  // Safari's test engine has no finger to imitate, so there the track is
-  // scrolled by script. That leaves out the swipe itself and its snapping.
-  test("on a phone, the track wraps round when it comes to rest past either end", async ({
+  // A tablet's window is often not a whole number of pixels wide. The viewer
+  // once got stuck there.
+  test("swipes go on to the end in a window that is 819.4px wide", async ({
     page,
   }) => {
-    test.skip(!isTouch(), "Only a touch screen has the track.");
-    await page.setViewportSize(phone);
+    test.skip(
+      test.info().project.name !== "chromium-phone",
+      "Needs a finger, and only Chromium can imitate one.",
+    );
+    await page.setViewportSize({ width: 820, height: 1180 });
     await page.goto(path);
-    await pictureButton(page, "Draft history").click();
-    await expectShows(page, 11);
-    const scrollBy = (screens: number) =>
-      track(page).evaluate(
-        (it, left) => it.scrollBy({ left, behavior: "instant" }),
-        screens * phone.width,
-      );
-    const isInView = () =>
-      viewer(page)
-        .getByRole("img")
-        .evaluate((it) => Math.round(it.getBoundingClientRect().x));
-    for (const [way, place] of [
-      [1, 1],
-      [1, 2],
-      [-1, 1],
-      [-1, 11],
-      [-1, 10],
+    await pictureButton(page, "Suggested sections").tap();
+    // A test can't ask for such a window, so the viewer itself is made that wide.
+    await viewer(page).evaluate((it) => (it.style.width = "819.4px"));
+    for (const [distance, place] of [
+      [-600, 11],
+      [-600, 11],
+      [600, 10],
+      [600, 9],
+      [-600, 10],
     ]) {
-      await scrollBy(way);
+      await swipe(page, distance);
       await expectShows(page, place);
-      await expect.poll(isInView).toBe(21);
     }
   });
 
-  test("on a phone that is busy, a swipe past the last screen still goes on to the first", async ({
+  // Safari's test engine has no finger to imitate, so here a script scrolls the
+  // track and makes up the touches. That leaves out the swipe, its snapping, and
+  // whether Safari's own bounce is off on a real iPhone.
+  test("on a touch screen the track says which screen shows, and bounces past its end", async ({
     page,
   }) => {
     test.skip(!isTouch(), "Only a touch screen has the track.");
@@ -633,24 +708,30 @@ test.describe("the viewer", () => {
     await page.goto(path);
     await pictureButton(page, "Draft history").click();
     await expectShows(page, 11);
-    // The track checks a moment after each scroll whether it has come to rest.
-    // Here the page is busy just then, so the check runs before the browser
-    // has told the page about the next scroll.
-    await track(page).evaluate((it, left) => {
-      it.dispatchEvent(new Event("scroll")); // the check comes 100ms later
-      setTimeout(() => it.scrollBy({ left, behavior: "instant" }), 90);
-      const start = performance.now();
-      while (performance.now() - start < 200); // by now both are due
-    }, phone.width);
-    await waitUntilStill(page, track(page));
-    await expectShows(page, 1);
-    await expect
-      .poll(() =>
-        viewer(page)
-          .getByRole("img")
-          .evaluate((it) => Math.round(it.getBoundingClientRect().x)),
-      )
-      .toBe(21);
+    const touch = (type: string, x: number) =>
+      track(page).evaluate(
+        (it, { type, x }) => {
+          const touches = [{ clientX: x, clientY: 400 }];
+          it.dispatchEvent(Object.assign(new Event(type), { touches }));
+        },
+        { type, x },
+      );
+    const left = () =>
+      track(page).evaluate((it) => it.getBoundingClientRect().x);
+    await touch("touchstart", 300);
+    await touch("touchmove", 200);
+    expect(await left()).toBe(-30);
+    await touch("touchend", 200);
+    await expect.poll(left).toBe(0);
+    await expect(track(page)).toHaveCSS("overscroll-behavior-x", "none");
+
+    for (const place of [10, 9]) {
+      await track(page).evaluate(
+        (it, left) => it.scrollBy({ left, behavior: "instant" }),
+        -phone.width,
+      );
+      await expectShows(page, place);
+    }
   });
 
   test("on a phone, the opened screen stays clear of the home bar", async ({

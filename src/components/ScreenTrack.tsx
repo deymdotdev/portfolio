@@ -1,9 +1,11 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { CaseStudyScreen } from "../content/caseStudies";
 import { screenViewer } from "../content/site";
+import { prefersReducedMotion } from "../rowStops";
 
-/** No scrolling for this long, and no finger on it: the track has come to rest. */
-const restTime = 100; // ms
+/** How far past the end a finger can pull the track, and how much of the finger's way it follows. */
+const longestPull = 48; // px
+const pullShare = 0.3;
 
 /** The viewer's two versions of a screen, by the size of their files in px. */
 export const screenSizes = {
@@ -12,12 +14,9 @@ export const screenSizes = {
 };
 
 /**
- * The viewer's screens on a touch screen, side by side: a swipe goes to the next.
- * The browser does the swiping and the snapping.
- *
- * To wrap round, the track also has a copy of the last screen before the first
- * and of the first after the last. When it comes to rest on a copy, it jumps to
- * the real one, which looks the same.
+ * The viewer's screens on a touch screen, side by side: a swipe goes to the
+ * next, and stops at the first and the last. The browser does the swiping and
+ * the snapping. Past an end the track gives way a little and springs back.
  */
 export function ScreenTrack({
   screens,
@@ -31,20 +30,13 @@ export function ScreenTrack({
   onMove: (index: number) => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
-  const last = screens.length - 1;
-  /** For each slot of the track, the place in `screens` of the one it shows. */
-  const slots = [last, ...screens.keys(), 0];
 
-  function nearestSlot() {
-    const { scrollLeft, clientWidth } = track.current!;
-    return Math.round(scrollLeft / clientWidth);
+  // Not clientWidth: that is rounded, and a tablet's window can be 819.4px wide.
+  function slotWidth() {
+    return track.current!.getBoundingClientRect().width;
   }
-  function jumpTo(slot: number) {
-    track.current!.scrollLeft = slot * track.current!.clientWidth;
-  }
-  /** To the open screen, whose slot comes after the copy of the last one. */
   function jumpToScreen() {
-    jumpTo(index + 1);
+    track.current!.scrollLeft = index * slotWidth();
   }
 
   // The place the track has last reported, or was sent to. The arrow keys and
@@ -58,42 +50,57 @@ export function ScreenTrack({
   useLayoutEffect(() => onIndex(), [index]);
 
   const onScroll = useEffectEvent(() => {
-    const place = slots[nearestSlot()];
-    if (place === undefined || place === trackPlace.current) return;
+    const place = Math.round(track.current!.scrollLeft / slotWidth());
+    if (!screens[place] || place === trackPlace.current) return;
     trackPlace.current = place;
     onMove(place);
-  });
-  /**
-   * From a copy to the real screen. It goes by where the track is and not by
-   * `index`: on a busy phone this can run before onScroll knows of the move.
-   */
-  const onRest = useEffectEvent(() => {
-    const { scrollLeft, clientWidth } = track.current!;
-    const slot = nearestSlot();
-    const isCopy = slot === 0 || slot === slots.length - 1;
-    const isSnapped = Math.abs(scrollLeft - slot * clientWidth) <= 1;
-    if (isCopy && isSnapped) jumpTo(slots[slot] + 1);
   });
   const onResize = useEffectEvent(jumpToScreen);
 
   useEffect(() => {
     const element = track.current!;
-    let isTouched = false;
-    let rest: number | undefined;
-    function waitForRest() {
-      window.clearTimeout(rest);
-      if (!isTouched) rest = window.setTimeout(() => onRest(), restTime);
+
+    // The bounce. The browsers' own are switched off in the CSS, because
+    // Android and iPhones differ. This one only moves the picture of the track:
+    // it never holds up or changes a scroll, so the next swipe always works.
+    let start: { x: number; y: number; ends: number[] } | null = null;
+    /** The ways that are past an end from here: 1 to the right, -1 to the left. */
+    function endsHere() {
+      const { scrollLeft, scrollWidth, clientWidth } = element;
+      return [
+        ...(scrollLeft <= 1 ? [1] : []),
+        ...(scrollLeft >= scrollWidth - clientWidth - 1 ? [-1] : []),
+      ];
     }
-    function onScrolled() {
-      onScroll();
-      waitForRest();
+    function onTouchStart({ touches }: TouchEvent) {
+      const { clientX: x, clientY: y } = touches[0];
+      const isSwipe = touches.length === 1 && !prefersReducedMotion();
+      start = isSwipe ? { x, y, ends: endsHere() } : null;
     }
-    function onTouch({ touches }: TouchEvent) {
-      // A quick visitor swipes on before the track has rested on a copy.
-      if (!isTouched) onRest();
-      isTouched = touches.length > 0;
-      waitForRest();
+    function onTouchMove({ touches }: TouchEvent) {
+      if (!start || touches.length > 1 || element.matches("[data-zoomed]")) {
+        return letGo();
+      }
+      const across = touches[0].clientX - start.x;
+      const down = touches[0].clientY - start.y;
+      const way = Math.sign(across);
+      // Only a swipe that starts at an end. One that gets there just stops.
+      const isPastEnd = start.ends.includes(way) && endsHere().includes(way);
+      if (!isPastEnd || Math.abs(across) < Math.abs(down)) return letGo();
+      const pull = Math.min(Math.abs(across) * pullShare, longestPull);
+      element.dataset.pulled = "";
+      element.style.translate = `${way * pull}px`;
     }
+    /** It springs back, by the transition in the CSS. */
+    function letGo() {
+      delete element.dataset.pulled;
+      element.style.translate = "";
+    }
+    function onTouchEnd() {
+      start = null;
+      letGo();
+    }
+
     // While the visitor has zoomed in with two fingers, a finger looks around
     // the screen and must not swipe it away.
     const view = window.visualViewport;
@@ -107,23 +114,25 @@ export function ScreenTrack({
       width = element.clientWidth;
       onResize();
     });
+    const onScrolled = () => onScroll();
 
     onZoom();
     observer.observe(element);
     view?.addEventListener("resize", onZoom);
     const passive = { passive: true };
     element.addEventListener("scroll", onScrolled, passive);
-    element.addEventListener("touchstart", onTouch, passive);
-    element.addEventListener("touchend", onTouch, passive);
-    element.addEventListener("touchcancel", onTouch, passive);
+    element.addEventListener("touchstart", onTouchStart, passive);
+    element.addEventListener("touchmove", onTouchMove, passive);
+    element.addEventListener("touchend", onTouchEnd, passive);
+    element.addEventListener("touchcancel", onTouchEnd, passive);
     return () => {
-      window.clearTimeout(rest);
       observer.disconnect();
       view?.removeEventListener("resize", onZoom);
       element.removeEventListener("scroll", onScrolled);
-      element.removeEventListener("touchstart", onTouch);
-      element.removeEventListener("touchend", onTouch);
-      element.removeEventListener("touchcancel", onTouch);
+      element.removeEventListener("touchstart", onTouchStart);
+      element.removeEventListener("touchmove", onTouchMove);
+      element.removeEventListener("touchend", onTouchEnd);
+      element.removeEventListener("touchcancel", onTouchEnd);
     };
   }, []);
 
@@ -136,23 +145,18 @@ export function ScreenTrack({
       aria-label={screenViewer.trackLabel}
       tabIndex={0}
     >
-      {slots.map((place, slot) => {
-        const { alt, files } = screens[place];
-        const distance = Math.abs(place - index);
-        const isNear = distance <= 1 || distance === last;
-        return (
-          <div
-            key={slot}
-            className="screen-slot"
-            aria-hidden={slot !== index + 1}
-          >
-            {/* Only the open screen and the ones next to it load. */}
-            {isNear && (
-              <img src={files[version]} alt={alt} {...screenSizes[version]} />
-            )}
-          </div>
-        );
-      })}
+      {screens.map(({ alt, files }, place) => (
+        <div
+          key={files.small}
+          className="screen-slot"
+          aria-hidden={place !== index}
+        >
+          {/* Only the open screen and the ones next to it load. */}
+          {Math.abs(place - index) <= 1 && (
+            <img src={files[version]} alt={alt} {...screenSizes[version]} />
+          )}
+        </div>
+      ))}
     </div>
   );
 }
