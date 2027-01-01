@@ -556,6 +556,26 @@ test.describe("the video", () => {
     });
   }
 
+  test("is asked to play by the press, not only shown", async ({ page }) => {
+    // Notes each call and plays nothing, so the test needs no MP4 codec.
+    await page.addInitScript(() => {
+      const asked: string[] = [];
+      Object.assign(window, { asked });
+      HTMLMediaElement.prototype.play = function () {
+        asked.push(new URL(this.src).pathname);
+        return Promise.resolve();
+      };
+    });
+    const asked = () =>
+      page.evaluate(() => (window as unknown as { asked: string[] }).asked);
+    await page.goto(path);
+    await expect(playButton(page)).toBeVisible();
+    expect(await asked()).toEqual([]);
+    await playButton(page).click();
+    await expect(player(page)).toBeVisible();
+    expect(await asked()).toEqual(["/video/capstone.mp4"]);
+  });
+
   test("sits under the honesty note, with its text version below it, closed until a click", async ({
     page,
   }) => {
