@@ -1,17 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pageColors } from "./pages";
 import { pixels } from "./pixels";
-import { desktop, expectNoSidewaysScroll, phone } from "./steps";
+import {
+  desktop,
+  expectNoSidewaysScroll,
+  phone,
+  portraitDescription,
+  portraitOf,
+} from "./steps";
 
 const tablet = { width: 820, height: 1100 };
 /** A computer's width, where tablets on their side are too. */
 const wide = { width: 1024, height: 768 };
-
-const description = "Mhel Gruezo, in black and white";
-
-function portraitOf(page: Page) {
-  return page.getByRole("img", { name: description });
-}
 
 /** Notes the portrait's files as the page requests them, by name. */
 function portraitRequests(page: Page) {
@@ -27,6 +27,11 @@ function portraitRequests(page: Page) {
 async function waitUntilDrawn(page: Page) {
   await expect(portraitOf(page).locator("path").first()).toBeAttached();
   await page.waitForLoadState("networkidle");
+  await waitUntilSettled(page);
+}
+
+/** Waits until nothing in the portrait moves or fades. */
+async function waitUntilSettled(page: Page) {
   await expect
     .poll(() =>
       portraitOf(page).evaluate(
@@ -57,37 +62,46 @@ const wall: Place[] = [
   [265, 220],
 ];
 
-/** How far the strongest color is from grey (0 to 255), around a place. */
-async function colorOf(page: Page, place: Place) {
-  const average = await averageOf(page, place);
-  return Math.max(...average) - Math.min(...average);
+/** The average red, green and blue in a 10px square around each place. */
+async function colorsAt(page: Page, places: Place[]) {
+  const box = (await portraitOf(page).boundingBox())!;
+  const { width, height, data } = await pixels(page, box, "css");
+  const unit = box.width / 280;
+  return places.map(([x, y]) => {
+    const left = Math.round(x * unit) - 5;
+    const top = Math.round((y + 50) * unit) - 5;
+    const isInside =
+      left >= 0 && top >= 0 && left + 10 <= width && top + 10 <= height;
+    expect(isInside, `${x}, ${y} is inside the picture`).toBe(true);
+    const sum = [0, 0, 0];
+    for (let at = 0; at < 100; at++) {
+      const pixel = (top + Math.floor(at / 10)) * width + left + (at % 10);
+      for (const channel of [0, 1, 2])
+        sum[channel] += data[pixel * 4 + channel];
+    }
+    return sum.map((value) => value / 100);
+  });
 }
 
-/** The average red, green and blue around a place. */
-async function averageOf(page: Page, [x, y]: Place) {
-  const box = (await portraitOf(page).boundingBox())!;
-  const unit = box.width / 280;
-  const { data } = await pixels(page, {
-    x: Math.round(box.x + x * unit) - 5,
-    y: Math.round(box.y + (y + 50) * unit) - 5,
-    width: 10,
-    height: 10,
-  });
-  const sum = [0, 0, 0];
-  for (let i = 0; i < data.length; i += 4) {
-    for (const channel of [0, 1, 2]) sum[channel] += data[i + channel];
-  }
-  return sum.map((value) => value / (data.length / 4));
+/** How far the strongest color is from grey, 0 to 255. */
+function strengthOf(color: number[]) {
+  return Math.max(...color) - Math.min(...color);
 }
 
 /** Skin is far from grey. The black and white print has the page's hint of warmth at most. */
 async function expectColor(page: Page, state: "on" | "off") {
-  const onFace = expect.poll(() => colorOf(page, face), "color on the face");
+  const onFace = expect.poll(
+    async () => strengthOf((await colorsAt(page, [face]))[0]),
+    "color on the face",
+  );
   if (state === "on") await onFace.toBeGreaterThan(40);
   else await onFace.toBeLessThan(12);
-  for (const place of wall) {
+  // The color fades in: a wall that turns too would show little of it at first.
+  await waitUntilSettled(page);
+  const strengths = (await colorsAt(page, wall)).map(strengthOf);
+  for (const [i, place] of wall.entries()) {
     expect(
-      await colorOf(page, place),
+      strengths[i],
       `color on the wall at ${place.join(", ")}`,
     ).toBeLessThan(12);
   }
@@ -170,7 +184,7 @@ test.describe("portrait", () => {
       ];
       const shown = await look();
       // Without the portrait, the same places must look the same.
-      const picture = page.getByLabel(description);
+      const picture = page.getByLabel(portraitDescription);
       await picture.evaluate((it) => (it.style.visibility = "hidden"));
       const bare = await look();
       await picture.evaluate((it) => (it.style.visibility = ""));
@@ -191,11 +205,11 @@ test.describe("portrait", () => {
     await waitUntilDrawn(page);
     // Only the lines are left, in solid red. Their masks stay as they are.
     await page.evaluate(() => {
-      const sheet = new CSSStyleSheet();
-      sheet.replaceSync(`
+      const styles = new CSSStyleSheet();
+      styles.replaceSync(`
         .portrait-photo, .portrait-veil, .portrait-marker { display: none }
         .portrait-stroke { stroke: red; opacity: 1 }`);
-      document.adoptedStyleSheets = [sheet];
+      document.adoptedStyleSheets = [styles];
     });
 
     // The photo's part of the page: x from -168 to 449, y from -50 to 372.
@@ -232,13 +246,16 @@ test.describe("portrait", () => {
       [-2, -1, 0, 1, 2].every((down) =>
         [-2, -1, 0, 1, 2].every((right) => owner[at + down * width + right]),
       );
+    let ownerSize = 0;
     let onOwner = 0;
     let onWall = 0;
     for (let at = 0; at < width * height; at++) {
       const isRed = data[at * 4] - data[at * 4 + 1] > 25;
+      if (isOwner(at)) ownerSize++;
       if (isRed && isOwner(at)) onOwner++;
       else if (isRed) onWall++;
     }
+    expect(ownerSize, "pixels of the owner").toBeGreaterThan(20_000);
     expect(onWall, "red pixels on the wall").toBeGreaterThan(1000);
     expect(onOwner, "red pixels on the owner").toBe(0);
   });
@@ -292,7 +309,7 @@ test.describe("portrait", () => {
           observer.disconnect();
           moving.push(picture.getAnimations({ subtree: true }).length);
         }).observe(document, { childList: true, subtree: true });
-      }, description);
+      }, portraitDescription);
       const requests = portraitRequests(page);
       await page.goto("/");
       const atFirst = () =>
@@ -363,7 +380,7 @@ test.describe("what the portrait downloads", () => {
       await expect.poll(() => requests).toContain("color.webp");
       await visit.waitForLoadState("networkidle");
       // The print shows: the face is a middle grey, unlike the page in either mode.
-      const [brightness] = await averageOf(visit, face);
+      const [[brightness]] = await colorsAt(visit, [face]);
       expect(brightness).toBeGreaterThan(80);
       expect(brightness).toBeLessThan(215);
       // By name: Safari's engine asks twice whether a file it has is still good.

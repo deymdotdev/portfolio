@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { projects } from "../src/content/projects";
 import { pageColors, pages } from "./pages";
 import { collectPolicyViolations } from "./policyViolations";
-import { desktop } from "./steps";
+import { desktop, portraitOf } from "./steps";
 
 // Read straight from vercel.json, not through vercel-headers.ts, which the
 // preview server uses to send the headers (see CODING_STANDARDS.md).
@@ -86,16 +86,13 @@ async function waitForPortrait(
   violations: () => Promise<string[]>,
 ) {
   await page.setViewportSize(desktop);
-  const portrait = page.getByRole("img", {
-    name: "Mhel Gruezo, in black and white",
-  });
   const hasArrived = async () => {
     const files = await page.evaluate(() =>
       performance.getEntriesByType("resource").map(({ name }) => name),
     );
     return (
       files.some((name) => name.endsWith("/portrait/color.webp")) &&
-      (await portrait.locator("path").count()) > 0
+      (await portraitOf(page).locator("path").count()) > 0
     );
   };
   await expect
