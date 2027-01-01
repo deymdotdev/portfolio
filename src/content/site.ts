@@ -6,14 +6,16 @@ export interface Site {
   name: string;
   /** The short role, shown beside the name in the sidebar and the browser title. */
   role: string;
-  roleLine: string;
-  /** One short, personal line that supports the role line. */
+  /** The hero's largest text, in its phrases. It breaks between them, where they fit. */
+  headline: string[];
+  /** One short, personal line that supports the headline. */
   heroIntroduction: string;
   /**
-   * The status line, in its parts. It reads as one line joined by " · ",
-   * and breaks only after a "·", so each part stays whole.
+   * The status line, as two facts of two parts each. The sidebar and the footer
+   * join the parts into one line with " · ", and the hero shows each fact on
+   * its own, its parts joined by a comma. Each part stays whole where it fits.
    */
-  statusLine: string[];
+  statusLine: string[][];
   email: string;
   /** The resume PDF's address. The file is in public/. */
   resumeFile: string;
@@ -31,15 +33,16 @@ export interface Site {
 export const site: Site = {
   name,
   role,
-  roleLine:
-    "I’m a front-end developer who builds with AI agents, from planning to code review.",
+  headline: [
+    "I’m a front-end developer",
+    "building seamless websites",
+    "with AI workflows",
+  ],
   heroIntroduction:
-    "I enjoy shaping a rough idea into a website that’s clear, fast and easy to use.",
+    "I enjoy shaping rough ideas into fast, user-friendly websites.",
   statusLine: [
-    "Available now",
-    "junior front-end roles",
-    "remote or on-site",
-    "Philippines (UTC+8)",
+    ["Available now", "junior front-end roles"],
+    ["remote or on-site", "Philippines (UTC+8)"],
   ],
   email: "mhelgruezo@gmail.com",
   resumeFile: "/Mhel-Gruezo-Resume.pdf",
@@ -117,6 +120,9 @@ export const emailContact = {
   copied: "Copied",
   copyFailed:
     "Couldn’t copy. The address is selected, so you can copy it yourself.",
+  /** In the hero, after a click on "Email me". */
+  hintQuestion: "No mail app opened?",
+  hintCopyLabel: "Copy the address",
 };
 
 /** The words every case study page shares. Its text is in caseStudies.ts. */

@@ -82,6 +82,9 @@
   --text-display--line-height: 1.1;
   --text-display-phone: 1.75rem;
   --text-display-phone--line-height: 1.1;
+  --text-headline: 2rem; /* the hero's */
+  --text-headline--line-height: 1.15;
+  --text-headline-phone: 1.625rem;
   --text-section: 1.25rem;
   --text-section--line-height: 1.3;
   --text-section--letter-spacing: -0.01em;
@@ -493,15 +496,18 @@
   border-style: solid;
   --cross-gap: 4px; /* 3px, and the border */
   text-decoration-line: none;
+  touch-action: manipulation; /* quick taps don't zoom */
 }
 
 /* The main action ("Email me"): inverted ink, accent only on hover and press. */
 @utility main-action {
   @apply action-shape;
+  --corner-color: var(--color-ink);
   border-color: var(--color-ink);
   background-color: var(--color-ink);
   color: var(--color-page);
   transition:
+    --corner-color 120ms ease,
     background-color 120ms ease,
     color 120ms ease,
     border-color 120ms ease,
@@ -512,6 +518,7 @@
   }
   @media (hover: hover) {
     &:hover {
+      --corner-color: var(--accent-line);
       background-color: var(--accent-fill);
       border-color: var(--accent-fill);
       color: var(--on-fill);
@@ -519,6 +526,7 @@
     }
   }
   &:active {
+    --corner-color: var(--accent-line);
     background-color: var(--accent-fill);
     border-color: var(--accent-fill);
     color: var(--on-fill);
@@ -527,23 +535,151 @@
 }
 
 /*
- * The second action (the hero's "Resume (PDF)"): no fill and a hairline
- * border, accent only on hover and press. The text stays ink, so the border
- * alone answers.
+ * The second action (the hero's "Resume (PDF)"): no fill and a thin border,
+ * accent only on hover and press. The text stays ink, so the lines alone answer.
  */
 @utility quiet-action {
   @apply action-shape;
-  border-color: var(--color-hairline);
+  --corner-color: var(--color-mid-line);
+  border-color: var(--corner-color); /* so both fade as one */
   color: var(--color-ink);
-  transition: border-color 120ms ease;
+  transition: --corner-color 120ms ease;
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--accent-line);
+      --corner-color: var(--accent-line);
     }
   }
   &:active {
-    border-color: var(--accent-line);
+    --corner-color: var(--accent-line);
+  }
+}
+
+/*
+ * The hero's two actions: their border, drawn on 6px past the corners, as on
+ * the How I work icons. Each action sets the color, and fades it.
+ */
+@utility crossed-corners {
+  position: relative;
+
+  &::after {
+    @apply crossing-lines;
+    --cross-color: var(--corner-color);
+    --cross-width: 1px;
+    --cross-past: 6px;
+    --cross-gap: 0px; /* on the border itself */
+  }
+  /* One set of lines at a time. */
+  &:focus-visible::after {
+    visibility: hidden;
+  }
+}
+
+/* Registered as a color, so that a button's corner lines can fade. Where a
+   browser can't, they snap. */
+@property --corner-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+/* The hero's largest text. usePhraseBreaks.ts sets data-even when a phrase
+   doesn't fit on one line. */
+@utility headline {
+  font-family: var(--font-heading);
+  font-size: var(--text-headline-phone);
+  font-weight: 600;
+  line-height: var(--text-headline--line-height);
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word; /* large browser text on a narrow phone */
+  @variant sm {
+    font-size: var(--text-headline);
+  }
+
+  &:not([data-even]) > span {
+    display: inline-block;
+  }
+  &[data-even] {
+    text-wrap: balance;
+  }
+}
+
+/*
+ * After a click on "Email me": EmailHint.tsx. It lies in the space under the
+ * buttons. The margin below takes back its first line, so only a longer
+ * message moves what follows.
+ */
+@utility email-hint {
+  margin-block: --spacing(3) calc(-1 * (--spacing(3) + 1lh));
+  font-family: var(--font-heading);
+  font-size: var(--text-small);
+  line-height: 1.2;
+  color: var(--color-muted);
+
+  /* Phones and tablets have a mail app. */
+  @media not all and (hover: hover) and (pointer: fine) {
+    display: none;
+  }
+
+  /* It looks like a link inside a sentence. */
+  & button {
+    font: inherit;
+    text-align: left; /* when large text wraps it */
+    color: var(--color-ink);
+    text-decoration: underline 1px var(--accent-line);
+    text-underline-offset: 0.22em;
+    cursor: pointer;
+
+    /* "Copied" lies over its usual words, unseen, so the button keeps its size
+       and nothing below it moves. */
+    display: inline-grid;
+    & > span,
+    &::after {
+      grid-area: 1 / 1;
+    }
+    &::after {
+      content: attr(data-usual-label);
+      visibility: hidden;
+    }
+
+    &:hover,
+    &:active {
+      color: var(--hover-text);
+      text-decoration-thickness: 2px;
+    }
+  }
+}
+
+/* The hero's two facts, below 1024px: one above the other, and side by side from 640px. */
+@utility status-frame {
+  position: relative;
+  font-family: var(--font-heading);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  outline: 1px solid var(--color-hairline);
+  outline-offset: -1px;
+
+  /* Just outside the outline, and on past its corners. */
+  &::before {
+    @apply crossing-lines;
+    --cross-color: var(--color-faint-line);
+    --cross-width: 1px;
+    --cross-past: 6px;
+    --cross-gap: 0px;
+  }
+  & li {
+    padding: --spacing(3) --spacing(4);
+  }
+  & li + li {
+    border-top: 1px solid var(--color-hairline);
+  }
+  @variant sm {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    & li + li {
+      border-top: 0;
+      border-left: 1px solid var(--color-hairline);
+    }
   }
 }
 

@@ -1,26 +1,76 @@
+import { Fragment, useRef, useState } from "react";
 import { site } from "../content/site";
+import { usePhraseBreaks } from "../usePhraseBreaks";
+import { EmailHint } from "./EmailHint";
 import { ResumeLink } from "./ResumeLink";
-import { StatusLine } from "./StatusLine";
 
+/** The name is the page's main heading, but the headline is its largest text. */
 export function Hero() {
+  const [emailClicked, setEmailClicked] = useState(false);
+  const name = useRef<HTMLHeadingElement>(null);
+  const headline = useRef<HTMLParagraphElement>(null);
+  usePhraseBreaks(headline, name);
+
   return (
-    <section aria-labelledby="hero-name" className="pt-16 pb-12 sm:pt-24">
-      <h1 id="hero-name" translate="no">
+    <section aria-labelledby="hero-name" className="pt-16 pb-4 sm:pt-24">
+      <h1
+        ref={name}
+        id="hero-name"
+        translate="no"
+        className="text-role tracking-[-0.01em]"
+      >
         {site.name}
       </h1>
-      <p className="mt-3 max-w-[65ch] text-role">{site.roleLine}</p>
-      <p className="mt-6 max-w-[65ch]">{site.heroIntroduction}</p>
+      <p ref={headline} className="mt-3 headline">
+        {site.headline.map((phrase, index) => (
+          <Fragment key={phrase}>
+            {index > 0 && " "}
+            <span>{phrase}</span>
+          </Fragment>
+        ))}
+      </p>
+      <p className="mt-6 max-w-[65ch] text-pretty">{site.heroIntroduction}</p>
 
-      {/* No address or copy button: nothing competes with the main action. */}
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        <a className="main-action" href={`mailto:${site.email}`}>
+      {/* No address or copy button at rest: nothing competes with the main action. */}
+      <div className="mt-8 flex flex-wrap items-center gap-4">
+        <a
+          className="main-action crossed-corners"
+          href={`mailto:${site.email}`}
+          onClick={() => setEmailClicked(true)}
+        >
           {site.emailLinkLabel}
         </a>
-        <ResumeLink className="quiet-action" />
+        <ResumeLink className="quiet-action crossed-corners" />
       </div>
+      <EmailHint shown={emailClicked} />
 
-      {/* From 1024px the sidebar shows the status line instead. */}
-      <StatusLine className="mt-8 lg:hidden" />
+      {/* From 1024px the sidebar shows the status line instead. role="list":
+          Safari stops announcing a list once its markers are removed, and
+          Tailwind removes them. */}
+      <ul role="list" className="mt-10 status-frame lg:hidden">
+        {site.statusLine.map((parts) => (
+          <li key={parts[0]}>
+            <StatusFact parts={parts} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
+}
+
+/**
+ * "remote or on-site" and "Philippines (UTC+8)" as "Remote or on-site,
+ * Philippines (UTC+8)". A part breaks inside itself only when it is wider than
+ * its box.
+ */
+function StatusFact({ parts }: { parts: string[] }) {
+  return parts.map((part, index) => (
+    <Fragment key={part}>
+      {index > 0 && " "}
+      <span className="inline-block">
+        {index === 0 ? part[0].toUpperCase() + part.slice(1) : part}
+        {index < parts.length - 1 && ","}
+      </span>
+    </Fragment>
+  ));
 }

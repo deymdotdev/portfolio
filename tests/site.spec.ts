@@ -58,7 +58,13 @@ test.describe("accessibility", () => {
           pageColors[colorScheme],
         );
 
-        const results = await new AxeBuilder({ page }).analyze();
+        // Axe leaves this rule off unless asked: a control's name must contain
+        // the words it shows, so voice control can find it by them.
+        const results = await new AxeBuilder({ page })
+          .options({
+            rules: { "label-content-name-mismatch": { enabled: true } },
+          })
+          .analyze();
         const serious = results.violations.filter(
           (violation) =>
             violation.impact === "serious" || violation.impact === "critical",

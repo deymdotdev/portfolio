@@ -98,9 +98,13 @@ test.describe("Projects section", () => {
       .toBe(720);
 
     // Far from the label in the picture's middle: the whole card is the link.
-    const title = (await card(page, capstone)
-      .getByRole("heading", { name: capstone })
-      .boundingBox())!;
+    const heading = card(page, capstone).getByRole("heading", {
+      name: capstone,
+    });
+    // At the top of a phone's page, the title is behind the bottom bar.
+    await heading.evaluate((it) => it.scrollIntoView({ block: "center" }));
+    await waitUntilStill(page);
+    const title = (await heading.boundingBox())!;
     await page.mouse.click(title.x + 10, title.y + title.height / 2);
     await expect(page).toHaveURL("/projects/ai-content-generator");
   });

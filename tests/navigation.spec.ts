@@ -185,7 +185,7 @@ for (const name of ["sidebar", "bottom bar"] as const) {
 test("the hero is marked at the top of a tall window too, where Projects is past the line", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.setViewportSize({ width: 820, height: 1366 });
   await page.goto("/");
   const top = await page
     .locator("#projects")

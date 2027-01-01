@@ -46,11 +46,11 @@ Before adding a tool, explain what problem it solves here and wait for my OK. A 
 
 ## Checks
 
-While fixing, run the tests for what changed and `npm run check:code`. Name the whole test file, such as `tests/projects.spec.ts`: a shorter filter also matches the folder path and can run every test. Run `npm run check` once before the first push. GitHub runs it on every push.
+Name the whole test file, such as `tests/projects.spec.ts`: a shorter filter also matches the folder path and can run every test. Before each push, run the tests for what changed and npm run check:code. Don't run the full suite locally. After each push, watch GitHub's checks until they finish. If one fails, fix it and push again. Report only when they're green, or stop and say what's blocking.
 
 When a change adds or alters what a page shows, also run `tests/site.spec.ts`: it holds the accessibility checks.
 
-Give each reviewer or second copy that runs browser tests its own `TEST_PORT`, and stop its server afterwards.
+Only one browser test run at a time on this computer, a reviewer's included. Two at once overload it, and tests run out of time.
 
 Before each push, run code-review on the commits it hasn't covered yet.
 
