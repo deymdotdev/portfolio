@@ -323,14 +323,15 @@
      focus frame, whose lines end at most 13px above and below it. */
   a,
   button,
+  summary,
   input {
     scroll-margin-block: 13px;
   }
 
   /*
-   * The focus frame, on links, buttons and a label that holds its input (a
-   * stop of the theme switch): a square whose lines cross at the corners. A
-   * control moves it with --cross-gap, the space between itself and the lines.
+   * The focus frame, on links, buttons, a <summary> and a label that holds its
+   * input (a stop of the theme switch): a square whose lines cross at the
+   * corners. A control moves it with --cross-gap, the space between itself and the lines.
    * The focus frame follows the control's box, so a link that can wrap must be
    * an inline block: a wrapped inline link has no single box.
    * data-last-used: see ThemeSwitch.tsx.
@@ -338,6 +339,7 @@
   :is(
     a:focus-visible,
     button:focus-visible,
+    summary:focus-visible,
     :where(:not([data-last-used="pointer"])) > label:has(:focus-visible),
     :where([data-last-used="keys"]) > label:has(:focus)
   ) {
@@ -409,7 +411,8 @@
 }
 
 /*
- * A link that stands alone, not inside a sentence. Its words sit in one <span>:
+ * A link that stands alone, not inside a sentence, or a <summary>. Its words sit
+ * in one <span>:
  *   <a className="stand-alone-link"><span>GitHub</span></a>
  * On hover, press and focus the span gets a solid accent block, drawn on each
  * line of its own when the words wrap. The link is the box round all lines,
@@ -1395,6 +1398,109 @@
     width: 100%;
     scroll-snap-align: start;
     scroll-snap-stop: always; /* one swipe, one screen */
+  }
+}
+
+/*
+ * A project's video, 16:9 at its column's width, so its place is there before
+ * anything loads: VideoPlayer.tsx. Before the first press it is a cover with a
+ * button over all of it.
+ */
+@utility video-player {
+  position: relative;
+  aspect-ratio: 16 / 9;
+
+  & img,
+  & video {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--color-hairline);
+    pointer-events: none;
+  }
+}
+
+@utility video-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation; /* quick taps don't zoom */
+
+  /* Both sets of lines lie on the cover's own edge. */
+  --cross-gap: -1px;
+  &::after {
+    @apply crossing-lines;
+    --cross-color: var(--accent-line);
+    --cross-width: 1px;
+    --cross-past: 6px;
+    --cross-length: 30px;
+    visibility: hidden;
+  }
+  @media (hover: hover) {
+    &:hover::after {
+      visibility: visible;
+    }
+  }
+  &:active::after {
+    visibility: visible;
+  }
+  /* One set of lines at a time. */
+  &:focus-visible::after {
+    visibility: hidden;
+  }
+
+  /* The screens' label, but always there: this is what starts the video. */
+  & > span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    border: 1px solid var(--color-mid-line);
+    background-color: var(--color-page);
+    color: var(--color-ink);
+  }
+}
+
+/* The video in words, under it: a line that opens the steps of the story. */
+@utility text-version {
+  margin-top: --spacing(4);
+
+  & > summary {
+    font-family: var(--font-heading);
+    font-size: var(--text-small);
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  &[open] > summary svg {
+    rotate: 180deg;
+  }
+
+  & > ol,
+  & > p {
+    max-width: 65ch;
+    margin-top: --spacing(4);
+  }
+  & > ol {
+    display: flex;
+    flex-direction: column;
+    gap: --spacing(2);
+    padding-left: --spacing(8);
+    list-style: decimal;
+  }
+  & > ol > li::marker {
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-data);
   }
 }
 

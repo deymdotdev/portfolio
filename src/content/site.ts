@@ -136,6 +136,10 @@ export const caseStudyPage = {
   }),
   /** In the middle of a screen's picture: it opens the viewer. */
   screenLabel: "View",
+  /** On the video's cover: it starts the video. */
+  playLabel: "Play video",
+  /** Under the video: it opens the video's story in words. */
+  textVersionLabel: "Text version",
   ending:
     "If you’d like to talk about this project, or about a role on your team, email me.",
   /** The card link's text, in the middle of the card's picture. */

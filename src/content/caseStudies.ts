@@ -17,17 +17,32 @@ export interface ScreenFiles {
   phone: string;
 }
 
+/** The project's video, with the words it needs. The files are in public/video/. */
+export interface CaseStudyVideo {
+  /** What the video is, for screen readers. */
+  name: string;
+  /** How long it is, as the play button shows it. */
+  length: string;
+  /** An MP4, 1920 × 1080. Ask the owner before raising its size limit: check-public-files.ts. */
+  file: string;
+  /** The picture before it plays, a frame from the video: a WebP, 1536 × 864. */
+  cover: string;
+  /** What the video shows, in order, then what it sounds like. */
+  textVersion: { steps: string[]; sound: string };
+}
+
 /**
  * One piece of a case study part: a paragraph, a list of short items, a quiet
- * note, or a row of screens. In a list of names, such as tools, each name stays
- * on one line if the window has room and is never translated, and phones show
- * two columns. The row's name is for screen readers.
+ * note, a row of screens, or the video. In a list of names, such as tools, each
+ * name stays on one line if the window has room and is never translated, and
+ * phones show two columns. The row's name is for screen readers.
  */
 export type CaseStudyBlock =
   | string
   | { list: string[]; isNames?: true }
   | { note: string }
-  | { rowName: string; screens: CaseStudyScreen[] };
+  | { rowName: string; screens: CaseStudyScreen[] }
+  | { video: CaseStudyVideo };
 
 /** One of a case study's eight parts: its heading, then its text. */
 export interface CaseStudyPart {
@@ -71,7 +86,28 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
     body: [
       "A web platform for BoydTech Design, a web design company: clients describe their business and pick templates they like, and the developer gets an AI-drafted first take on the content. The platform was meant to give the developer complete input from the start.",
       {
-        note: "The screens on this page come from a private demo copy with made-up data. Its templates were made for the demo, and its AI drafts are real Gemini answers, saved in advance, from a newer model than the original’s.",
+        note: "The screens and the video on this page come from a private demo copy with made-up data. Its templates were made for the demo, and its AI drafts are real Gemini answers, saved in advance, from a newer model than the original’s.",
+      },
+      {
+        video: {
+          name: "The app at work, from a client’s answers to a first draft",
+          length: "1:15",
+          file: "/video/capstone.mp4",
+          cover: "/video/capstone-cover.webp",
+          textVersion: {
+            steps: [
+              "An app that helps plan a website. The client and all data are made up.",
+              "The client, Kalmaro Paddle Tours, describes the business, then the visitors and the brand: “Calm, safe, local”. Then they send the form.",
+              "The client browses the templates and picks Island Tours as a reference.",
+              "The app saves the client’s answers. The developer opens the request, then Gemini writes a first draft.",
+              "The developer opens Kalmaro’s request, reads the client’s answers, then reads the draft. It suggests four headlines.",
+              "What happens next, outside the app: one headline, “Your Pace, Your Lagoon: Beginner-Friendly Kayaking Tours in Coron”, moves into an unfinished wireframe of a web page.",
+              "From a few answers to a first draft.",
+            ],
+            sound:
+              "The video has quiet music and soft typing and click sounds. Nobody speaks.",
+          },
+        },
       },
     ],
   },

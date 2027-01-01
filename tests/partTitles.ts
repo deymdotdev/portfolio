@@ -5,7 +5,7 @@ export interface PartTitle {
   heading: string;
   /** How many positions it held still at the top of the window, beside its text. */
   held: number;
-  /** The closest it came to its part's first row of pictures, in pixels. Null without pictures. */
+  /** The closest it came to its part's first picture, in pixels. Null without pictures. */
   closest: number | null;
   /** Each position where it was not where it should be, or lay over a picture. */
   wrong: string[];
@@ -28,8 +28,10 @@ export async function readPartTitles(page: Page, holdsAt: number | null) {
     const parts = [...document.querySelectorAll("main section")].map(
       (section) => {
         const title = section.querySelector("h2")!;
-        const row = section.querySelector("img")?.closest("ul");
-        // The words beside the title: those before the first row of pictures.
+        const picture = section.querySelector("img");
+        // A row of pictures, or the video's cover, which is on its own.
+        const row = picture?.closest("ul") ?? picture;
+        // The words beside the title: those before the first pictures.
         const words = [...section.querySelectorAll("p, li")].filter(
           (element) =>
             !row ||
@@ -81,7 +83,7 @@ export async function readPartTitles(page: Page, holdsAt: number | null) {
           }
         }
         if (row) {
-          const space = box(row.querySelector("img")!).top - at.bottom;
+          const space = box(row.querySelector("img") ?? row).top - at.bottom;
           result.closest = Math.min(result.closest ?? Infinity, space);
         }
       }

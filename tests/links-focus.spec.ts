@@ -176,7 +176,7 @@ test.describe("keyboard focus", () => {
           // Tab stops once at the theme switch, on the chosen radio button, and
           // at a row of pictures while it can be scrolled.
           const controls = page
-            .locator('a, button, input:checked, [tabindex="0"]')
+            .locator('a, button, summary, input:checked, [tabindex="0"]')
             .filter({ visible: true });
           await expectFocusFrameOnEach(
             page,

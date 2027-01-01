@@ -227,7 +227,7 @@ test.describe("with the browser's text at 200%", () => {
       const titles = await readPartTitles(page, holdsAt);
       expectTitlesInPlace(titles, holdsAt !== null);
       const closest = titles.flatMap(({ closest }) => closest ?? []);
-      expect(closest).toHaveLength(2); // the two parts with pictures
+      expect(closest).toHaveLength(3); // the video, and the two parts with pictures
       for (const space of closest) expect(space).toBeGreaterThanOrEqual(56);
     });
   }
