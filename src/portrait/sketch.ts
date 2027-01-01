@@ -24,8 +24,8 @@ export interface Stroke {
 }
 
 /*
- * The sizes that the code shares with portrait.css. Their one home is here:
- * Portrait.tsx hands them to the styles as --box-width, --picture-top and so on.
+ * Sizes that the code shares with portrait.css: Portrait.tsx hands them to the
+ * styles as --box-width, --picture-top and so on.
  */
 
 /** How wide the portrait's box is, in units. This makes a unit what it is. */
