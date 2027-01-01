@@ -66,8 +66,9 @@
 .portrait-layers {
   position: absolute;
   top: calc(-100 * var(--u));
-  left: calc(-200 * var(--u));
-  width: min(670 * var(--u), 200 * var(--u) + var(--window-edge));
+  --sheet-left: calc(200 * var(--u)); /* from its left end to x = 0 */
+  left: calc(-1 * var(--sheet-left));
+  width: min(670 * var(--u), var(--sheet-left) + var(--window-edge));
   height: calc(524 * var(--u));
   overflow: hidden;
   pointer-events: none;
@@ -91,7 +92,7 @@
   --left: calc(168 * var(--u));
   --top: calc(50 * var(--u));
   top: calc(100 * var(--u));
-  left: calc(32 * var(--u));
+  left: calc(var(--sheet-left) - var(--left));
   width: calc(617 * var(--u));
   height: calc(422 * var(--u));
   background-size: 100% 100%;
@@ -163,7 +164,7 @@
 /* ---------- The sketch's sheet: x from -200 to 470, y from -150 to 374 ---------- */
 
 .portrait-sheet {
-  --left: calc(200 * var(--u));
+  --left: var(--sheet-left);
   --top: calc(150 * var(--u));
   /* Where its strokes fade in and out, from top to bottom. */
   --down:

@@ -38,17 +38,21 @@ async function waitUntilDrawn(page: Page) {
 
 /**
  * How far the strongest color is from grey (0 to 255), on the owner's face and
- * on a pillar of the room. Places are in the portrait's units: the picture is
- * 280 wide and starts at y = -50.
+ * on a pillar of the room.
  */
 async function colorOf(page: Page, part: "face" | "room") {
   const average = await averageOf(page, part);
   return Math.max(...average) - Math.min(...average);
 }
 
-/** The average red, green and blue there. */
+/**
+ * The average red, green and blue in one of these places. They are in the
+ * portrait's units: the picture is 280 wide and starts at y = -50. The one on
+ * the face is its side by the headline: if the owner faced the other way, their
+ * dark hair would be there.
+ */
 async function averageOf(page: Page, part: "face" | "room") {
-  const [x, y] = part === "face" ? [136, 73] : [10, 80];
+  const [x, y] = part === "face" ? [115, 60] : [10, 80];
   const box = (await portraitOf(page).boundingBox())!;
   const unit = box.width / 280;
   const { data } = await pixels(page, {
@@ -200,7 +204,7 @@ test.describe("portrait", () => {
       test.skip(!!test.info().project.use.hasTouch, "Needs a mouse.");
       await page.emulateMedia({ reducedMotion });
       await page.setViewportSize(desktop);
-      // Counts what moves in the frame the sketch arrives in, and after a hover.
+      // Counts what moves in the frame the sketch arrives in.
       await page.addInitScript((description) => {
         const moving: number[] = [];
         Object.assign(window, { moving });
@@ -213,7 +217,7 @@ test.describe("portrait", () => {
           moving.push(picture.getAnimations({ subtree: true }).length);
         }).observe(document, { childList: true, subtree: true });
       }, description);
-      const colorVersion = page.waitForResponse(/\/portrait\/color/);
+      const requests = portraitRequests(page);
       await page.goto("/");
       const atFirst = () =>
         page.evaluate(
@@ -227,7 +231,7 @@ test.describe("portrait", () => {
       }
       expect(await atFirst()).toBe(0);
 
-      await colorVersion;
+      await expect.poll(() => requests).toContain("color.webp");
       await portraitOf(page).hover();
       await expect(portraitOf(page)).toHaveAttribute("data-in-color");
       expect(

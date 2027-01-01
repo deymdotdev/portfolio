@@ -194,9 +194,12 @@ test.describe("the choice", () => {
           document
             .getAnimations()
             .filter(
-              ({ effect }) =>
-                !(effect as KeyframeEffect).target?.matches(
-                  ".portrait-stroke, .portrait-marker",
+              (animation) =>
+                !(
+                  animation instanceof CSSAnimation &&
+                  ["draw-stroke", "show-marker"].includes(
+                    animation.animationName,
+                  )
                 ),
             ).length,
         );
