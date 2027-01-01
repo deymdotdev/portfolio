@@ -210,10 +210,11 @@ test.describe("page lines", () => {
     const distances = await page.evaluate(
       () => (window as unknown as { distances: number[] }).distances,
     );
-    expect(distances.length, "frames in which it moved").toBeGreaterThan(1);
     // Chrome tells the page of a scroll only after its first frame.
     const isSafari = test.info().project.name.startsWith("webkit");
     const followed = isSafari ? distances : distances.slice(1);
+    // A busy browser shows few frames of the glide, but never none.
+    expect(followed.length, "frames in which it moved").toBeGreaterThan(0);
     expect(Math.max(...followed)).toBeLessThan(1);
   });
 
@@ -222,46 +223,56 @@ test.describe("page lines", () => {
   }) => {
     await page.setViewportSize(tablet);
     await openWithLines(page);
-    // Words are measured through a Range, and nothing else on the page uses one.
-    const wordsMeasured = () =>
-      page.evaluate(() => (window as unknown as { words: number }).words);
+    // Words are measured through a Range, and nothing else measures one. Links
+    // and buttons are measured themselves, all outside the cards' section here.
+    const measured = () =>
+      page.evaluate(() => {
+        const { words, others } = window as unknown as Record<string, number>;
+        return { words, others };
+      });
     await page.evaluate(() => {
-      const counter = Object.assign(window, { words: 0 });
-      const original = Range.prototype.getBoundingClientRect;
+      const counter = Object.assign(window, { words: 0, others: 0 });
+      const ofRange = Range.prototype.getBoundingClientRect;
       Range.prototype.getBoundingClientRect = function () {
         counter.words++;
-        return original.call(this);
+        return ofRange.call(this);
+      };
+      const ofElement = Element.prototype.getBoundingClientRect;
+      Element.prototype.getBoundingClientRect = function () {
+        if (!this.closest("#projects")) counter.others++;
+        return ofElement.call(this);
       };
     });
     await page.getByRole("button", { name: "Next project" }).click();
     await waitUntilStill(page, page.getByRole("list", { name: "Projects" }));
+    // Before the corners are checked, because that check measures the markers.
+    expect(await measured()).toEqual({ words: 0, others: 0 });
     await expectLinesOnCorners(page, 3);
-    expect(await wordsMeasured()).toBe(0);
-    // The count works: another window size measures the words again.
+    // The counts work: another window size measures all of it again.
     await page.setViewportSize({ width: 900, height: 1100 });
-    await expect.poll(wordsMeasured).toBeGreaterThan(0);
+    await expect.poll(async () => (await measured()).words).toBeGreaterThan(0);
+    expect((await measured()).others).toBeGreaterThan(0);
   });
 
   test("a line never draws itself again when the row moves during the drawing", async ({
     page,
   }) => {
-    await page.setViewportSize(tablet);
-    // Counts each drawing that starts after the frame the lines arrive in.
+    await page.setViewportSize({ width: 1024, height: 768 });
     await page.addInitScript(() => {
-      const counter = Object.assign(window, {
-        lateDrawings: 0,
-        movedWhileDrawing: false,
-      });
+      // The drawing is held until the row is back, however slow the browser is.
+      // And the row can rest between two cards, as under a finger that holds it.
+      const styles = new CSSStyleSheet();
+      styles.replaceSync(`
+        :root:not([data-go]) :is(.page-line, .page-marker) { animation-play-state: paused }
+        #projects ul { scroll-snap-type: none !important }`);
+      document.adoptedStyleSheets = [styles];
+      // Counts each drawing that starts after the frame the lines arrive in.
+      const counter = Object.assign(window, { lateDrawings: 0 });
       new MutationObserver((_, observer) => {
         const lines = document.querySelector(".page-lines:has(path)");
         if (!lines) return;
         observer.disconnect();
         const seen = new Set(lines.getAnimations({ subtree: true }));
-        const row = document.querySelector("#projects ul")!;
-        row.addEventListener("scroll", () => {
-          const moving = lines.getAnimations({ subtree: true }).length;
-          if (moving > 0) counter.movedWhileDrawing = true;
-        });
         requestAnimationFrame(function look() {
           for (const drawing of lines.getAnimations({ subtree: true })) {
             if (!seen.has(drawing)) counter.lateDrawings++;
@@ -273,29 +284,29 @@ test.describe("page lines", () => {
     });
     await page.goto("/");
     await expect(pageLines(page).locator("path").first()).toBeAttached();
+    // Halfway, the first corner has left and the last one isn't there yet. By
+    // script, because not every test browser can drag with a finger.
     const row = page.getByRole("list", { name: "Projects" });
-    const there = page.getByRole("button", { name: "Next project" });
-    const back = page.getByRole("button", { name: "Previous project" });
+    async function moveHalfwayAndBack() {
+      await row.evaluate((it) =>
+        it.scrollTo({ left: 80, behavior: "instant" }),
+      );
+      await expectLinesOnCorners(page, 2);
+      await row.evaluate((it) => it.scrollTo({ left: 0, behavior: "instant" }));
+      await expectLinesOnCorners(page, 3);
+    }
 
-    await there.click();
-    await waitUntilStill(page, row);
-    await back.click();
-    await waitUntilStill(page, row);
+    await moveHalfwayAndBack();
+    expect(await movingLines(page), "still drawing").toBeGreaterThan(0);
+    await page.evaluate(() =>
+      document.documentElement.setAttribute("data-go", ""),
+    );
     await waitUntilDrawn(page);
     // And once more when all is drawn.
-    await there.click();
-    await waitUntilStill(page, row);
-    await back.click();
-    await waitUntilStill(page, row);
-    await expectLinesOnCorners(page, 3);
-    const { movedWhileDrawing, lateDrawings } = await page.evaluate(() => {
-      const { movedWhileDrawing, lateDrawings } = window as unknown as {
-        movedWhileDrawing: boolean;
-        lateDrawings: number;
-      };
-      return { movedWhileDrawing, lateDrawings };
-    });
-    expect(movedWhileDrawing).toBe(true);
+    await moveHalfwayAndBack();
+    const lateDrawings = await page.evaluate(
+      () => (window as unknown as { lateDrawings: number }).lateDrawings,
+    );
     expect(lateDrawings).toBe(0);
   });
 
