@@ -18,8 +18,8 @@ const quietTime = 1200; // ms
  * isn't on the page at all, so a phone downloads nothing of it.
  */
 export function Portrait() {
-  const hasRoom = useMediaQuery("(width >= 48rem)");
-  return hasRoom && <PortraitPicture />;
+  const isWideEnough = useMediaQuery("(width >= 48rem)");
+  return isWideEnough && <PortraitPicture />;
 }
 
 /**
@@ -58,30 +58,34 @@ function PortraitPicture() {
           if (lastPointer.current !== "mouse") setInColor(!inColor);
         }}
       >
-        <div className="portrait-photo portrait-print" />
-        {colorMayLoad && <div className="portrait-photo portrait-color" />}
-        <div className="portrait-photo portrait-film" />
-        <div className="portrait-sheet portrait-veil" />
-        {room && (
-          <>
-            <Strokes className="portrait-sheet" strokes={room.fine} />
-            <div className="portrait-sheet portrait-sheet-long">
-              <Strokes strokes={room.long} />
-              {markers.map(({ x, y }) => (
-                <svg
-                  key={`${x} ${y}`}
-                  className="portrait-marker"
-                  style={{ "--mark-x": x, "--mark-y": y } as CSSProperties}
-                  viewBox="-7.5 -7.5 15 15"
-                  aria-hidden="true"
-                >
-                  <path className="portrait-marker-square" d={square} />
-                  <path d={crossingLines} />
-                </svg>
-              ))}
-            </div>
-          </>
-        )}
+        <div className="portrait-layers">
+          <div className="portrait-photo portrait-print" />
+          {colorMayLoad && <div className="portrait-photo portrait-color" />}
+          <div className="portrait-photo portrait-film" />
+          <div className="portrait-sheet portrait-veil" />
+          {room && (
+            <>
+              <div className="portrait-sheet">
+                <Strokes strokes={room.fine} />
+              </div>
+              <div className="portrait-sheet portrait-sheet-long">
+                <Strokes strokes={room.long} />
+                {markers.map(({ x, y }) => (
+                  <svg
+                    key={`${x} ${y}`}
+                    className="portrait-marker"
+                    style={{ "--mark-x": x, "--mark-y": y } as CSSProperties}
+                    viewBox="-7.5 -7.5 15 15"
+                    aria-hidden="true"
+                  >
+                    <path className="portrait-marker-square" d={square} />
+                    <path d={crossingLines} />
+                  </svg>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -91,15 +95,9 @@ function PortraitPicture() {
 const square = "M-3.5-3.5h7v7h-7z";
 const crossingLines = "M-7-3.5H7M-7 3.5H7M-3.5-7V7M3.5-7V7";
 
-function Strokes({
-  className,
-  strokes,
-}: {
-  className?: string;
-  strokes: Stroke[];
-}) {
+function Strokes({ strokes }: { strokes: Stroke[] }) {
   return (
-    <svg className={className} viewBox={sheetViewBox} aria-hidden="true">
+    <svg viewBox={sheetViewBox} aria-hidden="true">
       {strokes.map(({ path, width, opacity, delay }, index) => (
         <path
           key={index}
@@ -122,10 +120,12 @@ function useRoom() {
     const request = new AbortController();
     fetch("/portrait/sketch.json", { signal: request.signal })
       .then((response) => response.json() as Promise<TracedRoom>)
-      .then((traced) => setRoom(drawRoom(traced)))
-      .catch(() => {
-        // Gone from the page, or no connection: nothing else needs the sketch.
-      });
+      .then(
+        (traced) => setRoom(drawRoom(traced)),
+        () => {
+          // It didn't arrive, or the portrait is gone: nothing else needs it.
+        },
+      );
     return () => request.abort();
   }, []);
   return room;

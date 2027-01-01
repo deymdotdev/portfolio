@@ -1,12 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pageColors } from "./pages";
 import { pixels } from "./pixels";
-import { expectNoSidewaysScroll, phone } from "./steps";
+import { desktop, expectNoSidewaysScroll, phone } from "./steps";
 
 const tablet = { width: 820, height: 1100 };
 /** A computer's width, where tablets on their side are too. */
 const wide = { width: 1024, height: 768 };
-const desktop = { width: 1280, height: 800 };
 
 const description = "Mhel Gruezo, in black and white";
 
@@ -43,6 +42,12 @@ async function waitUntilDrawn(page: Page) {
  * 280 wide and starts at y = -50.
  */
 async function colorOf(page: Page, part: "face" | "room") {
+  const average = await averageOf(page, part);
+  return Math.max(...average) - Math.min(...average);
+}
+
+/** The average red, green and blue there. */
+async function averageOf(page: Page, part: "face" | "room") {
   const [x, y] = part === "face" ? [144, 73] : [-40, 100];
   const box = (await portraitOf(page).boundingBox())!;
   const unit = box.width / 280;
@@ -56,8 +61,7 @@ async function colorOf(page: Page, part: "face" | "room") {
   for (let i = 0; i < data.length; i += 4) {
     for (const channel of [0, 1, 2]) sum[channel] += data[i + channel];
   }
-  const average = sum.map((value) => value / (data.length / 4));
-  return Math.max(...average) - Math.min(...average);
+  return sum.map((value) => value / (data.length / 4));
 }
 
 /** Skin is far from grey. The black and white print has the page's hint of warmth at most. */
@@ -119,23 +123,25 @@ test.describe("portrait", () => {
     });
   }
 
-  test("never reaches the words or the window's edge, and never makes the page scroll sideways", async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-    for (const width of [768, 820, 1024, 1115, 1116, 1280]) {
+  for (const width of [768, 820, 1024, 1115, 1116, 1280, 1920]) {
+    test(`at ${width}px it never reaches the words or the window's edge, and the page never scrolls sideways`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
       await waitUntilDrawn(page);
       await expectNoSidewaysScroll(page);
 
+      // The whole column the words are in, also where a line ends early.
       const words = (await page
-        .getByText(/^I’m a front-end developer/)
+        .getByRole("heading", { level: 1 })
+        .locator("..")
         .boundingBox())!;
       const strips = {
-        words: { ...words, y: 60, height: 340 },
+        words: { ...words, y: 0, height: 500 },
         // All of its height, where it would be cut off.
-        edge: { x: width - 1, y: 60, width: 1, height: 420 },
+        edge: { x: width - 1, y: 0, width: 1, height: 500 },
       };
       const look = async () => [
         await pixels(page, strips.words),
@@ -154,8 +160,8 @@ test.describe("portrait", () => {
         });
         expect(most, `change at ${place}, ${width}px`).toBeLessThanOrEqual(6);
       }
-    }
-  });
+    });
+  }
 
   test("with a mouse, only the owner turns to color, and back", async ({
     page,
@@ -207,6 +213,7 @@ test.describe("portrait", () => {
           moving.push(picture.getAnimations({ subtree: true }).length);
         }).observe(document, { childList: true, subtree: true });
       }, description);
+      const colorVersion = page.waitForResponse(/\/portrait\/color/);
       await page.goto("/");
       const atFirst = () =>
         page.evaluate(
@@ -215,12 +222,14 @@ test.describe("portrait", () => {
       await expect.poll(atFirst).toBeDefined();
       if (reducedMotion === "no-preference") {
         expect(await atFirst()).toBeGreaterThan(0);
+        await waitUntilDrawn(page); // and then it stands still
         return;
       }
       expect(await atFirst()).toBe(0);
 
-      await page.waitForResponse(/\/portrait\/color/);
+      await colorVersion;
       await portraitOf(page).hover();
+      await expect(portraitOf(page)).toHaveAttribute("data-in-color");
       expect(
         await portraitOf(page).evaluate(
           (picture) => picture.getAnimations({ subtree: true }).length,
@@ -256,7 +265,10 @@ test.describe("what the portrait downloads", () => {
       await page.emulateMedia({ colorScheme: other });
       await page.setViewportSize(desktop);
       await page.goto("/");
+      const firstVisit = portraitRequests(page);
       await page.getByRole("radio", { name: mode }).check();
+      // Switched in the middle of a visit, the print changes too.
+      await expect.poll(() => firstVisit).toContain(`${mode}.webp`);
 
       // A new visit in a tab of its own, so nothing of the first one is counted.
       const visit = await context.newPage();
@@ -270,6 +282,10 @@ test.describe("what the portrait downloads", () => {
       );
       await expect.poll(() => requests).toContain("color.webp");
       await visit.waitForLoadState("networkidle");
+      // The print shows: the face is a middle grey, unlike the page in either mode.
+      const [brightness] = await averageOf(visit, "face");
+      expect(brightness).toBeGreaterThan(80);
+      expect(brightness).toBeLessThan(215);
       // By name: Safari's engine asks twice whether a file it has is still good.
       expect([...new Set(requests)].sort()).toEqual(
         ["color.webp", `${mode}.webp`, ...shared].sort(),

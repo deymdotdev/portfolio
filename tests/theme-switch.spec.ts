@@ -193,7 +193,12 @@ test.describe("the choice", () => {
         document.documentElement.dataset.fades = String(
           document
             .getAnimations()
-            .filter((animation) => animation instanceof CSSTransition).length,
+            .filter(
+              ({ effect }) =>
+                !(effect as KeyframeEffect).target?.matches(
+                  ".portrait-stroke, .portrait-marker",
+                ),
+            ).length,
         );
       }),
     );

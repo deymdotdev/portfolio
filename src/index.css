@@ -221,12 +221,6 @@
     }
   }
 
-  /* The portrait's photo runs past the window's edge: cut there, so that
-     nothing scrolls sideways. */
-  #root {
-    overflow-x: clip;
-  }
-
   /* The content area, the footer and the home sections take focus from jumps, without an outline. */
   #content:focus,
   #contact:focus,

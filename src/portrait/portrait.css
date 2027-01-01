@@ -20,7 +20,7 @@
       display: block;
     }
   }
-  /* 1024 to 1115px: the headline takes a fourth line, so the picture grows with it. */
+  /* 1024 to 1115px: the headline can take a fourth line, so the picture is larger. */
   @media (width >= 64rem) and (width < 69.75rem) {
     --width: 16.25rem;
     --inset: --spacing(2);
@@ -58,11 +58,31 @@
   height: calc(422 * var(--u));
   touch-action: manipulation; /* quick taps don't zoom */
   -webkit-tap-highlight-color: transparent; /* a tap would show a grey box */
+}
+
+/* All layers, as far as the sketch's sheet reaches: x from -190 to 480, y from
+   -150 to 374. Cut off at the window's edge, or the page would scroll sideways.
+   The fades end there too, so the cut never shows. */
+.portrait-layers {
+  position: absolute;
+  top: calc(-100 * var(--u));
+  left: calc(-190 * var(--u));
+  width: min(670 * var(--u), 190 * var(--u) + var(--window-edge));
+  height: calc(524 * var(--u));
+  overflow: hidden;
+  pointer-events: none;
 
   & > * {
     position: absolute;
-    pointer-events: none;
   }
+}
+.portrait-photo,
+.portrait-sheet {
+  --end-at-window: linear-gradient(
+    to right,
+    black calc(var(--left) + var(--window-edge) - var(--window-fade)),
+    transparent calc(var(--left) + var(--window-edge))
+  );
 }
 
 /* ---------- The photo: x from -169 to 448, y from -50 to 372 ---------- */
@@ -70,10 +90,10 @@
 .portrait-photo {
   --left: calc(169 * var(--u));
   --top: calc(50 * var(--u));
-  left: calc(-1 * var(--left));
-  top: 0;
+  top: calc(100 * var(--u));
+  left: calc(21 * var(--u));
   width: calc(617 * var(--u));
-  height: 100%;
+  height: calc(422 * var(--u));
   background-size: 100% 100%;
   /* Across, the window's edge, down, and an ellipse that takes off the corners. */
   mask-image:
@@ -88,11 +108,7 @@
       rgb(0 0 0 / 47%) calc(var(--left) + 310 * var(--u)),
       transparent calc(var(--left) + 448 * var(--u))
     ),
-    linear-gradient(
-      to right,
-      black calc(var(--left) + var(--window-edge) - var(--window-fade)),
-      transparent calc(var(--left) + var(--window-edge))
-    ),
+    var(--end-at-window),
     linear-gradient(
       transparent calc(var(--top) - 50 * var(--u)),
       black calc(var(--top) + 32 * var(--u)),
@@ -130,7 +146,7 @@
   opacity: 0;
   transition: opacity 450ms ease;
 
-  [data-in-color] > & {
+  [data-in-color] & {
     opacity: 1;
   }
 }
@@ -155,10 +171,9 @@
     black calc(var(--top) + 16 * var(--u)),
     black calc(var(--top) + 234 * var(--u)),
     transparent calc(var(--top) + 372 * var(--u));
-  left: calc(-1 * var(--left));
-  top: calc(-100 * var(--u));
+  inset: 0 auto auto 0;
   width: calc(670 * var(--u));
-  height: calc(524 * var(--u));
+  height: 100%;
   color: #3a3733;
   /* The outline keeps everything here off the owner. */
   mask-image:
@@ -173,12 +188,7 @@
       black calc(var(--left) + 222 * var(--u)),
       transparent calc(var(--left) + 473 * var(--u))
     ),
-    linear-gradient(
-      to right,
-      black calc(var(--left) + var(--window-edge) - var(--window-fade)),
-      transparent calc(var(--left) + var(--window-edge))
-    ),
-    linear-gradient(var(--down));
+    var(--end-at-window), linear-gradient(var(--down));
   mask-size: 100% 100%;
   mask-composite: intersect;
   @variant dark {
