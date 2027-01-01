@@ -85,8 +85,12 @@ The small control for choosing Light, System or Dark. System follows the visitor
 _Avoid_: Theme toggle, dark mode button
 
 **Hero**:
-The top of the home page: name, role line, a short introduction, the **main action**, the **resume** and the **portrait**. Below 1024px it also shows the **status line**.
+The top of the home page: name, **headline**, a short introduction, the **main action**, the **resume** and the **portrait**. Below 1024px it also shows the **status line**, as two facts in a thin box.
 _Avoid_: Banner, splash, intro section
+
+**Headline**:
+The sentence in the **hero** that says what the owner does. It is the largest text on the home page; the name above it stays the page's main heading.
+_Avoid_: Role line, tagline, slogan
 
 **Portrait**:
 The one photo of the owner, in the **hero** on tablets and computers. It is always shown with its treatment, never as a plain photo.

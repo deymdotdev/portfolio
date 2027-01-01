@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const description =
-  "Front-end developer in the Philippines. I plan the work, direct AI agents, and review every change. React, TypeScript, Tailwind. Available now.";
+  "Front-end developer in the Philippines, building seamless websites with AI workflows. React, TypeScript, Tailwind. Available now.";
 const previewImage = "https://mhelgruezo.vercel.app/link-preview.png";
 
 test.describe("description and link preview", () => {
