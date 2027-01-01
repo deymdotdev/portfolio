@@ -213,7 +213,7 @@ test.describe("page lines", () => {
     // Chrome tells the page of a scroll only after its first frame.
     const isSafari = test.info().project.name.startsWith("webkit");
     const followed = isSafari ? distances : distances.slice(1);
-    // A busy browser shows few frames of the glide, but never none.
+    // A busy browser shows few frames of the glide. With none, nothing is checked.
     expect(followed.length, "frames in which it moved").toBeGreaterThan(0);
     expect(Math.max(...followed)).toBeLessThan(1);
   });
@@ -224,7 +224,8 @@ test.describe("page lines", () => {
     await page.setViewportSize(tablet);
     await openWithLines(page);
     // Words are measured through a Range, and nothing else measures one. Links
-    // and buttons are measured themselves, all outside the cards' section here.
+    // and buttons are measured themselves. Left out: the row, its items and
+    // their pictures, which are what should be measured.
     const measured = () =>
       page.evaluate(() => {
         const { words, others } = window as unknown as Record<string, number>;
@@ -239,12 +240,16 @@ test.describe("page lines", () => {
       };
       const ofElement = Element.prototype.getBoundingClientRect;
       Element.prototype.getBoundingClientRect = function () {
-        if (!this.closest("#projects")) counter.others++;
+        if (this.matches("a, button, .status-frame")) counter.others++;
         return ofElement.call(this);
       };
     });
+    const row = page.getByRole("list", { name: "Projects" });
     await page.getByRole("button", { name: "Next project" }).click();
-    await waitUntilStill(page, page.getByRole("list", { name: "Projects" }));
+    await expect
+      .poll(() => row.evaluate((it) => it.scrollLeft))
+      .toBeGreaterThan(50);
+    await waitUntilStill(page, row);
     // Before the corners are checked, because that check measures the markers.
     expect(await measured()).toEqual({ words: 0, others: 0 });
     await expectLinesOnCorners(page, 3);
