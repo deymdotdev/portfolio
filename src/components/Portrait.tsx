@@ -24,9 +24,10 @@ export function Portrait() {
 }
 
 /**
- * Back to front: the photo, its color version, the film grain, and the sketch
- * of the room, which the owner's outline keeps off them. portrait.css holds the
- * look, the place and the files.
+ * Back to front: the page lines, behind everything on the page, then the photo,
+ * its color version, the film grain, and the sketch of the room. The owner's
+ * outline keeps all lines off them. portrait.css holds the look, the place and
+ * the files.
  */
 function PortraitPicture() {
   const place = useRef<HTMLDivElement>(null);

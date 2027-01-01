@@ -293,7 +293,7 @@
 .page-marker {
   fill: none;
   stroke: var(--color-ink);
-  opacity: 0.66;
+  opacity: calc(0.66 * var(--share)); /* less of it near words */
   animation: show-marker 250ms ease-out 2250ms backwards;
   @variant dark {
     stroke: #c9c6c0;

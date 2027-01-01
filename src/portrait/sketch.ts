@@ -43,7 +43,7 @@ const strength = 0.55;
 const thinning = 0.82;
 
 /** Where the photo's receding lines meet. */
-export const vanishingPoint = [165.2, 98] as const;
+export const vanishingPoint = { x: 165.2, y: 98 };
 
 /**
  * Draws the room by hand, so to speak: clear edges get a second pass beside the
@@ -129,8 +129,8 @@ export function drawRoom({ curves, lines }: TracedRoom) {
       const far = 210 + random() * 130;
       const on = (distance: number) =>
         at(
-          vanishingPoint[0] + Math.cos(turn) * distance,
-          vanishingPoint[1] + Math.sin(turn) * distance,
+          vanishingPoint.x + Math.cos(turn) * distance,
+          vanishingPoint.y + Math.sin(turn) * distance,
         );
       const delay = 0.12 * random();
       guides.push(stroke(`M${on(near)}L${on(far)}`, 0.45, 0.3, delay));

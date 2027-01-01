@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type CSSProperties } from "react";
-import { drawPageLines } from "../portrait/pageLines";
+import { drawPageLines, shareNearWords } from "../portrait/pageLines";
 import { useFirstScreen } from "../useFirstScreen";
 
 /** When the first line starts to be drawn, and how long after it each next one does. */
@@ -53,25 +53,6 @@ export function PageLines() {
       {lines && (
         <>
           <defs>
-            <filter id={`${id}soft`} filterUnits="userSpaceOnUse" {...area}>
-              <feGaussianBlur stdDeviation={9 / screen.unit} />
-            </filter>
-            {/* Around words the lines keep 7% of their strength: from 9px
-                beside them and 6px above and below. */}
-            <mask id={`${id}words`} maskUnits="userSpaceOnUse" {...area}>
-              <rect {...area} fill="white" />
-              <g filter={`url(#${id}soft)`} opacity={0.93}>
-                {screen.texts.map(({ x, y, width, height }, index) => (
-                  <rect
-                    key={index}
-                    x={x - 9 / screen.unit}
-                    y={y - 6 / screen.unit}
-                    width={width + 18 / screen.unit}
-                    height={height + 12 / screen.unit}
-                  />
-                ))}
-              </g>
-            </mask>
             {lines.map(({ from, to, stops }, index) => (
               <linearGradient
                 key={index}
@@ -93,31 +74,34 @@ export function PageLines() {
               </linearGradient>
             ))}
           </defs>
-          <g mask={`url(#${id}words)`}>
-            {lines.map(({ path, width }, index) => (
-              <path
-                key={index}
-                className="page-line"
-                d={path}
-                pathLength={1}
-                stroke={`url(#${id}${index})`}
-                strokeWidth={width / screen.unit}
-                style={{
-                  animationDelay: `${firstStart + index * nextStart}ms`,
-                }}
-              />
-            ))}
-            {screen.cards.corners.map((x, index) => (
-              <g
-                key={index}
-                className="page-marker"
-                transform={`translate(${x} ${screen.cards.top}) scale(${1 / screen.unit})`}
-              >
-                <path className="portrait-marker-square" d={square} />
-                <path d={crossingLines} />
-              </g>
-            ))}
-          </g>
+          {lines.map(({ path, width }, index) => (
+            <path
+              key={index}
+              className="page-line"
+              d={path}
+              pathLength={1}
+              stroke={`url(#${id}${index})`}
+              strokeWidth={width / screen.unit}
+              style={{
+                animationDelay: `${firstStart + index * nextStart}ms`,
+              }}
+            />
+          ))}
+          {screen.cards.corners.map((x, index) => (
+            <g
+              key={index}
+              className="page-marker"
+              style={
+                {
+                  "--share": shareNearWords([x, screen.cards.top], screen),
+                } as CSSProperties
+              }
+              transform={`translate(${x} ${screen.cards.top}) scale(${1 / screen.unit})`}
+            >
+              <path className="portrait-marker-square" d={square} />
+              <path d={crossingLines} />
+            </g>
+          ))}
         </>
       )}
     </svg>

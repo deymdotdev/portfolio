@@ -1,11 +1,12 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { onFontsArrive } from "./onFontsArrive";
 import type { FirstScreen } from "./portrait/pageLines";
 
 /** Words, which are often narrower than the element that holds them. */
-const words = "main :is(h1, h2, p)";
+const words = ":is(header, main) :is(h1, h2, p)";
 /** What is drawn as a box, so that the whole box counts. */
-const boxes = "main :is(a, button, .status-frame)";
+const boxes = ":is(header, main) :is(a, button, .status-frame)";
 const cardRow = "#projects ul";
 const cardPictures = "#projects .picture-frame";
 
@@ -37,12 +38,27 @@ export function useFirstScreen(lines: RefObject<Element | null>) {
       observer.observe(element);
     }
     const stopWaiting = onFontsArrive(measure);
+
+    // While the row moves, each frame measures for itself, and is drawn at once:
+    // Chrome tells of a scroll a frame late, and the lines would trail the cards.
     const row = document.querySelector(cardRow);
-    row?.addEventListener("scroll", measure, { passive: true });
+    let nextFrame = 0;
+    let lastPlace: number | undefined;
+    function follow() {
+      flushSync(measure);
+      const place = row!.scrollLeft;
+      nextFrame = place === lastPlace ? 0 : requestAnimationFrame(follow);
+      lastPlace = place;
+    }
+    function onScroll() {
+      if (nextFrame === 0) follow();
+    }
+    row?.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       observer.disconnect();
       stopWaiting();
-      row?.removeEventListener("scroll", measure);
+      row?.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(nextFrame);
     };
   }, [lines]);
 
@@ -57,7 +73,8 @@ function measureFirstScreen(portrait: Element): FirstScreen | undefined {
   const cards = [...document.querySelectorAll(cardPictures)].map((card) =>
     card.getBoundingClientRect(),
   );
-  if (!row || cards.length === 0) return;
+  // On paper there is no portrait, and so nothing to measure by.
+  if (!row || cards.length === 0 || picture.width === 0) return;
 
   const unit = picture.width / 280;
   const x = (px: number) => (px - picture.left) / unit;

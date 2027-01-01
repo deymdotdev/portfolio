@@ -198,15 +198,17 @@ test.describe("portrait", () => {
     });
   }
 
-  for (const [lines, other, fewest] of [
-    ["portrait-stroke", "page-line", 1000],
-    ["page-line", "portrait-stroke", 200],
+  // The portrait is largest at 1024px, and has another place there.
+  for (const [lines, other, viewport, fewest] of [
+    ["portrait-stroke", "page-line", desktop, 1000],
+    ["page-line", "portrait-stroke", desktop, 200],
+    ["page-line", "portrait-stroke", wide, 200],
   ] as const) {
-    test(`no line of the ${lines === "page-line" ? "page lines" : "sketch"} lies on the owner`, async ({
+    test(`at ${viewport.width}px no line of the ${lines === "page-line" ? "page lines" : "sketch"} lies on the owner`, async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.setViewportSize(desktop);
+      await page.setViewportSize(viewport);
       await page.goto("/");
       await waitUntilDrawn(page);
       // Only the lines are left, in solid red. Their masks stay as they are.
@@ -238,19 +240,20 @@ test.describe("portrait", () => {
       );
       // The color version holds the owner and nothing else: it says where they are.
       const owner = await page.evaluate(
-        async ([width, height]) => {
+        async ([width, height, unit]) => {
           const file = await fetch("/portrait/color.webp");
           const picture = await createImageBitmap(await file.blob());
           const canvas = document.createElement("canvas");
           Object.assign(canvas, { width, height });
           const context = canvas.getContext("2d")!;
-          context.drawImage(picture, 0, 0, width, height);
+          // In its real size: the window can cut the picture off on the right.
+          context.drawImage(picture, 0, 0, 617 * unit, 422 * unit);
           const { data } = context.getImageData(0, 0, width, height);
           return Array.from({ length: width * height }, (_, i) =>
             data[i * 4 + 3] === 255 ? 1 : 0,
           );
         },
-        [width, height],
+        [width, height, unit],
       );
       /** Surely the owner: so are all pixels up to 2px away, where a line may end. */
       const isOwner = (at: number) =>

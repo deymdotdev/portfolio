@@ -58,7 +58,7 @@ const uprights: [Point, Point][] = [
 ];
 
 /** The arch behind the owner: its rings, and the larger ones that come towards the viewer. */
-const mainArch = {
+const arch = {
   centre: [186, 40] as Point,
   rings: [64, 69, 79, 87, 97],
   larger: [
@@ -72,13 +72,76 @@ const mainArch = {
 /** The card lines come last, so that the others keep their place when a card moves out of view. */
 export function drawPageLines(screen: FirstScreen): PageLine[] {
   return [
-    ...drawFloor(screen),
-    ...drawUprights(screen),
-    ...drawSightLines(screen),
-    ...drawWallUprights(screen),
-    ...drawMainArch(screen),
-    ...drawCardLines(screen),
+    ...drawArch(screen), // it never reaches the words
+    ...[
+      ...drawFloor(screen),
+      ...drawUprights(screen),
+      ...drawSightLines(screen),
+      ...drawWallUprights(screen),
+      ...drawCardLines(screen),
+    ].map((line) => fadeAroundWords(line, screen)),
   ];
+}
+
+/**
+ * Puts the fade around words into a straight line's own gradient, as a step
+ * every 8px. A blurred mask over all lines would do the same, but Safari then
+ * draws half as many frames while the cards move, and Chrome blurs the lines
+ * themselves in a wide window.
+ */
+function fadeAroundWords(line: PageLine, screen: FirstScreen): PageLine {
+  const { from, to, stops } = line;
+  const steps = Math.ceil((distance(from, to) * screen.unit) / 8);
+  const even = range(0, steps, 1).map((step) => step / steps);
+  const shares = even.map((share) =>
+    shareNearWords(
+      [
+        from[0] + (to[0] - from[0]) * share,
+        from[1] + (to[1] - from[1]) * share,
+      ],
+      screen,
+    ),
+  );
+  if (Math.min(...shares) > 0.99) return line;
+  return {
+    ...line,
+    stops: even.map((share, i) => [
+      share,
+      strengthAt(share, stops) * shares[i],
+    ]),
+  };
+}
+
+/** How strong a line is there, between the steps of its gradient. */
+function strengthAt(share: number, stops: PageLine["stops"]) {
+  const next = Math.max(
+    1,
+    stops.findIndex(([offset]) => offset >= share),
+  );
+  const [[start, first], [end, last]] = [stops[next - 1], stops[next]];
+  return first + ((last - first) * (share - start)) / (end - start);
+}
+
+/**
+ * How much of its strength a line keeps at a point: 7% among words, all of it
+ * away from them. The edge is 9px beside the words and 6px above and below
+ * them, and as soft as a 9px blur.
+ */
+export function shareNearWords([x, y]: Point, { texts, unit }: FirstScreen) {
+  /** From 0 outside a stretch to 1 inside it. */
+  const inside = (at: number, start: number, length: number, room: number) =>
+    soft(at - start + room / unit) - soft(at - start - length - room / unit);
+  /** The curve of a blurred edge, near enough. */
+  const soft = (past: number) => 1 / (1 + Math.exp((-1.7 * past * unit) / 9));
+  return texts.reduce(
+    (share, text) =>
+      share *
+      (1 -
+        0.93 *
+          inside(x, text.x, text.width, 9) *
+          inside(y, text.y, text.height, 6)),
+    1,
+  );
 }
 
 /** The floor the cards stand on: a line from the vanishing point to each corner. */
@@ -96,7 +159,7 @@ function drawCardLines(screen: FirstScreen) {
 /** Level lines across the floor, at equal steps in depth. */
 function drawFloor(screen: FirstScreen) {
   const { left, right, cards } = screen;
-  const [x, horizon] = vanishingPoint;
+  const { x, y: horizon } = vanishingPoint;
   const near = 1 / (cards.top - horizon);
   const deep = 1 / (pictureEdges(screen).bottom - horizon);
   return [0.24, 0.5, 0.77].flatMap((step) => {
@@ -188,7 +251,7 @@ function wallCourses(screen: FirstScreen) {
 function drawWallUprights(screen: FirstScreen) {
   if (!hasSideWall(screen)) return [];
   const { right, top, cards } = screen;
-  const [x, horizon] = vanishingPoint;
+  const { x, y: horizon } = vanishingPoint;
   const near = right - x;
   const deep = pictureEdges(screen).right - x;
   return [0.42, 0.8].flatMap((step) => {
@@ -204,8 +267,8 @@ function drawWallUprights(screen: FirstScreen) {
 }
 
 /** Strongest at its crown. It fades to nothing towards its feet. */
-function drawMainArch({ top }: FirstScreen) {
-  const { centre, rings, larger } = mainArch;
+function drawArch({ top }: FirstScreen) {
+  const { centre, rings, larger } = arch;
   const [x, y] = centre;
   const outermost = Math.max(...rings);
   const curves = [
@@ -249,7 +312,7 @@ function drawMainArch({ top }: FirstScreen) {
 
 /** Where the way from the vanishing point to `end` leaves the picture, and `end`. */
 function wayTo(end: Point, screen: FirstScreen): [Point, Point] {
-  const [x, y] = vanishingPoint;
+  const { x, y } = vanishingPoint;
   const [dx, dy] = [end[0] - x, end[1] - y];
   const { left, right, top, bottom } = pictureEdges(screen);
   const side = dx < 0 ? left : right;

@@ -88,9 +88,11 @@ async function expectLinesOnCorners(page: Page, corners: number) {
   await expect
     .poll(async () => {
       const now = await cornerDistances(page);
-      return { corners: now.corners, areMet: now.furthest < 0.5 };
+      // The distance itself shows in the report when it is too far.
+      const furthest = now.furthest < 0.5 ? 0 : now.furthest;
+      return { corners: now.corners, furthest };
     })
-    .toEqual({ corners, areMet: true });
+    .toEqual({ corners, furthest: 0 });
 }
 
 test.describe("page lines", () => {
@@ -164,6 +166,49 @@ test.describe("page lines", () => {
     });
   }
 
+  // The markers are left out: they lie on a card's corner on purpose.
+  test("they move with the cards in every frame while the row glides", async ({
+    page,
+  }) => {
+    await page.setViewportSize(tablet);
+    await openWithLines(page);
+    // How far the nearest marker is from the first card's right corner, in each
+    // frame in which that card has moved.
+    await page.evaluate(() => {
+      const card = document.querySelector("#projects .picture-frame")!;
+      const distances: number[] = [];
+      Object.assign(window, { distances });
+      let last = card.getBoundingClientRect().right;
+      function look() {
+        const { right } = card.getBoundingClientRect();
+        if (right !== last) {
+          const marks = [...document.querySelectorAll(".page-marker")];
+          const away = marks.map((mark) => {
+            const { x, width } = mark.getBoundingClientRect();
+            return Math.abs(x + width / 2 - right);
+          });
+          distances.push(Math.min(...away));
+        }
+        last = right;
+      }
+      // A message arrives once the frame is done, so this reads what it showed.
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = look;
+      requestAnimationFrame(function frame() {
+        port2.postMessage(null);
+        requestAnimationFrame(frame);
+      });
+    });
+    await page.getByRole("button", { name: "Next project" }).click();
+    await waitUntilStill(page, page.getByRole("list", { name: "Projects" }));
+    const distances = await page.evaluate(
+      () => (window as unknown as { distances: number[] }).distances,
+    );
+    expect(distances.length, "frames in which it moved").toBeGreaterThan(1);
+    // Chrome tells the page of a scroll only after its first frame.
+    expect(Math.max(...distances.slice(1))).toBeLessThan(1);
+  });
+
   // On a tablet, lines run through the status facts. On a computer, none runs
   // through the middle of a word, so a missing fade wouldn't show there.
   for (const [viewport, title] of [
@@ -190,7 +235,7 @@ test.describe("page lines", () => {
         return { words, cards };
       });
       expect(words.length).toBeGreaterThanOrEqual(4);
-      // Only the lines are left, in solid red. Their masks stay as they are.
+      // Only the lines are left, in red. How strong each one is stays as it is.
       await page.evaluate(() => {
         const styles = new CSSStyleSheet();
         styles.replaceSync(`
@@ -200,8 +245,7 @@ test.describe("page lines", () => {
             color: transparent !important; background: none !important;
             border-color: transparent !important; outline-color: transparent !important }
           main img, main button { opacity: 0 }
-          .page-lines { opacity: 1 }
-          .page-line { stroke: red }`);
+          .page-lines { opacity: 1; color: red }`);
         document.adoptedStyleSheets = [styles];
       });
       const shot = await pixels(page, { x: 0, y: 0, ...viewport }, "css");
@@ -221,14 +265,14 @@ test.describe("page lines", () => {
         return most / 255;
       };
       expect(strongest(0, 0, viewport.width, cards[0].top)).toBeGreaterThan(
-        0.9,
+        0.5,
       );
       for (const { left, right, top, bottom } of words) {
         const middle = (top + bottom) / 2;
         expect(
           strongest(left, middle - 2, right, middle + 2),
           `line through the words at ${left}, ${top}`,
-        ).toBeLessThan(0.2);
+        ).toBeLessThan(0.15);
       }
       for (const { left, right, top, bottom } of cards) {
         expect(
@@ -285,9 +329,12 @@ test.describe("page lines", () => {
     expect(hits.points).toBeGreaterThan(500);
     expect(hits.taken).toBe(0);
 
-    // From the Resume button, past the lines, straight to the first card.
+    // From the name to the first card, with no stop in the lines.
     const main = page.getByRole("main");
-    await main.getByRole("link", { name: "Email me" }).focus();
+    // Keyboard focus starts where the visitor last clicked.
+    await main.getByRole("heading", { level: 1 }).click();
+    await pressTab(page);
+    await expect(main.getByRole("link", { name: "Email me" })).toBeFocused();
     await pressTab(page);
     await expect(main.getByRole("link", { name: /^Resume/ })).toBeFocused();
     await pressTab(page);
