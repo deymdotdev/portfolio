@@ -18,6 +18,14 @@ A test looks for the wanted result itself, on the element it names. "Something c
 
 **Example:** the sidebar focus ring test first passed when a neighbor's ring disappeared. It now looks for the ring's color beside the focused control.
 
+## A new test is seen failing
+
+Before a new test counts, break the feature it covers and see the test fail, in each browser it runs in. Then put the feature back.
+
+**Why:** a test that has only ever passed may not be able to fail.
+
+**Example:** the test of the headline's lines passed in Safari's engine while the feature was broken. Looking into it showed that Safari never measured the headline with the site's own font.
+
 ## A test acts the way a visitor does
 
 A test presses Tab, clicks and scrolls, and lets the browser do the rest. Where a test sets focus or scroll position by script, the reviewer names what that hides. A test that replaces another one covers at least as much.
@@ -36,7 +44,7 @@ Before each next step, a test waits for the result of the last one: the page is 
 
 ## A CSS value is checked on the built site
 
-A size, a fallback or a rounded value counts as checked only on the built site, where the Playwright tests run. A look at the dev server doesn't count. Measure an agreed distance between the things a visitor sees, such as text to picture. Report any spacing the ticket doesn't name.
+A size, a fallback or a rounded value counts as checked only on the built site, where the Playwright tests run. A look at the dev server doesn't count. Measure an agreed distance between the things a visitor sees, such as text to picture. In the pull request description, report any spacing the ticket doesn't name.
 
 **Why:** the build rewrites CSS. It shortens calculations and drops declarations it finds unnecessary, so the two can differ.
 
