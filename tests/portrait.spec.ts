@@ -198,32 +198,34 @@ test.describe("portrait", () => {
     });
   }
 
-  // The portrait is largest at 1024px, and has another place there.
-  for (const [lines, other, viewport, fewest] of [
-    ["portrait-stroke", "page-line", desktop, 1000],
-    ["page-line", "portrait-stroke", desktop, 200],
-    ["page-line", "portrait-stroke", wide, 200],
+  // The portrait is largest at 1024px, and has another place there. The markers
+  // are counted apart from the sketch's lines, or nothing would tell that they
+  // are there. Those of the page lines lie on the cards, so they have no number.
+  for (const [what, shown, viewport, fewest] of [
+    ["line of the sketch", ".portrait-stroke", desktop, 1000],
+    ["marker of the sketch", ".portrait-marker", desktop, 200],
+    ["marker of the sketch", ".portrait-marker", wide, 200],
+    ["page line or its marker", ".page-line, .page-marker", desktop, 200],
+    ["page line or its marker", ".page-line, .page-marker", wide, 200],
   ] as const) {
-    test(`at ${viewport.width}px no line of the ${lines === "page-line" ? "page lines" : "sketch"} lies on the owner`, async ({
+    test(`at ${viewport.width}px no ${what} lies on the owner`, async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize(viewport);
       await page.goto("/");
       await waitUntilDrawn(page);
-      // Only the lines are left, in solid red. Their masks stay as they are.
-      await page.evaluate(
-        ([lines, other]) => {
-          const styles = new CSSStyleSheet();
-          styles.replaceSync(`
-        .portrait-photo, .portrait-veil, .portrait-marker, .page-marker,
-        .${other} { display: none }
-        .page-lines { opacity: 1 }
-        .${lines} { stroke: red; opacity: 1 }`);
-          document.adoptedStyleSheets = [styles];
-        },
-        [lines, other],
-      );
+      // Only these are left, in solid red. Their masks stay as they are.
+      await page.evaluate((shown) => {
+        const styles = new CSSStyleSheet();
+        styles.replaceSync(`
+          .portrait-photo, .portrait-veil { display: none }
+          :is(.portrait-stroke, .portrait-marker, .page-line, .page-marker):not(${shown}) { display: none }
+          .page-lines { opacity: 1 }
+          :is(${shown}) { stroke: red; opacity: 1 }
+          .portrait-marker-square { fill: red }`);
+        document.adoptedStyleSheets = [styles];
+      }, shown);
 
       // The photo's part of the page: x from -168 to 449, y from -50 to 372.
       const box = (await portraitOf(page).boundingBox())!;
@@ -270,8 +272,8 @@ test.describe("portrait", () => {
         else if (isRed) onWall++;
       }
       expect(ownerSize, "pixels of the owner").toBeGreaterThan(20_000);
-      expect(onWall, "red pixels on the wall").toBeGreaterThan(fewest);
       expect(onOwner, "red pixels on the owner").toBe(0);
+      expect(onWall, "red pixels on the wall").toBeGreaterThan(fewest);
     });
   }
 
