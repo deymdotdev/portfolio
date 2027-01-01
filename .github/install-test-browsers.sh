@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the browsers for the tests, as "npx playwright install --with-deps" does,
-# but in two parts that each stop after 3 minutes and try again, 3 times at most.
+# but in two parts. Each part gets 3 attempts of at most 3 minutes.
 # GitHub's own Ubuntu package server sometimes sends the files so slowly that the
 # install takes 10 to 30 minutes. It normally takes about 35 seconds.
 set -uo pipefail
