@@ -496,6 +496,7 @@
   border-style: solid;
   --cross-gap: 4px; /* 3px, and the border */
   text-decoration-line: none;
+  touch-action: manipulation; /* quick taps don't zoom */
 }
 
 /* The main action ("Email me"): inverted ink, accent only on hover and press. */
@@ -628,6 +629,18 @@
     text-decoration: underline 1px var(--accent-line);
     text-underline-offset: 0.22em;
     cursor: pointer;
+
+    /* "Copied" lies over its usual words, unseen, so the button keeps its size
+       and nothing below it moves. */
+    display: inline-grid;
+    & > span,
+    &::after {
+      grid-area: 1 / 1;
+    }
+    &::after {
+      content: attr(aria-label);
+      visibility: hidden;
+    }
 
     &:hover,
     &:active {

@@ -26,9 +26,11 @@ export function EmailHint({ shown }: { shown: boolean }) {
               aria-label={emailContact.hintCopyLabel}
               onClick={copy}
             >
-              {result === "copied"
-                ? emailContact.copied
-                : emailContact.hintCopyLabel}
+              <span>
+                {result === "copied"
+                  ? emailContact.copied
+                  : emailContact.hintCopyLabel}
+              </span>
             </button>
           </>
         )}

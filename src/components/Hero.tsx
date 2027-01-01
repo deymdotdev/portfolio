@@ -29,7 +29,7 @@ export function Hero() {
           </Fragment>
         ))}
       </p>
-      <p className="mt-6 max-w-[65ch]">{site.heroIntroduction}</p>
+      <p className="mt-6 max-w-[65ch] text-pretty">{site.heroIntroduction}</p>
 
       {/* No address or copy button at rest: nothing competes with the main action. */}
       <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -48,8 +48,16 @@ export function Hero() {
           Safari stops announcing a list once its markers are removed, and
           Tailwind removes them. */}
       <ul role="list" className="mt-10 status-frame lg:hidden">
-        {site.heroStatus.map((fact) => (
-          <li key={fact}>{fact}</li>
+        {/* A part breaks inside itself only when it is wider than the frame. */}
+        {site.heroStatus.map((parts) => (
+          <li key={parts[0]}>
+            {parts.map((part, index) => (
+              <Fragment key={part}>
+                {index > 0 && " "}
+                <span className="inline-block">{part}</span>
+              </Fragment>
+            ))}
+          </li>
         ))}
       </ul>
     </section>

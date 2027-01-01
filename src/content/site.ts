@@ -15,8 +15,11 @@ export interface Site {
    * and breaks only after a "·", so each part stays whole.
    */
   statusLine: string[];
-  /** The status line as the hero's two facts, below 1024px. When one changes, so does the other. */
-  heroStatus: string[];
+  /**
+   * The status line as the hero's two facts, below 1024px, in parts that stay
+   * whole where they fit. When one changes, so does the other.
+   */
+  heroStatus: string[][];
   email: string;
   /** The resume PDF's address. The file is in public/. */
   resumeFile: string;
@@ -48,8 +51,8 @@ export const site: Site = {
     "Philippines (UTC+8)",
   ],
   heroStatus: [
-    "Available now, junior front-end roles",
-    "Remote or on-site, Philippines (UTC+8)",
+    ["Available now,", "junior front-end roles"],
+    ["Remote or on-site,", "Philippines (UTC+8)"],
   ],
   email: "mhelgruezo@gmail.com",
   resumeFile: "/Mhel-Gruezo-Resume.pdf",
