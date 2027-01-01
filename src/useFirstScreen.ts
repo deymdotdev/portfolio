@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { onFontsArrive } from "./onFontsArrive";
 import type { FirstScreen } from "./portrait/pageLines";
+import { boxWidth, picture } from "./portrait/sketch";
 
 /** Words, which are often narrower than the element that holds them. */
 const words = ":is(header, main) :is(h1, h2, p)";
@@ -79,17 +80,16 @@ export function useFirstScreen(lines: RefObject<Element | null>) {
 }
 
 function measureFirstScreen(portrait: Element): FirstScreen | undefined {
-  const picture = portrait
+  const shown = portrait
     .querySelector(".portrait-picture")!
     .getBoundingClientRect();
   const card = document.querySelector(cardPictures);
   // On paper there is no portrait, and so nothing to measure by.
-  if (!card || picture.width === 0) return;
+  if (!card || shown.width === 0) return;
 
-  const unit = picture.width / 280;
-  const x = (px: number) => (px - picture.left) / unit;
-  // The picture starts at y = -50 (portrait.css).
-  const y = (px: number) => (px - picture.top) / unit - 50;
+  const unit = shown.width / boxWidth;
+  const x = (px: number) => (px - shown.left) / unit;
+  const y = (px: number) => (px - shown.top) / unit + picture.top;
   const windowEnd = document.documentElement.clientWidth;
 
   const column = portrait.previousElementSibling!.getBoundingClientRect();

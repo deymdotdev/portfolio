@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { site } from "../content/site";
 import {
+  boxWidth,
   drawRoom,
   markers,
+  markerSize,
+  picture,
   sheet,
   type Stroke,
   type TracedRoom,
@@ -39,7 +42,7 @@ function PortraitPicture() {
   const lastPointer = useRef("mouse");
 
   return (
-    <div ref={place} className="portrait" style={sheetSize}>
+    <div ref={place} className="portrait" style={sizes}>
       {room && <PageLines />}
       <div
         role="img"
@@ -78,7 +81,7 @@ function PortraitPicture() {
                     key={`${x} ${y}`}
                     className="portrait-marker"
                     style={{ "--mark-x": x, "--mark-y": y } as CSSProperties}
-                    viewBox="-7.5 -7.5 15 15"
+                    viewBox={markerView}
                     aria-hidden="true"
                   >
                     <path className="portrait-marker-square" d={square} />
@@ -94,13 +97,20 @@ function PortraitPicture() {
   );
 }
 
-/** The sheet's size for portrait.css, in units. */
-const sheetSize = {
+/** The sizes that portrait.css shares with the code (sketch.ts). */
+const sizes = {
+  "--box-width": boxWidth,
+  "--picture-top": picture.top,
+  "--picture-height": picture.height,
+  "--picture-raised": `${picture.raised}px`,
+  "--marker-size": `${markerSize}px`,
   "--sheet-left": sheet.left,
   "--sheet-top": sheet.top,
   "--sheet-width": sheet.width,
   "--sheet-height": sheet.height,
 } as CSSProperties;
+
+const markerView = `${-markerSize / 2} ${-markerSize / 2} ${markerSize} ${markerSize}`;
 
 /** A marker, in px: a 7px square, whose lines run on 3.5px past its corners. */
 const square = "M-3.5-3.5h7v7h-7z";

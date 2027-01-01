@@ -2,7 +2,7 @@
  * The pencil sketch of the room behind the owner, made from the edges that were
  * traced in the photo (public/portrait/sketch.json). Everything here is in the
  * portrait's units: x runs right and y down from the top left corner of its
- * box, which is 280 units wide (portrait.css). The files hold the photo and its
+ * box, whose width in units is below. The files hold the photo and its
  * edges mirrored, so that the owner faces the headline.
  */
 
@@ -23,9 +23,26 @@ export interface Stroke {
   delay: number;
 }
 
+/*
+ * The sizes that the code shares with portrait.css. Their one home is here:
+ * Portrait.tsx hands them to the styles as --box-width, --picture-top and so on.
+ */
+
+/** How wide the portrait's box is, in units. This makes a unit what it is. */
+export const boxWidth = 280;
+
+/**
+ * The part of the photo that shows: where it starts and how high it is, in
+ * units. It sits `raised` px higher than the hero's words.
+ */
+export const picture = { top: -50, height: 422, raised: 24 };
+
+/** How wide and high a marker of the sketch is with its crossing lines, in px. */
+export const markerSize = 15;
+
 /**
  * The sheet the sketch is drawn on: how far it reaches left of x = 0 and above
- * y = 0, and its size. Portrait.tsx hands these to portrait.css.
+ * y = 0, and its size.
  */
 export const sheet = { left: 200, top: 150, width: 670, height: 524 };
 

@@ -1,11 +1,10 @@
 /*
  * The page lines: the room's lines, carried on from the portrait through the
  * first screen. Like the sketch, they are in the portrait's units: x runs right
- * and y down from the top left corner of its box, 280 units wide. They fit what
- * was measured on the page (useFirstScreen.ts), so they end at the cards'
- * corners at every width.
+ * and y down from the top left corner of its box. They fit what was measured on
+ * the page (useFirstScreen.ts), so they end at the cards' corners at every width.
  */
-import { vanishingPoint } from "./sketch";
+import { picture, vanishingPoint } from "./sketch";
 
 type Point = readonly [x: number, y: number];
 
@@ -320,15 +319,16 @@ function wayTo(end: Point, screen: FirstScreen): [Point, Point] {
 
 /**
  * Where the lines leave the picture. Its sides are the end of the words' column
- * and, at most, x = 400. They leave it 24px below its own top and bottom, which
- * are at y = -50 and 372.
+ * and, at most, x = 400. Its top and bottom are where they would be if it wasn't
+ * raised.
  */
 function pictureEdges({ words, right, unit }: FirstScreen) {
+  const top = picture.top + picture.raised / unit;
   return {
     left: words.right + 14 / unit,
     right: Math.min(400, right),
-    top: -50 + 24 / unit,
-    bottom: 372 + 24 / unit,
+    top,
+    bottom: top + picture.height,
   };
 }
 

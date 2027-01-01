@@ -4,29 +4,30 @@
  * Portrait.tsx renders it, from 768px only.
  *
  * Everything is measured in units (--u) from the top left corner of a box that
- * is 280 units wide and 3:4 in shape. x runs right, y runs down. The photo runs
- * past the box on every side. To show where each number comes from, a place in
- * a layer is written as the layer's own offset plus x or y.
+ * is 3:4 in shape. x runs right, y runs down. The photo runs past the box on
+ * every side. To show where each number comes from, a place in a layer is
+ * written as the layer's own offset plus x or y.
+ *
+ * The sizes that the code needs too come from sketch.ts, through Portrait.tsx:
+ * --box-width, --picture-*, --marker-size and --sheet-*.
  */
 
 .portrait {
-  display: none; /* paper prints no backgrounds, and so no photo */
+  @media print {
+    display: none; /* paper prints no backgrounds, and so no photo */
+  }
   --width: 13.25rem;
   --inset: --spacing(6);
   --right: 56px;
 
-  @variant md {
-    @media not print {
-      display: block;
-    }
-  }
   /* 1024 to 1115px: the headline can take a fourth line, so the picture is larger. */
   @media (width >= 64rem) and (width < 69.75rem) {
     --width: 16.25rem;
     --inset: --spacing(2);
   }
 
-  --u: calc(var(--width) / 280);
+  --u: calc(var(--width) / var(--box-width));
+  --picture-bottom: calc(var(--picture-top) + var(--picture-height));
   /*
    * In a narrower window the photo would stick out on the right. It moves left
    * by as much, 72px at most, and fades out over 1.5 times what then still
@@ -50,25 +51,23 @@
   margin-left: var(--inset);
 }
 
-/* The part that answers the pointer, from y = -50 to 372. No z-index, opacity or
-   transform here or around it: the photo must blend with the page itself. */
+/* The part that answers the pointer: what shows of the photo, from top to
+   bottom. No z-index, opacity or transform here or around it: the photo must blend with the page itself. */
 .portrait-picture {
   position: relative;
-  top: -24px;
+  top: calc(-1 * var(--picture-raised));
   left: var(--x);
-  height: calc(422 * var(--u));
+  height: calc(var(--picture-height) * var(--u));
   touch-action: manipulation; /* quick taps don't zoom */
   -webkit-tap-highlight-color: transparent; /* a tap would show a grey box */
 }
 
-/* All layers, as far as the sketch's sheet reaches: its size in units comes from
-   sketch.ts, through Portrait.tsx. Cut off at the window's edge, or the page
-   would scroll sideways. The fades end there too, so the cut never shows. */
+/* All layers, as far as the sketch's sheet reaches. Cut off at the window's edge,
+   or the page would scroll sideways. The fades end there too, so the cut never
+   shows. */
 .portrait-layers {
   position: absolute;
-  top: calc(
-    (50 - var(--sheet-top)) * var(--u)
-  ); /* the picture starts at y = -50 */
+  top: calc((var(--sheet-top) + var(--picture-top)) * var(--u) * -1);
   left: calc(-1 * var(--sheet-left) * var(--u));
   width: min(
     var(--sheet-width) * var(--u),
@@ -91,15 +90,15 @@
   );
 }
 
-/* ---------- The photo: x from -168 to 449, y from -50 to 372 ---------- */
+/* ---------- The photo: x from -168 to 449 ---------- */
 
 .portrait-photo {
   --left: calc(168 * var(--u));
-  --top: calc(50 * var(--u));
+  --top: calc(var(--picture-top) * var(--u) * -1);
   top: calc(var(--sheet-top) * var(--u) - var(--top));
   left: calc(var(--sheet-left) * var(--u) - var(--left));
   width: calc(617 * var(--u));
-  height: calc(422 * var(--u));
+  height: calc(var(--picture-height) * var(--u));
   background-size: 100% 100%;
   /* Across, the window's edge, down, and an ellipse that takes off the corners. */
   mask-image:
@@ -116,10 +115,10 @@
     ),
     var(--end-at-window),
     linear-gradient(
-      transparent calc(var(--top) - 50 * var(--u)),
+      transparent calc(var(--top) + var(--picture-top) * var(--u)),
       black calc(var(--top) + 32 * var(--u)),
       black calc(var(--top) + 234 * var(--u)),
-      transparent calc(var(--top) + 372 * var(--u))
+      transparent calc(var(--top) + var(--picture-bottom) * var(--u))
     ),
     radial-gradient(
       ellipse calc(329 * var(--u)) calc(312 * var(--u)) at
@@ -173,10 +172,10 @@
   --top: calc(var(--sheet-top) * var(--u));
   /* Where its strokes fade in and out, from top to bottom. */
   --down:
-    transparent calc(var(--top) - 50 * var(--u)),
+    transparent calc(var(--top) + var(--picture-top) * var(--u)),
     black calc(var(--top) + 16 * var(--u)),
     black calc(var(--top) + 234 * var(--u)),
-    transparent calc(var(--top) + 372 * var(--u));
+    transparent calc(var(--top) + var(--picture-bottom) * var(--u));
   inset: 0 auto auto 0;
   width: calc(var(--sheet-width) * var(--u));
   height: 100%;
@@ -234,10 +233,10 @@
 /* The same size in every window: 7px squares with 1px lines. */
 .portrait-marker {
   position: absolute;
-  left: calc(var(--left) + var(--mark-x) * var(--u) - 7.5px);
-  top: calc(var(--top) + var(--mark-y) * var(--u) - 7.5px);
-  width: 15px;
-  height: 15px;
+  left: calc(var(--left) + var(--mark-x) * var(--u) - var(--marker-size) / 2);
+  top: calc(var(--top) + var(--mark-y) * var(--u) - var(--marker-size) / 2);
+  width: var(--marker-size);
+  height: var(--marker-size);
   fill: none;
   stroke: var(--color-ink);
   opacity: 0.66;
@@ -256,7 +255,9 @@
 .page-lines {
   position: absolute;
   z-index: -1; /* behind the content, in front of the grain */
-  top: calc(-24px + (50 + var(--lines-top)) * var(--u));
+  top: calc(
+    (var(--lines-top) - var(--picture-top)) * var(--u) - var(--picture-raised)
+  );
   left: calc(var(--x) + var(--lines-left) * var(--u));
   width: calc(var(--lines-width) * var(--u));
   height: calc(var(--lines-height) * var(--u));
