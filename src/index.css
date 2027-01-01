@@ -1553,6 +1553,10 @@
  */
 @utility case-study-head {
   display: grid;
+  grid-template-columns: minmax(
+    0,
+    1fr
+  ); /* large text breaks a long word instead */
   gap: --spacing(8);
   @variant facts {
     grid-template-columns: 39rem minmax(0, 1fr); /* the title keeps three lines */
