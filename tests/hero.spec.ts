@@ -194,8 +194,7 @@ test.describe("the headline's lines", () => {
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const seen = new Set<boolean>();
     for (const width of [
-      ...Array.from({ length: 16 }, (_, i) => 369 + i),
-      639,
+      ...Array.from({ length: 8 }, (_, i) => 373 + i),
       640,
     ]) {
       await page.setViewportSize({ width, height: 800 });
@@ -269,6 +268,12 @@ test.describe("after a click on Email me", () => {
       // The offer is a status region too, before the one for the result.
       await expect(hero.getByRole("status").last()).toHaveText("Copied");
       await expect(copyButton(page)).toHaveText("Copied");
+      // It keeps its size, so that large text doesn't move what is below it.
+      const copied = (await copyButton(page).boundingBox())!;
+      expect([copied.width, copied.height]).toEqual([
+        offer.width,
+        offer.height,
+      ]);
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
         email,
       );

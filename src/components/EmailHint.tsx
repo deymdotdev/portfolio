@@ -19,14 +19,15 @@ export function EmailHint({ shown }: { shown: boolean }) {
         {shown && (
           <>
             {emailContact.hintQuestion}{" "}
-            {/* Its name stays the same while "Copied" shows, as on the copy
-                button: the status region below announces the result. */}
+            {/* As on the copy button, its name stays the same while "Copied"
+                shows, and its changing label is hidden from screen readers, or
+                this region would speak again: the one below announces it. */}
             <button
               type="button"
               aria-label={emailContact.hintCopyLabel}
               onClick={copy}
             >
-              <span>
+              <span aria-hidden="true">
                 {result === "copied"
                   ? emailContact.copied
                   : emailContact.hintCopyLabel}

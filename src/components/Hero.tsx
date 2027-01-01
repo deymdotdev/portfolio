@@ -48,7 +48,7 @@ export function Hero() {
           Safari stops announcing a list once its markers are removed, and
           Tailwind removes them. */}
       <ul role="list" className="mt-10 status-frame lg:hidden">
-        {/* A part breaks inside itself only when it is wider than the frame. */}
+        {/* A part breaks inside itself only when it is wider than its box. */}
         {site.heroStatus.map((parts) => (
           <li key={parts[0]}>
             {parts.map((part, index) => (
