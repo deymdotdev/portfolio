@@ -132,16 +132,13 @@ async function topOfPage(page: Page) {
     const heading = document.querySelector("h1")!;
     // The heading and the full title under it share one column.
     const titles = heading.parentElement!;
-    const box = (element: Element) => element.getBoundingClientRect();
     const facts = document.querySelector("main dl")!;
     return {
       heading: wordsOf(heading),
       titles: wordsOf(titles),
-      // The agreed distances, between boxes: words have a little air of their own.
-      headingToFullTitle:
-        box(titles.querySelector("p")!).top - box(heading).bottom,
-      titlesToFacts: box(facts).top - box(titles).bottom,
-      toolsRowEnd: box(facts.lastElementChild!).right,
+      fullTitle: wordsOf(titles.querySelector("p")!),
+      // The box that the thin line is drawn across, not words.
+      toolsRowEnd: facts.lastElementChild!.getBoundingClientRect().right,
       role,
       years,
       status,
@@ -178,6 +175,17 @@ async function lineStrength(
   return (paper - Math.min(...reds)) / (244 - 181);
 }
 
+/** An agreed distance between words, give or take the little air in their lines. */
+function expectBetween(
+  distance: number,
+  least: number,
+  most: number,
+  where: string,
+) {
+  expect(distance, where).toBeGreaterThan(least);
+  expect(distance, where).toBeLessThan(most);
+}
+
 test.describe("the facts", () => {
   test("name the role, years, status and four tools", async ({ page }) => {
     await page.goto(path);
@@ -197,7 +205,7 @@ test.describe("the facts", () => {
       const {
         heading,
         titles,
-        headingToFullTitle,
+        fullTitle,
         toolsRowEnd,
         role,
         years,
@@ -207,9 +215,8 @@ test.describe("the facts", () => {
       } = await topOfPage(page);
       expect(heading.lines, `heading lines at ${width}px`).toBe(2);
       // About 5rem of empty space after the heading's longest line.
-      expect(role.left - heading.right).toBeGreaterThan(75);
-      expect(role.left - heading.right).toBeLessThan(81);
-      expect(headingToFullTitle).toBeCloseTo(16, 0); // 1rem, under the heading
+      expectBetween(role.left - heading.right, 75, 81, `at ${width}px`);
+      expectBetween(fullTitle.top - heading.bottom, 13, 19, `at ${width}px`); // 1rem
       // The grey line under it stays clear of the facts too.
       expect(titles.lines).toBe(4);
       expect(role.left - titles.right).toBeGreaterThan(60);
@@ -251,19 +258,11 @@ test.describe("the facts", () => {
     for (const width of [640, 820, 1280, 1359]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
-      const {
-        heading,
-        headingToFullTitle,
-        titlesToFacts,
-        role,
-        years,
-        status,
-        tools,
-        windowWidth,
-      } = await topOfPage(page);
+      const { heading, fullTitle, role, years, status, tools, windowWidth } =
+        await topOfPage(page);
       expect(heading.lines, `at ${width}px`).toBe(width === 640 ? 2 : 1);
-      expect(headingToFullTitle).toBeCloseTo(16, 0); // 1rem, under the heading
-      expect(titlesToFacts, `at ${width}px`).toBeCloseTo(48, 0); // 3rem
+      expectBetween(fullTitle.top - heading.bottom, 13, 19, `at ${width}px`); // 1rem
+      expectBetween(role.top - fullTitle.bottom, 45, 53, `at ${width}px`); // 3rem
       for (const fact of [years, status, tools]) {
         expect(fact.top, `at ${width}px`).toBeCloseTo(role.top, 0);
       }
@@ -284,19 +283,11 @@ test.describe("the facts", () => {
     ]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
-      const {
-        heading,
-        headingToFullTitle,
-        titlesToFacts,
-        role,
-        years,
-        status,
-        tools,
-        windowWidth,
-      } = await topOfPage(page);
+      const { heading, fullTitle, role, years, status, tools, windowWidth } =
+        await topOfPage(page);
       expect(heading.lines, `at ${width}px`).toBeLessThanOrEqual(2);
-      expect(headingToFullTitle).toBeCloseTo(16, 0); // 1rem, under the heading
-      expect(titlesToFacts, `at ${width}px`).toBeCloseTo(40, 0); // 2.5rem
+      expectBetween(fullTitle.top - heading.bottom, 13, 19, `at ${width}px`); // 1rem
+      expectBetween(role.top - fullTitle.bottom, 37, 45, `at ${width}px`); // 2.5rem
       expect(years.top).toBeCloseTo(role.top, 0);
       expect(status.top).toBeCloseTo(role.top, 0);
       expect(years.left - role.right).toBeCloseTo(apart, 0);

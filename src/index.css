@@ -1648,8 +1648,8 @@
   }
 }
 
-/* With case-study-list: names, such as tools, each on one line. They take two
-   columns on phones. Large browser text leaves room for one. */
+/* With case-study-list: names, such as tools, each on one line if the window has
+   room. They take two columns on phones. Large browser text leaves room for one. */
 @utility list-of-names {
   & > li {
     /* A name may run into the page's side margin, but never past the window:

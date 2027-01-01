@@ -232,6 +232,20 @@ test.describe("with the browser's text at 200%", () => {
     });
   }
 
+  test("a tool's name stays on one line at 320px", async ({ page }) => {
+    await doubleBrowserText(page);
+    await page.setViewportSize(smallPhone);
+    await page.goto("/projects/ai-content-generator");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const heightOf = async (name: string) => {
+      const item = page.getByRole("listitem").filter({ hasText: name });
+      await expect(item).toHaveCSS("font-size", "32px");
+      return (await item.boundingBox())!.height;
+    };
+    expect(await heightOf("Gemini 2.5 Flash")).toBe(await heightOf("HTML"));
+  });
+
   // With a mouse, Previous and Next always show. Of the touch screens, only the
   // phones do without: the swipe track is there instead.
   for (const { width, hasTouch, buttons } of [

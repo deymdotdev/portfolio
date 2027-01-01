@@ -20,8 +20,8 @@ export interface ScreenFiles {
 /**
  * One piece of a case study part: a paragraph, a list of short items, a quiet
  * note, or a row of screens. In a list of names, such as tools, each name stays
- * on one line and is never translated, and phones show two columns. The row's
- * name is for screen readers.
+ * on one line if the window has room and is never translated, and phones show
+ * two columns. The row's name is for screen readers.
  */
 export type CaseStudyBlock =
   | string
