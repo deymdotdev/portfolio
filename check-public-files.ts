@@ -25,7 +25,8 @@ const MB = 1024 * KB;
  */
 const mediaFolders = new Map<string, (type: string) => number>([
   ["screens", () => 150 * KB],
-  ["video", (type) => (type === ".mp4" ? 8 * MB : 150 * KB)], // its cover
+  // The video, then its cover. Ask the owner before raising the 8 MB.
+  ["video", (type) => (type === ".mp4" ? 8 * MB : 150 * KB)],
   ["portrait", () => Infinity], // its files are added up instead, below
 ]);
 /** For everything the portrait loads in one mode, together. */
