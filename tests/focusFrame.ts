@@ -80,7 +80,7 @@ export const onAllSides = { top: true, bottom: true, left: true, right: true };
 
 /** From a link or button that lies over a picture and its words, to that picture: the focus frame goes round it. */
 const pictureOfControl =
-  "xpath=self::*[self::a or self::button]/preceding-sibling::*[contains(@class, 'picture-frame')]";
+  "xpath=self::*[self::a or self::button]/preceding-sibling::*[contains(@class, 'picture-frame') or self::img]";
 
 /**
  * Near enough to `wanted` to be it, blended edges and the grain included. The
@@ -124,8 +124,8 @@ export function focusFrameOutside(control: Locator) {
     // On a picture's own edge, the lines end 6px from it. The words under the
     // picture belong to the link too, but have no lines.
     const picture =
-      element.matches(".picture-cover") &&
-      element.parentElement!.querySelector(".picture-frame");
+      element.matches(".picture-cover, .video-cover") &&
+      element.parentElement!.querySelector(".picture-frame, img");
     const box = (words || step || picture || element).getBoundingClientRect();
     let reach = words ? 9 : picture ? 6 : 10;
     // A row's own outline lies inside it.

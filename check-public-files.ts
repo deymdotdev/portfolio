@@ -25,7 +25,8 @@ const MB = 1024 * KB;
  */
 const mediaFolders = new Map<string, (type: string) => number>([
   ["screens", () => 150 * KB],
-  ["video", (type) => (type === ".mp4" ? 6 * MB : 150 * KB)], // its cover
+  // The video, then its cover. Ask the owner before raising the 8 MB.
+  ["video", (type) => (type === ".mp4" ? 8 * MB : 150 * KB)],
   ["portrait", () => Infinity], // its files are added up instead, below
 ]);
 /** For everything the portrait loads in one mode, together. */
@@ -371,10 +372,10 @@ function utf16Text(data: Buffer): string {
 
 /** Boxes that only hold other boxes. */
 const mp4Containers = new Set("moov trak edts mdia minf dinf stbl".split(" "));
-/** The frames, and where each one is, how long it shows and how to draw it. */
+/** The frames and the sound: where each piece is, how long it lasts and how to show it. */
 const mp4Picture = new Set(
   (
-    "ftyp vmhd elst stts ctts cslg stss stsc stsz stco co64 sdtp sgpd sbgp " +
+    "ftyp vmhd smhd elst stts ctts cslg stss stsc stsz stco co64 sdtp sgpd sbgp " +
     "avcC hvcC av1C vpcC pasp btrt fiel mdat"
   ).split(" "),
 );
@@ -383,15 +384,66 @@ const mp4Fields: Record<string, string> = {
   uuid: "uuid block (XMP or a tool's own data)",
 };
 const mp4VideoFormats = new Set("avc1 hvc1 hev1 av01 vp09".split(" "));
+const mp4SoundFormats = new Set(["mp4a"]);
+/** The kinds of track allowed, each with the name FFmpeg gives it. */
+const mp4TrackNames = new Map([
+  ["vide", "VideoHandler"],
+  ["soun", "SoundHandler"],
+]);
+
 function mp4Metadata(file: Buffer): string[] {
   const boxes = mp4Boxes(file);
   if (boxes[0]?.name !== "ftyp") throw new Error("it isn't an MP4");
-  for (const needed of ["moov", "mdat"]) {
-    if (!boxes.some(({ name }) => name === needed)) {
-      throw new Error("it has no video");
-    }
+  const kinds = mp4TrackKinds(boxes);
+  if (!kinds.includes("vide") || !boxes.some(({ name }) => name === "mdat")) {
+    throw new Error("it has no video");
+  }
+  if (kinds.filter((kind) => kind === "vide").length > 1) {
+    throw new Error("it has more than one video track");
+  }
+  if (kinds.filter((kind) => kind === "soun").length > 1) {
+    throw new Error("it has more than one audio track");
   }
   return boxes.flatMap(mp4BoxMetadata);
+}
+
+/** What each track says it holds, "vide" or "soun". Its formats have to match. */
+function mp4TrackKinds(boxes: Block[]): string[] {
+  return allMp4Boxes(boxes)
+    .filter(({ name }) => name === "trak")
+    .map((track) => {
+      const inside = allMp4Boxes([track]);
+      const kinds = inside.filter(({ name }) => name === "hdlr");
+      if (kinds.length !== 1) {
+        throw new Error("it has a track that doesn't say what it is");
+      }
+      const kind = mp4TrackKind(kinds[0].data);
+      mp4TrackName(kind); // stops at a kind that isn't allowed
+      const allowed = kind === "soun" ? mp4SoundFormats : mp4VideoFormats;
+      const formats = inside
+        .filter(({ name }) => name === "stsd")
+        .flatMap(({ data }) => mp4Boxes(slice(data, 8, data.length)));
+      if (
+        formats.length === 0 ||
+        !formats.every(({ name }) => allowed.has(name))
+      ) {
+        throw new Error("it has a track that isn't what it says");
+      }
+      return kind;
+    });
+}
+
+/** These boxes and every box inside their containers. */
+function allMp4Boxes(boxes: Block[]): Block[] {
+  return boxes.flatMap((box) =>
+    mp4Containers.has(box.name)
+      ? [box, ...allMp4Boxes(mp4Boxes(box.data))]
+      : [box],
+  );
+}
+
+function mp4TrackKind(data: Buffer): string {
+  return slice(data, 8, 12).toString("latin1");
 }
 
 function mp4Boxes(data: Buffer): Block[] {
@@ -465,25 +517,81 @@ function isEmptyTagList({ name, data }: Block): boolean {
   );
 }
 
-/** A track's kind and name. The name can be the source file's. */
+/** The name FFmpeg gives this kind of track. */
+function mp4TrackName(kind: string): string {
+  const name = mp4TrackNames.get(kind);
+  // A phone's extra tracks hold locations.
+  if (!name) throw new Error("it has a track that isn't video or audio");
+  return name;
+}
+
+/** A track's own name, unless it is the standard one. It can be the source file's. */
 function mp4TrackMetadata(data: Buffer): string[] {
-  if (slice(data, 8, 12).toString("latin1") !== "vide") {
-    // The site's video is silent, and a phone's extra tracks hold locations.
-    throw new Error("it has a track that isn't video");
-  }
+  const standardName = mp4TrackName(mp4TrackKind(data));
   const name = data.toString("latin1", 24).replaceAll("\0", "");
-  // The name FFmpeg gives every video track.
-  return name === "" || name === "VideoHandler" ? [] : ["track name"];
+  return name === "" || name === standardName ? [] : ["track name"];
 }
 
 /** How the frames are packed: 78 bytes, with an encoder's name in them, then boxes. */
 function mp4FormatMetadata({ name, data }: Block): string[] {
+  if (mp4SoundFormats.has(name)) return mp4SoundFormatMetadata(data);
   if (!mp4VideoFormats.has(name)) throw unknownBlock(name);
   const encoder = slice(data, 42, 74);
   return [
     ...(encoder.some((byte) => byte !== 0) ? ["encoder name"] : []),
     ...mp4Boxes(slice(data, 78, data.length)).flatMap(mp4BoxMetadata),
   ];
+}
+
+/** How the sound is packed: 28 bytes, with the encoder's maker in them, then boxes. */
+function mp4SoundFormatMetadata(data: Buffer): string[] {
+  const maker = slice(data, 8, 16);
+  return [
+    ...(maker.some((byte) => byte !== 0) ? ["encoder name"] : []),
+    ...mp4Boxes(slice(data, 28, data.length)).flatMap((box) => {
+      if (box.name !== "esds") return mp4BoxMetadata(box);
+      checkSoundSetup(slice(box.data, 4, box.data.length));
+      return embeddedMetadata(box.data);
+    }),
+  ];
+}
+
+/**
+ * The parts of an audio track's setup, by their number. Each starts with
+ * `fixed` bytes of numbers. Then come the parts in it, or at most `most` bytes:
+ * enough for the settings, too few for a name or a place.
+ */
+const soundSetupParts = new Map([
+  [3, { fixed: 3, most: null }],
+  [4, { fixed: 13, most: null }],
+  [5, { fixed: 0, most: 8 }],
+  [6, { fixed: 1, most: 0 }],
+]);
+
+/** Throws if an audio track's setup can hold more than its settings. */
+function checkSoundSetup(data: Buffer) {
+  for (let at = 0; at < data.length;) {
+    const kind = data[at++];
+    // The size, 7 bits to a byte. The top bit says that another byte follows.
+    let size = 0;
+    let byte: number;
+    do {
+      byte = slice(data, at, ++at)[0];
+      size = size * 128 + (byte & 127);
+    } while (byte & 128);
+    const part = soundSetupParts.get(kind);
+    const content = slice(data, at, at + size);
+    const rest = part && slice(content, part.fixed, size);
+    if (
+      !rest ||
+      (part.most !== null && rest.length > part.most) ||
+      (kind === 3 && content[2] !== 0) // says that an address follows
+    ) {
+      throw new Error("its audio track has a setup this check doesn't know");
+    }
+    if (part.most === null) checkSoundSetup(rest);
+    at += size;
+  }
 }
 
 /* ---------- The check ---------- */

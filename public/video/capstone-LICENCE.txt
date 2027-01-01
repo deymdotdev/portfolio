@@ -1,0 +1,14 @@
+# Music and sounds in the capstone video
+
+Everything here is CC0 1.0 (public domain): free for any use, no credit needed.
+Licence: https://creativecommons.org/publicdomain/zero/1.0/
+Each licence was read on the source page on 31 December 2026.
+
+| Used for | Work | Author | Source |
+|---|---|---|---|
+| Music | Montage | wipics | https://opengameart.org/content/montage |
+| Keystrokes | Keyboard Soundpack #1, the 32 single keys | unicaegames | https://opengameart.org/node/122745 |
+| Clicks | Interface Sounds 1.0, `select_002` | Kenney | https://opengameart.org/content/interface-sounds |
+| Sending the form, picking the template, opening the draft | Interface Sounds 1.0, `confirmation_001` | Kenney | https://opengameart.org/content/interface-sounds |
+
+The sounds were made quieter and softer for the video. The music was made quieter, and lengthened by repeating parts of it.

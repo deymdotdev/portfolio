@@ -55,7 +55,7 @@ The private copy of the **capstone** that runs with made-up data. Every capstone
 _Avoid_: Live site, live demo, staging
 
 **Explanation**:
-A part of a **project**'s video that is not app footage, such as a diagram or a sketch. It is always labelled as one.
+A part of a **project**'s video that tells the story instead of showing the app at work, such as a caption over dimmed footage or an unfinished wireframe. It has no label: its style makes clear that it is narration, never part of the app.
 _Avoid_: Animation, b-roll, simulation
 
 **Capstone**:

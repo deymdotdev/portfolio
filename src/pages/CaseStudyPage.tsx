@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { EmailContact } from "../components/EmailContact";
 import { ScreenRow } from "../components/ScreenRow";
 import { ScreenViewer } from "../components/ScreenViewer";
+import { VideoPlayer } from "../components/VideoPlayer";
 import type {
   CaseStudy,
   CaseStudyBlock,
@@ -22,7 +23,7 @@ import { useWindowEdge } from "../useWindowEdge";
  *
  * From 640px each part's heading sits in the left column and its text in the
  * right, on a 2fr / 3fr split. The heading stays in view beside its text. A row
- * of screens starts at the left column's edge, under the words it proves.
+ * of screens and the video start at the left column's edge, under the words.
  * Below 640px everything stacks, and the headings scroll away.
  */
 export function CaseStudyPage({
@@ -96,7 +97,12 @@ export function CaseStudyPage({
               <h2 className="sm:sticky sm:top-10">{part.heading}</h2>
             </div>
             {groupBlocks(part.body).map((group, groupIndex) =>
-              "screens" in group ? (
+              "video" in group ? (
+                // From 640px, as far from the words as a row's pictures.
+                <div key={groupIndex} className="mt-8 sm:col-span-2 sm:mt-14">
+                  <VideoPlayer video={group.video} />
+                </div>
+              ) : "screens" in group ? (
                 <div
                   key={groupIndex}
                   // With arrows, 56px from the words to the pictures.
@@ -152,18 +158,23 @@ export function CaseStudyPage({
 }
 
 type RowOfScreens = Extract<CaseStudyBlock, { screens: unknown }>;
-type Text = Exclude<CaseStudyBlock, RowOfScreens>;
+type VideoBlock = Extract<CaseStudyBlock, { video: unknown }>;
+type Text = Exclude<CaseStudyBlock, RowOfScreens | VideoBlock>;
 
 function isScreens(block: CaseStudyBlock): block is RowOfScreens {
   return typeof block === "object" && "screens" in block;
 }
 
-/** A part's blocks in order, with the texts between two rows of screens together. */
+function isVideo(block: CaseStudyBlock): block is VideoBlock {
+  return typeof block === "object" && "video" in block;
+}
+
+/** A part's blocks in order, with texts that follow each other in one group. */
 function groupBlocks(body: CaseStudyPart["body"]) {
-  const groups: (RowOfScreens | { texts: Text[] })[] = [];
+  const groups: (RowOfScreens | VideoBlock | { texts: Text[] })[] = [];
   for (const block of body) {
     const last = groups.at(-1);
-    if (isScreens(block)) groups.push(block);
+    if (isScreens(block) || isVideo(block)) groups.push(block);
     else if (last && "texts" in last) last.texts.push(block);
     else groups.push({ texts: [block] });
   }

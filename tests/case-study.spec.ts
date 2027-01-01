@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/content/site";
+import { pressTab } from "./focusFrame";
 import { pageColors } from "./pages";
 import { expectTitlesInPlace, readPartTitles } from "./partTitles";
 import { pixels } from "./pixels";
@@ -389,7 +390,7 @@ test.describe("the rows of screens", () => {
     await page.goto(path);
     const text = (await page.getByRole("main").textContent()) ?? "";
     const note =
-      "The screens on this page come from a private demo copy with made-up data. Its templates were made for the demo, and its AI drafts are real Gemini answers, saved in advance, from a newer model than the original’s.";
+      "The screens and the video on this page come from a private demo copy with made-up data. Its templates were made for the demo, and its AI drafts are real Gemini answers, saved in advance, from a newer model than the original’s.";
     const positions = ["A web platform for BoydTech", note, "The problem"].map(
       (words) => text.indexOf(words),
     );
@@ -488,6 +489,248 @@ test.describe("the rows of screens", () => {
   }
 });
 
+test.describe("the video", () => {
+  const playButton = (page: Page) =>
+    page.getByRole("button", {
+      name: "Play video 1:14: The app at work, from a client’s answers to a first draft",
+      exact: true,
+    });
+  const player = (page: Page) =>
+    page.getByLabel(
+      "The app at work, from a client’s answers to a first draft",
+      {
+        exact: true,
+      },
+    );
+  const textVersion = (page: Page) =>
+    partOf(page, "Summary")
+      .getByRole("group")
+      .filter({ hasText: "Text version" });
+
+  /** Every address the page asks for that belongs to a video. */
+  function watchVideoRequests(page: Page) {
+    const requested: string[] = [];
+    page.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (request.resourceType() === "media" || pathname.endsWith(".mp4")) {
+        requested.push(pathname);
+      }
+    });
+    return requested;
+  }
+
+  // Real playback is checked by hand: a test browser may lack the MP4 codec.
+  for (const way of ["a click", "the keyboard"]) {
+    test(`isn't requested until ${way} on the play button, then shows its controls`, async ({
+      page,
+    }) => {
+      const requested = watchVideoRequests(page);
+      await page.goto(path);
+      const button = playButton(page);
+      await button.scrollIntoViewIfNeeded();
+      // The cover has loaded, so the page is as idle as a visitor sees it.
+      const cover = partOf(page, "Summary").locator("img");
+      await expect
+        .poll(() =>
+          cover.evaluate((it) => (it as HTMLImageElement).naturalWidth),
+        )
+        .toBe(1536);
+      await page.waitForLoadState("networkidle");
+      await expect(page.locator("video, source")).toHaveCount(0);
+      expect(requested).toEqual([]);
+
+      if (way === "a click") {
+        await button.click();
+      } else {
+        while (
+          !(await button.evaluate((it) => it === document.activeElement))
+        ) {
+          await pressTab(page);
+        }
+        await page.keyboard.press("Enter");
+      }
+      await expect.poll(() => requested).toContain("/video/capstone.mp4");
+      await expect(player(page)).toHaveJSProperty("controls", true);
+      await expect(player(page)).toBeFocused();
+      await expect(button).toHaveCount(0);
+    });
+  }
+
+  test("is asked to play by the press, not only shown", async ({ page }) => {
+    // Notes each call and plays nothing, so the test needs no MP4 codec.
+    await page.addInitScript(() => {
+      const asked: string[] = [];
+      Object.assign(window, { asked });
+      HTMLMediaElement.prototype.play = function () {
+        asked.push(new URL(this.src).pathname);
+        return Promise.resolve();
+      };
+    });
+    const asked = () =>
+      page.evaluate(() => (window as unknown as { asked: string[] }).asked);
+    await page.goto(path);
+    await expect(playButton(page)).toBeVisible();
+    expect(await asked()).toEqual([]);
+    await playButton(page).click();
+    await expect(player(page)).toBeVisible();
+    expect(await asked()).toEqual(["/video/capstone.mp4"]);
+  });
+
+  test("sits under the honesty note, with its text version below it, closed until a click", async ({
+    page,
+  }) => {
+    await page.goto(path);
+    const note = page.getByText("The screens and the video on this page");
+    const summary = textVersion(page).getByText("Text version");
+    const tops = [];
+    for (const part of [
+      note,
+      playButton(page),
+      summary,
+      page.getByRole("heading", { name: "The problem" }),
+    ]) {
+      const { y, height } = (await part.boundingBox())!;
+      tops.push(y, y + height);
+    }
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+
+    const steps = textVersion(page).locator("li");
+    const sound = page.getByText(
+      "The video has quiet music and soft typing and click sounds. Nobody speaks.",
+      { exact: true },
+    );
+    await expect(steps.first()).toBeHidden();
+    await expect(sound).toBeHidden();
+    await summary.click();
+    await expect(steps).toHaveText([
+      "An app that helps plan a website. The client and all data are made up.",
+      "The client, Kalmaro Paddle Tours, describes the business, then the visitors and the brand: “Calm, safe, local”. Then they send the form.",
+      "The client browses the templates and picks Island Tours as a reference.",
+      "The app saves the client’s answers. The developer opens the request, then Gemini writes a first draft.",
+      "The developer opens Kalmaro’s request, reads the client’s answers, then reads the draft. It suggests four headlines.",
+      "What happens next, outside the app: one headline, “Your Pace, Your Lagoon: Beginner-Friendly Kayaking Tours in Coron”, moves into an unfinished wireframe of a web page.",
+      "From a few answers to a first draft.",
+    ]);
+    for (const step of await steps.all()) await expect(step).toBeVisible();
+    await expect(sound).toBeVisible();
+  });
+
+  test("keeps its place, 768px wide on a desktop, before its cover loads and after the press", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    let isHeld = false;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/video/capstone-cover.webp", async (route) => {
+      isHeld = true;
+      await held;
+      await route.continue();
+    });
+    await page.goto(path);
+    const sizeOf = async (control: ReturnType<typeof player>) => {
+      const { width, height } = (await control.boundingBox())!;
+      // Safari measures in 64ths of a pixel.
+      return { width: Math.round(width), height: Math.round(height) };
+    };
+    const size = { width: 768, height: 432 };
+    const next = page.getByRole("heading", { name: "The problem" });
+    const nextTop = async () =>
+      (await next.boundingBox())!.y + (await scrollY(page));
+    // The browser has asked for the cover, and it isn't there yet.
+    await playButton(page).scrollIntoViewIfNeeded();
+    await expect.poll(() => isHeld).toBe(true);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const before = await nextTop();
+    expect(await sizeOf(playButton(page))).toEqual(size);
+    release();
+    await expect
+      .poll(() =>
+        partOf(page, "Summary")
+          .locator("img")
+          .evaluate((it) => (it as HTMLImageElement).naturalWidth),
+      )
+      .toBe(1536);
+    expect(await nextTop()).toBeCloseTo(before, 0);
+    await playButton(page).click();
+    await expect(player(page)).toBeVisible();
+    expect(await sizeOf(player(page))).toEqual(size);
+    expect(await nextTop()).toBeCloseTo(before, 0);
+  });
+
+  test("its text version answers hover with the block, and opens with the keyboard", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(path);
+    const summary = textVersion(page).locator("summary");
+    const words = summary.locator("span");
+    const block = "rgb(96, 16, 26)"; // #60101A
+    await expect(words).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    // Touch has no hover, so there the line has to keep its resting look.
+    const canHover = await page.evaluate(
+      () => matchMedia("(hover: hover)").matches,
+    );
+    await summary.hover();
+    await expect(words).toHaveCSS(
+      "background-color",
+      canHover ? block : "rgba(0, 0, 0, 0)",
+    );
+    await page.mouse.move(0, 0);
+    await expect(words).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    while (!(await summary.evaluate((it) => it === document.activeElement))) {
+      await pressTab(page);
+    }
+    await expect(words).toHaveCSS("background-color", block);
+    await expect(words).toHaveCSS("color", "rgb(244, 242, 238)"); // #F4F2EE
+    await page.keyboard.press("Enter");
+    await expect(textVersion(page).locator("li").first()).toBeVisible();
+  });
+
+  for (const { place, width, height, isFullScreen } of [
+    { place: "a phone", ...phone, isFullScreen: true },
+    {
+      place: "a phone on its side",
+      width: 844,
+      height: 390,
+      isFullScreen: true,
+    },
+    { place: "a tablet", width: 820, height: 1180, isFullScreen: false },
+  ]) {
+    test(`plays ${isFullScreen ? "full screen" : "in the page"} on ${place}`, async ({
+      page,
+    }) => {
+      test.skip(
+        test.info().project.name !== "chromium-phone",
+        "Needs a touch screen, and an iPhone's own full screen can't be seen by a test.",
+      );
+      await page.setViewportSize({ width, height });
+      await page.goto(path);
+      await playButton(page).click();
+      await expect(player(page)).toBeFocused();
+      const isFull = () =>
+        player(page).evaluate((it) => document.fullscreenElement === it);
+      if (isFullScreen) await expect.poll(isFull).toBe(true);
+      else {
+        // Full screen could still be on its way, so wait for one started here:
+        // the browser answers them in order.
+        await page.evaluate(() => document.body.requestFullscreen());
+        const first = () =>
+          page.evaluate(() => document.fullscreenElement?.localName);
+        expect(await first()).toBe("body");
+        await page.evaluate(() => document.exitFullscreen());
+        expect(await isFull()).toBe(false);
+      }
+    });
+  }
+
+  test("leaves it to an iPhone to open it full screen", async ({ page }) => {
+    await page.goto(path);
+    await playButton(page).click();
+    await expect(player(page)).not.toHaveAttribute("playsinline");
+  });
+});
+
 test.describe("the part titles", () => {
   for (const width of [640, 820, 1280]) {
     test(`stay beside their text at ${width}px, and clear the pictures`, async ({
@@ -499,8 +742,8 @@ test.describe("the part titles", () => {
       const titles = await readPartTitles(page, 40); // 2.5rem
       expectTitlesInPlace(titles, true);
       const closest = titles.flatMap(({ closest }) => closest ?? []);
-      expect(closest).toHaveLength(2); // the two parts with pictures
-      // The agreed distance, for both parts.
+      expect(closest).toHaveLength(3); // the video, and the two parts with pictures
+      // The agreed distance, for all three.
       for (const space of closest) expect(space).toBeCloseTo(56, 0);
     });
   }
