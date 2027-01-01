@@ -40,7 +40,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      - run: bash .github/install-test-browsers.sh
       - run: npm run test:e2e -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
       - name: Upload the Playwright report when tests fail
         if: failure()
