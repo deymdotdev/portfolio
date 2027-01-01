@@ -198,67 +198,79 @@ test.describe("portrait", () => {
     });
   }
 
-  test("no line of the sketch lies on the owner", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize(desktop);
-    await page.goto("/");
-    await waitUntilDrawn(page);
-    // Only the lines are left, in solid red. Their masks stay as they are.
-    await page.evaluate(() => {
-      const styles = new CSSStyleSheet();
-      styles.replaceSync(`
-        .portrait-photo, .portrait-veil, .portrait-marker { display: none }
-        .portrait-stroke { stroke: red; opacity: 1 }`);
-      document.adoptedStyleSheets = [styles];
-    });
-
-    // The photo's part of the page: x from -168 to 449, y from -50 to 372.
-    const box = (await portraitOf(page).boundingBox())!;
-    const unit = box.width / 280;
-    const { width, height, data } = await pixels(
+  for (const [lines, other, fewest] of [
+    ["portrait-stroke", "page-line", 1000],
+    ["page-line", "portrait-stroke", 200],
+  ] as const) {
+    test(`no line of the ${lines === "page-line" ? "page lines" : "sketch"} lies on the owner`, async ({
       page,
-      {
-        x: box.x - 168 * unit,
-        y: box.y,
-        width: 617 * unit,
-        height: 422 * unit,
-      },
-      "css",
-    );
-    // The color version holds the owner and nothing else: it says where they are.
-    const owner = await page.evaluate(
-      async ([width, height]) => {
-        const file = await fetch("/portrait/color.webp");
-        const picture = await createImageBitmap(await file.blob());
-        const canvas = document.createElement("canvas");
-        Object.assign(canvas, { width, height });
-        const context = canvas.getContext("2d")!;
-        context.drawImage(picture, 0, 0, width, height);
-        const { data } = context.getImageData(0, 0, width, height);
-        return Array.from({ length: width * height }, (_, i) =>
-          data[i * 4 + 3] === 255 ? 1 : 0,
-        );
-      },
-      [width, height],
-    );
-    /** Surely the owner: so are all pixels up to 2px away, where a line may end. */
-    const isOwner = (at: number) =>
-      [-2, -1, 0, 1, 2].every((down) =>
-        [-2, -1, 0, 1, 2].every((right) => owner[at + down * width + right]),
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize(desktop);
+      await page.goto("/");
+      await waitUntilDrawn(page);
+      // Only the lines are left, in solid red. Their masks stay as they are.
+      await page.evaluate(
+        ([lines, other]) => {
+          const styles = new CSSStyleSheet();
+          styles.replaceSync(`
+        .portrait-photo, .portrait-veil, .portrait-marker, .page-marker,
+        .${other} { display: none }
+        .page-lines { opacity: 1 }
+        .${lines} { stroke: red; opacity: 1 }`);
+          document.adoptedStyleSheets = [styles];
+        },
+        [lines, other],
       );
-    let ownerSize = 0;
-    let onOwner = 0;
-    let onWall = 0;
-    for (let at = 0; at < width * height; at++) {
-      const isRed = data[at * 4] - data[at * 4 + 1] > 25;
-      if (isOwner(at)) ownerSize++;
-      if (isRed && isOwner(at)) onOwner++;
-      else if (isRed) onWall++;
-    }
-    expect(ownerSize, "pixels of the owner").toBeGreaterThan(20_000);
-    expect(onWall, "red pixels on the wall").toBeGreaterThan(1000);
-    expect(onOwner, "red pixels on the owner").toBe(0);
-  });
+
+      // The photo's part of the page: x from -168 to 449, y from -50 to 372.
+      const box = (await portraitOf(page).boundingBox())!;
+      const unit = box.width / 280;
+      const { width, height, data } = await pixels(
+        page,
+        {
+          x: box.x - 168 * unit,
+          y: box.y,
+          width: 617 * unit,
+          height: 422 * unit,
+        },
+        "css",
+      );
+      // The color version holds the owner and nothing else: it says where they are.
+      const owner = await page.evaluate(
+        async ([width, height]) => {
+          const file = await fetch("/portrait/color.webp");
+          const picture = await createImageBitmap(await file.blob());
+          const canvas = document.createElement("canvas");
+          Object.assign(canvas, { width, height });
+          const context = canvas.getContext("2d")!;
+          context.drawImage(picture, 0, 0, width, height);
+          const { data } = context.getImageData(0, 0, width, height);
+          return Array.from({ length: width * height }, (_, i) =>
+            data[i * 4 + 3] === 255 ? 1 : 0,
+          );
+        },
+        [width, height],
+      );
+      /** Surely the owner: so are all pixels up to 2px away, where a line may end. */
+      const isOwner = (at: number) =>
+        [-2, -1, 0, 1, 2].every((down) =>
+          [-2, -1, 0, 1, 2].every((right) => owner[at + down * width + right]),
+        );
+      let ownerSize = 0;
+      let onOwner = 0;
+      let onWall = 0;
+      for (let at = 0; at < width * height; at++) {
+        const isRed = data[at * 4] - data[at * 4 + 1] > 25;
+        if (isOwner(at)) ownerSize++;
+        if (isRed && isOwner(at)) onOwner++;
+        else if (isRed) onWall++;
+      }
+      expect(ownerSize, "pixels of the owner").toBeGreaterThan(20_000);
+      expect(onWall, "red pixels on the wall").toBeGreaterThan(fewest);
+      expect(onOwner, "red pixels on the owner").toBe(0);
+    });
+  }
 
   test("with a mouse, only the owner turns to color, and back", async ({
     page,

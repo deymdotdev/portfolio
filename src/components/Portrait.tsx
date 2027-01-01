@@ -9,6 +9,7 @@ import {
 } from "../portrait/sketch";
 import { useMediaQuery } from "../useMediaQuery";
 import { useWindowEdge } from "../useWindowEdge";
+import { PageLines } from "./PageLines";
 
 /** How long the page is left alone after it has loaded, before the color version is requested. */
 const quietTime = 1200; // ms
@@ -37,7 +38,8 @@ function PortraitPicture() {
   const lastPointer = useRef("mouse");
 
   return (
-    <div ref={place} className="portrait">
+    <div ref={place} className="portrait" style={sheetSize}>
+      {room && <PageLines />}
       <div
         role="img"
         aria-label={site.portraitDescription}
@@ -58,7 +60,7 @@ function PortraitPicture() {
           if (lastPointer.current !== "mouse") setInColor(!inColor);
         }}
       >
-        <div className="portrait-layers" style={sheetSize}>
+        <div className="portrait-layers">
           <div className="portrait-photo portrait-print" />
           {colorMayLoad && <div className="portrait-photo portrait-color" />}
           <div className="portrait-photo portrait-film" />
