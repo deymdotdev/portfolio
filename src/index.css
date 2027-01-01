@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./how-i-work/how-i-work.css" layer(components);
+@import "./portrait/portrait.css" layer(components);
 
 /*
  * Dark styles: @variant dark in CSS, dark: in a class. They follow the mode
@@ -218,6 +219,12 @@
         var(--color-page)
       );
     }
+  }
+
+  /* The portrait's photo runs past the window's edge: cut there, so that
+     nothing scrolls sideways. */
+  #root {
+    overflow-x: clip;
   }
 
   /* The content area, the footer and the home sections take focus from jumps, without an outline. */

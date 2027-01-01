@@ -2,6 +2,7 @@ import { Fragment, useRef, useState } from "react";
 import { site } from "../content/site";
 import { usePhraseBreaks } from "../usePhraseBreaks";
 import { EmailHint } from "./EmailHint";
+import { Portrait } from "./Portrait";
 import { ResumeLink } from "./ResumeLink";
 
 /** The name is the page's main heading, but the headline is its largest text. */
@@ -12,42 +13,48 @@ export function Hero() {
   usePhraseBreaks(headline, name);
 
   return (
-    <section aria-labelledby="hero-name" className="pt-16 pb-4 sm:pt-24">
-      <h1
-        ref={name}
-        id="hero-name"
-        translate="no"
-        className="text-role tracking-[-0.01em]"
-      >
-        {site.name}
-      </h1>
-      <p ref={headline} className="mt-3 headline">
-        {site.headline.map((phrase, index) => (
-          <Fragment key={phrase}>
-            {index > 0 && " "}
-            <span>{phrase}</span>
-          </Fragment>
-        ))}
-      </p>
-      <p className="mt-6 max-w-[65ch] text-pretty">{site.heroIntroduction}</p>
-
-      {/* No address or copy button at rest: nothing competes with the main action. */}
-      <div className="mt-8 flex flex-wrap items-center gap-4">
-        <a
-          className="main-action crossed-corners"
-          href={`mailto:${site.email}`}
-          onClick={() => setEmailClicked(true)}
+    <section
+      aria-labelledby="hero-name"
+      className="gap-x-12 pt-16 pb-4 sm:pt-24 md:grid md:grid-cols-[minmax(0,1fr)_17.5rem]"
+    >
+      <div>
+        <h1
+          ref={name}
+          id="hero-name"
+          translate="no"
+          className="text-role tracking-[-0.01em]"
         >
-          {site.emailLinkLabel}
-        </a>
-        <ResumeLink className="quiet-action crossed-corners" />
+          {site.name}
+        </h1>
+        <p ref={headline} className="mt-3 headline">
+          {site.headline.map((phrase, index) => (
+            <Fragment key={phrase}>
+              {index > 0 && " "}
+              <span>{phrase}</span>
+            </Fragment>
+          ))}
+        </p>
+        <p className="mt-6 max-w-[65ch] text-pretty">{site.heroIntroduction}</p>
+
+        {/* No address or copy button at rest: nothing competes with the main action. */}
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <a
+            className="main-action crossed-corners"
+            href={`mailto:${site.email}`}
+            onClick={() => setEmailClicked(true)}
+          >
+            {site.emailLinkLabel}
+          </a>
+          <ResumeLink className="quiet-action crossed-corners" />
+        </div>
+        <EmailHint shown={emailClicked} />
       </div>
-      <EmailHint shown={emailClicked} />
+      <Portrait />
 
       {/* From 1024px the sidebar shows the status line instead. role="list":
           Safari stops announcing a list once its markers are removed, and
           Tailwind removes them. */}
-      <ul role="list" className="mt-10 status-frame lg:hidden">
+      <ul role="list" className="mt-10 status-frame md:col-span-2 lg:hidden">
         {site.statusLine.map((parts) => (
           <li key={parts[0]}>
             <StatusFact parts={parts} />

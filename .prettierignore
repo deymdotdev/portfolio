@@ -3,3 +3,4 @@ playwright-report/
 test-results/
 screenshots/
 *.md
+public/portrait/sketch.json

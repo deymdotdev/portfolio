@@ -1,0 +1,315 @@
+import { expect, test, type Page } from "@playwright/test";
+import { pageColors } from "./pages";
+import { pixels } from "./pixels";
+import { expectNoSidewaysScroll, phone } from "./steps";
+
+const tablet = { width: 820, height: 1100 };
+/** A computer's width, where tablets on their side are too. */
+const wide = { width: 1024, height: 768 };
+const desktop = { width: 1280, height: 800 };
+
+const description = "Mhel Gruezo, in black and white";
+
+function portraitOf(page: Page) {
+  return page.getByRole("img", { name: description });
+}
+
+/** Notes the portrait's files as the page requests them, by name. */
+function portraitRequests(page: Page) {
+  const names: string[] = [];
+  page.on("request", (request) => {
+    const [, name] = request.url().match(/\/portrait\/(.+)$/) ?? [];
+    if (name) names.push(name);
+  });
+  return names;
+}
+
+/** Waits for the photo and the whole sketch. */
+async function waitUntilDrawn(page: Page) {
+  await expect(portraitOf(page).locator("path").first()).toBeAttached();
+  await page.waitForLoadState("networkidle");
+  await expect
+    .poll(() =>
+      portraitOf(page).evaluate(
+        (picture) => picture.getAnimations({ subtree: true }).length,
+      ),
+    )
+    .toBe(0);
+}
+
+/**
+ * How far the strongest color is from grey (0 to 255), on the owner's face and
+ * on a pillar of the room. Places are in the portrait's units: the picture is
+ * 280 wide and starts at y = -50.
+ */
+async function colorOf(page: Page, part: "face" | "room") {
+  const [x, y] = part === "face" ? [144, 73] : [-40, 100];
+  const box = (await portraitOf(page).boundingBox())!;
+  const unit = box.width / 280;
+  const { data } = await pixels(page, {
+    x: Math.round(box.x + x * unit) - 5,
+    y: Math.round(box.y + (y + 50) * unit) - 5,
+    width: 10,
+    height: 10,
+  });
+  const sum = [0, 0, 0];
+  for (let i = 0; i < data.length; i += 4) {
+    for (const channel of [0, 1, 2]) sum[channel] += data[i + channel];
+  }
+  const average = sum.map((value) => value / (data.length / 4));
+  return Math.max(...average) - Math.min(...average);
+}
+
+/** Skin is far from grey. The black and white print has the page's hint of warmth at most. */
+async function expectColor(page: Page, state: "on" | "off") {
+  const face = expect.poll(() => colorOf(page, "face"), "color on the face");
+  if (state === "on") await face.toBeGreaterThan(40);
+  else await face.toBeLessThan(12);
+  expect(await colorOf(page, "room"), "color on the room").toBeLessThan(12);
+}
+
+test.describe("portrait", () => {
+  test("shows from 768px, as one picture with one description", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto("/");
+    await expect(portraitOf(page)).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Mhel Gruezo" }).getByRole("img"),
+    ).toHaveCount(1);
+
+    await page.setViewportSize({ width: 767, height: 1024 });
+    await expect(portraitOf(page)).toHaveCount(0);
+  });
+
+  // "Projects starts here" in the ticket (#45): where the heading ends, and the
+  // top and bottom of the first picture, in px from the top of the window.
+  for (const [width, height, ...wanted] of [
+    [1920, 1000, 506, 538, 735],
+    [1440, 900, 506, 538, 730],
+    [1280, 800, 506, 538, 709],
+    [1280, 580, 506, 538, 709],
+    [1024, 768, 581, 598, 769],
+    [820, 1100, 593, 610, 781],
+    [390, 844, 563, 595, 755],
+  ]) {
+    test(`at ${width} × ${height}, Projects starts where it was agreed`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      const projects = page.getByRole("region", { name: "Projects" });
+      const heading = projects.getByRole("heading", { level: 2 });
+      const picture = projects.getByRole("listitem").first().locator("img");
+      const furthestOff = async () => {
+        const title = (await heading.boundingBox())!;
+        const image = (await picture.boundingBox())!;
+        const places = [
+          title.y + title.height,
+          image.y,
+          image.y + image.height,
+        ];
+        return Math.max(...places.map((y, i) => Math.abs(y - wanted[i])));
+      };
+      await expect.poll(furthestOff).toBeLessThanOrEqual(4);
+      // And it stays so once the site's own fonts are there.
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await expect.poll(furthestOff).toBeLessThanOrEqual(4);
+    });
+  }
+
+  test("never reaches the words or the window's edge, and never makes the page scroll sideways", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    for (const width of [768, 820, 1024, 1115, 1116, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await waitUntilDrawn(page);
+      await expectNoSidewaysScroll(page);
+
+      const words = (await page
+        .getByText(/^I’m a front-end developer/)
+        .boundingBox())!;
+      const strips = {
+        words: { ...words, y: 60, height: 340 },
+        // All of its height, where it would be cut off.
+        edge: { x: width - 1, y: 60, width: 1, height: 420 },
+      };
+      const look = async () => [
+        await pixels(page, strips.words),
+        await pixels(page, strips.edge),
+      ];
+      const shown = await look();
+      // Without the portrait, the same places must look the same.
+      const picture = page.getByLabel(description);
+      await picture.evaluate((it) => (it.style.visibility = "hidden"));
+      const bare = await look();
+      await picture.evaluate((it) => (it.style.visibility = ""));
+      for (const [i, place] of ["the words", "the window's edge"].entries()) {
+        let most = 0;
+        shown[i].data.forEach((value, at) => {
+          most = Math.max(most, Math.abs(value - bare[i].data[at]));
+        });
+        expect(most, `change at ${place}, ${width}px`).toBeLessThanOrEqual(6);
+      }
+    }
+  });
+
+  test("with a mouse, only the owner turns to color, and back", async ({
+    page,
+  }) => {
+    test.skip(!!test.info().project.use.hasTouch, "Needs a mouse.");
+    await page.setViewportSize(desktop);
+    await page.goto("/");
+    await waitUntilDrawn(page);
+    await expectColor(page, "off");
+    await portraitOf(page).hover();
+    await expectColor(page, "on");
+    await page.mouse.move(5, 5);
+    await expectColor(page, "off");
+  });
+
+  for (const viewport of [tablet, wide]) {
+    test(`on a touch screen at ${viewport.width}px, a tap switches the color on and off`, async ({
+      page,
+    }) => {
+      test.skip(!test.info().project.use.hasTouch, "Needs a touch screen.");
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      await waitUntilDrawn(page);
+      await expectColor(page, "off");
+      await portraitOf(page).tap();
+      await expectColor(page, "on");
+      await portraitOf(page).tap();
+      await expectColor(page, "off");
+    });
+  }
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`with motion ${reducedMotion === "reduce" ? "reduced, it is complete at once" : "allowed, the sketch draws itself once"}`, async ({
+      page,
+    }) => {
+      test.skip(!!test.info().project.use.hasTouch, "Needs a mouse.");
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize(desktop);
+      // Counts what moves in the frame the sketch arrives in, and after a hover.
+      await page.addInitScript((description) => {
+        const moving: number[] = [];
+        Object.assign(window, { moving });
+        new MutationObserver((_, observer) => {
+          const picture = document.querySelector(
+            `[aria-label="${description}"]:has(path)`,
+          );
+          if (!picture) return;
+          observer.disconnect();
+          moving.push(picture.getAnimations({ subtree: true }).length);
+        }).observe(document, { childList: true, subtree: true });
+      }, description);
+      await page.goto("/");
+      const atFirst = () =>
+        page.evaluate(
+          () => (window as unknown as { moving: number[] }).moving[0],
+        );
+      await expect.poll(atFirst).toBeDefined();
+      if (reducedMotion === "no-preference") {
+        expect(await atFirst()).toBeGreaterThan(0);
+        return;
+      }
+      expect(await atFirst()).toBe(0);
+
+      await page.waitForResponse(/\/portrait\/color/);
+      await portraitOf(page).hover();
+      expect(
+        await portraitOf(page).evaluate(
+          (picture) => picture.getAnimations({ subtree: true }).length,
+        ),
+        "the color changes at once",
+      ).toBe(0);
+      await expectColor(page, "on");
+    });
+  }
+});
+
+test.describe("what the portrait downloads", () => {
+  const shared = ["film-grain.webp", "outline.webp", "sketch.json"];
+
+  test("nothing at phone width", async ({ page }) => {
+    await page.clock.install();
+    const requests = portraitRequests(page);
+    await page.setViewportSize(phone);
+    await page.goto("/");
+    await page.clock.runFor(5000); // long past the color version's wait
+    await page.waitForLoadState("networkidle");
+    expect(requests).toEqual([]);
+  });
+
+  for (const [mode, other] of [
+    ["light", "dark"],
+    ["dark", "light"],
+  ] as const) {
+    test(`only the ${mode} print when the theme switch says ${mode}, on a ${other} device`, async ({
+      page,
+      context,
+    }) => {
+      await page.emulateMedia({ colorScheme: other });
+      await page.setViewportSize(desktop);
+      await page.goto("/");
+      await page.getByRole("radio", { name: mode }).check();
+
+      // A new visit in a tab of its own, so nothing of the first one is counted.
+      const visit = await context.newPage();
+      await visit.emulateMedia({ colorScheme: other });
+      await visit.setViewportSize(desktop);
+      const requests = portraitRequests(visit);
+      await visit.goto("/");
+      await expect(visit.locator("body")).toHaveCSS(
+        "background-color",
+        pageColors[mode],
+      );
+      await expect.poll(() => requests).toContain("color.webp");
+      await visit.waitForLoadState("networkidle");
+      // By name: Safari's engine asks twice whether a file it has is still good.
+      expect([...new Set(requests)].sort()).toEqual(
+        ["color.webp", `${mode}.webp`, ...shared].sort(),
+      );
+    });
+  }
+
+  test("the color version 1.2 seconds after the page has loaded, never before", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: 0 });
+    const requests = portraitRequests(page);
+    // The page can't finish loading while an image in its HTML is held back.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/held-back.png", async (route) => {
+      await held;
+      await route.fulfill({ status: 404 });
+    });
+    await page.route("/", async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      const body = html.replace(
+        "</body>",
+        '<img src="/held-back.png" /></body>',
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.setViewportSize(desktop);
+    await page.goto("/", { waitUntil: "commit" });
+    await expect.poll(() => requests).toContain("sketch.json");
+    // From here, time passes only when the test says so.
+    await page.clock.pauseAt(60_000);
+    expect(requests).not.toContain("color.webp");
+
+    release();
+    await page.waitForLoadState("load");
+    await page.clock.runFor(1100);
+    expect(requests).not.toContain("color.webp");
+    await page.clock.runFor(200);
+    await expect.poll(() => requests).toContain("color.webp");
+  });
+});

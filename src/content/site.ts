@@ -10,6 +10,8 @@ export interface Site {
   headline: string[];
   /** One short, personal line that supports the headline. */
   heroIntroduction: string;
+  /** What the portrait shows, for screen readers. */
+  portraitDescription: string;
   /**
    * The status line, as two facts of two parts each. The sidebar and the footer
    * join the parts into one line with " · ", and the hero shows each fact on
@@ -40,6 +42,7 @@ export const site: Site = {
   ],
   heroIntroduction:
     "I enjoy shaping rough ideas into fast, user-friendly websites.",
+  portraitDescription: `${name}, in black and white`,
   statusLine: [
     ["Available now", "junior front-end roles"],
     ["remote or on-site", "Philippines (UTC+8)"],

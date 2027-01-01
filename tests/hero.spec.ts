@@ -144,19 +144,15 @@ test.describe("the headline's lines", () => {
     "building seamless websites",
     "with AI workflows",
   ];
-  const twoShareALine = [
-    "I’m a front-end developer",
-    "building seamless websites with AI workflows",
-  ];
 
   for (const [width, lines] of [
     [320, even],
     [360, even],
     [390, onePhraseEach],
-    [820, twoShareALine],
-    [1024, twoShareALine],
-    [1280, twoShareALine],
-    [1920, twoShareALine],
+    [820, onePhraseEach],
+    [1024, even], // the sidebar leaves the least room here
+    [1280, onePhraseEach],
+    [1920, onePhraseEach],
   ] as const) {
     test(`at ${width}px: ${lines.join(" / ")}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
@@ -232,7 +228,7 @@ test.describe("the headline's lines", () => {
     for (const [width, lines] of [
       [390, onePhraseEach],
       [360, even],
-      [820, twoShareALine],
+      [820, onePhraseEach],
       [320, even],
       [390, onePhraseEach],
     ] as const) {
