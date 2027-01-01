@@ -59,7 +59,7 @@ A part of a **project**'s video that is not app footage, such as a diagram or a 
 _Avoid_: Animation, b-roll, simulation
 
 **Capstone**:
-The owner's university capstone **project**: their first finished **project**, built alone for a real company. On cards it goes by its short title, "AI Content Generator and Template Hub".
+The owner's university capstone **project**: their first finished **project**, built alone for a real company. On its card and its case study it goes by its short title, "AI Content Generator and Template Hub".
 _Avoid_: Thesis, BoydTech project
 
 ## Page parts
