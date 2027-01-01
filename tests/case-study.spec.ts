@@ -624,6 +624,14 @@ test.describe("the video", () => {
     const before = await nextTop();
     expect(await sizeOf(playButton(page))).toEqual(size);
     release();
+    await expect
+      .poll(() =>
+        partOf(page, "Summary")
+          .locator("img")
+          .evaluate((it) => (it as HTMLImageElement).naturalWidth),
+      )
+      .toBe(1536);
+    expect(await nextTop()).toBeCloseTo(before, 0);
     await playButton(page).click();
     await expect(player(page)).toBeVisible();
     expect(await sizeOf(player(page))).toEqual(size);
@@ -639,16 +647,22 @@ test.describe("the video", () => {
     const words = summary.locator("span");
     const block = "rgb(96, 16, 26)"; // #60101A
     await expect(words).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    if (!test.info().project.use.hasTouch) {
-      await summary.hover();
-      await expect(words).toHaveCSS("background-color", block);
-      await page.mouse.move(0, 0);
-      await expect(words).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    }
+    // Touch has no hover, so there the line has to keep its resting look.
+    const canHover = await page.evaluate(
+      () => matchMedia("(hover: hover)").matches,
+    );
+    await summary.hover();
+    await expect(words).toHaveCSS(
+      "background-color",
+      canHover ? block : "rgba(0, 0, 0, 0)",
+    );
+    await page.mouse.move(0, 0);
+    await expect(words).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     while (!(await summary.evaluate((it) => it === document.activeElement))) {
       await pressTab(page);
     }
     await expect(words).toHaveCSS("background-color", block);
+    await expect(words).toHaveCSS("color", "rgb(244, 242, 238)"); // #F4F2EE
     await page.keyboard.press("Enter");
     await expect(textVersion(page).locator("li").first()).toBeVisible();
   });

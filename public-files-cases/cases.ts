@@ -356,10 +356,10 @@ const sound = ({
     ),
   );
 };
-/** The same track with empty padding in place of the box that says its kind. */
-const unlabelled = (track: Buffer) => {
+/** The same track with empty padding in place of one of its boxes. */
+const without = (name: string, track: Buffer) => {
   const copy = Buffer.from(track);
-  const at = copy.indexOf("hdlr");
+  const at = copy.indexOf(name);
   copy.write("free", at, "latin1");
   copy.fill(0, at + 4, at - 4 + copy.readUInt32BE(at - 4));
   return copy;
@@ -922,8 +922,8 @@ const cases: Case[] = [
   [
     "sound: a second track that doesn't say what it is",
     bad,
-    { "video/v.mp4": mp4({ udta: cat(sound(), unlabelled(sound())) }) },
-    /can't be checked/,
+    { "video/v.mp4": mp4({ udta: cat(sound(), without("hdlr", sound())) }) },
+    /doesn't say what it is/,
   ],
   [
     "sound: a second track that says it is video",
@@ -933,7 +933,19 @@ const cases: Case[] = [
         udta: cat(sound(), sound({ kind: "vide", name: "" })),
       }),
     },
-    /can't be checked/,
+    /isn't what it says/,
+  ],
+  [
+    "sound: a second video track that says it is sound",
+    bad,
+    { "video/v.mp4": mp4({ udta: sound({ format: "avc1", name: "" }) }) },
+    /isn't what it says/,
+  ],
+  [
+    "sound: a track with no format",
+    bad,
+    { "video/v.mp4": mp4({ udta: without("stsd", sound()) }) },
+    /isn't what it says/,
   ],
   [
     "sound: no video beside it",

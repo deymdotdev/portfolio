@@ -384,6 +384,7 @@ const mp4Fields: Record<string, string> = {
   uuid: "uuid block (XMP or a tool's own data)",
 };
 const mp4VideoFormats = new Set("avc1 hvc1 hev1 av01 vp09".split(" "));
+const mp4SoundFormats = new Set(["mp4a"]);
 /** The kinds of track allowed, each with the name FFmpeg gives it. */
 const mp4TrackNames = new Map([
   ["vide", "VideoHandler"],
@@ -394,7 +395,6 @@ function mp4Metadata(file: Buffer): string[] {
   const boxes = mp4Boxes(file);
   if (boxes[0]?.name !== "ftyp") throw new Error("it isn't an MP4");
   const kinds = mp4TrackKinds(boxes);
-  for (const kind of kinds) mp4TrackName(kind); // stops at any other kind
   if (!kinds.includes("vide") || !boxes.some(({ name }) => name === "mdat")) {
     throw new Error("it has no video");
   }
@@ -407,7 +407,7 @@ function mp4Metadata(file: Buffer): string[] {
   return boxes.flatMap(mp4BoxMetadata);
 }
 
-/** What each track holds, such as "vide" or "soun", in the file's order. */
+/** What each track says it holds, "vide" or "soun". Its formats have to match. */
 function mp4TrackKinds(boxes: Block[]): string[] {
   return allMp4Boxes(boxes)
     .filter(({ name }) => name === "trak")
@@ -418,12 +418,16 @@ function mp4TrackKinds(boxes: Block[]): string[] {
         throw new Error("it has a track that doesn't say what it is");
       }
       const kind = mp4TrackKind(kinds[0].data);
-      const isSound = inside
+      mp4TrackName(kind); // stops at a kind that isn't allowed
+      const allowed = kind === "soun" ? mp4SoundFormats : mp4VideoFormats;
+      const formats = inside
         .filter(({ name }) => name === "stsd")
-        .flatMap(({ data }) => mp4Boxes(slice(data, 8, data.length)))
-        .some(({ name }) => name === "mp4a");
-      if (isSound && kind !== "soun") {
-        throw new Error("it has a sound track that says it is something else");
+        .flatMap(({ data }) => mp4Boxes(slice(data, 8, data.length)));
+      if (
+        formats.length === 0 ||
+        !formats.every(({ name }) => allowed.has(name))
+      ) {
+        throw new Error("it has a track that isn't what it says");
       }
       return kind;
     });
@@ -530,7 +534,7 @@ function mp4TrackMetadata(data: Buffer): string[] {
 
 /** How the frames are packed: 78 bytes, with an encoder's name in them, then boxes. */
 function mp4FormatMetadata({ name, data }: Block): string[] {
-  if (name === "mp4a") return mp4SoundFormatMetadata(data);
+  if (mp4SoundFormats.has(name)) return mp4SoundFormatMetadata(data);
   if (!mp4VideoFormats.has(name)) throw unknownBlock(name);
   const encoder = slice(data, 42, 74);
   return [
