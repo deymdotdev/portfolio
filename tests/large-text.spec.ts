@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { pages } from "./pages";
+import { expectTitlesInPlace, readPartTitles } from "./partTitles";
 import { expectNoSidewaysScroll, phone, smallPhone } from "./steps";
 
 // Every page with the browser's own text size at 200%. Only Chromium lets a
@@ -206,6 +207,29 @@ test.describe("with the browser's text at 200%", () => {
         await expectControlsReachable(page.locator("body"), expected);
       });
     }
+  }
+
+  // At this text size 820px gets the phone layout, where titles scroll away.
+  for (const { width, holdsAt } of [
+    { width: 820, holdsAt: null },
+    { width: 1280, holdsAt: 80 }, // 2.5rem
+  ]) {
+    test(`the case study's part titles never cover a picture at ${width}px`, async ({
+      page,
+    }) => {
+      await doubleBrowserText(page);
+      await page.setViewportSize({ width, height: 500 });
+      await page.goto("/projects/ai-content-generator");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 2, name: "Summary" }),
+      ).toHaveCSS("font-size", "40px");
+      const titles = await readPartTitles(page, holdsAt);
+      expectTitlesInPlace(titles, holdsAt !== null);
+      for (const { closest } of titles) {
+        if (closest !== null) expect(closest).toBeGreaterThanOrEqual(56);
+      }
+    });
   }
 
   // With a mouse, Previous and Next always show. Of the touch screens, only the

@@ -19,11 +19,12 @@ export interface ScreenFiles {
 
 /**
  * One piece of a case study part: a paragraph, a list of short items, a quiet
- * note, or a row of screens. The row's name is for screen readers.
+ * note, or a row of screens. A list of names takes two columns on phones. The
+ * row's name is for screen readers.
  */
 export type CaseStudyBlock =
   | string
-  | { list: string[] }
+  | { list: string[]; isNames?: true }
   | { note: string }
   | { rowName: string; screens: CaseStudyScreen[] };
 
@@ -35,7 +36,7 @@ export interface CaseStudyPart {
 
 /**
  * The eight parts of a case study, always all eight, in this order.
- * The project's facts for the title and meta row (titles, years, role,
+ * The project's title and facts at the top of the page (titles, role, years,
  * status, the three or four main tools) are not here: they come from the
  * project in projects.ts, so the card and the page's top can't disagree.
  * The Tools part is the full list, not that short one.
@@ -224,7 +225,9 @@ export const aiContentGeneratorCaseStudy: CaseStudy = [
           "JavaScript",
           "Bootstrap",
           "Gemini 2.5 Flash",
+          "cPanel",
         ],
+        isNames: true,
       },
     ],
   },

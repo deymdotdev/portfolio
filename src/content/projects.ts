@@ -56,7 +56,7 @@ export const projects: Project[] = [
       "AI-Driven Website Content Generator and Personalized Template Selection Hub for BoydTech Design",
     years: { start: 2024, end: 2025 },
     role: "Sole developer",
-    tools: ["PHP", "MySQL", "JavaScript", "Gemini API"],
+    tools: ["PHP", "MySQL", "Bootstrap", "Gemini API"],
     picture: {
       file: "/screens/card-landing.webp",
       alt: "The BoydTech Design landing page, with its logo and the tagline “Websites, Marketing, Consulting”",

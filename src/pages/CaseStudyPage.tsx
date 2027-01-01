@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { EmailContact } from "../components/EmailContact";
 import { ScreenRow } from "../components/ScreenRow";
@@ -13,15 +13,17 @@ import type { Project } from "../content/projects";
 import { caseStudyPage } from "../content/site";
 import { formatYears } from "../formatYears";
 import { useDocumentTitle } from "../useDocumentTitle";
+import { useWindowEdge } from "../useWindowEdge";
 
 /**
  * One finished project in depth. It opens with the way back to the Projects
- * section, then the full title and a meta row, then the eight parts, and ends
+ * section, then the full title and its facts, then the eight parts, and ends
  * with an invitation to email.
  *
  * From 640px each part's heading sits in the left column and its text in the
- * right, on a 2fr / 3fr split. A row of screens starts at the left column's
- * edge, under the words it proves. Below 640px everything stacks.
+ * right, on a 2fr / 3fr split. The heading stays in view beside its text. A row
+ * of screens starts at the left column's edge, under the words it proves.
+ * Below 640px everything stacks, and the headings scroll away.
  */
 export function CaseStudyPage({
   project,
@@ -30,6 +32,8 @@ export function CaseStudyPage({
 }) {
   const { caseStudy } = project;
   useDocumentTitle(caseStudyPage.title(project.shortTitle));
+  const head = useRef<HTMLDivElement>(null);
+  useWindowEdge(head);
 
   // The viewer goes through every screen on the page, in page order.
   const screens = caseStudy.flatMap(({ body }) =>
@@ -57,10 +61,15 @@ export function CaseStudyPage({
         </Link>
       </p>
 
-      <h1 id="case-study-title" className="mt-8">
-        {project.fullTitle ?? project.shortTitle}
-      </h1>
-      <MetaRow project={project} />
+      {/* The measured column. The head itself runs past it from 1360px. */}
+      <div ref={head} className="mt-8">
+        <div className="case-study-head">
+          <h1 id="case-study-title">
+            {project.fullTitle ?? project.shortTitle}
+          </h1>
+          <Facts project={project} />
+        </div>
+      </div>
 
       <div className="mt-16 flex flex-col gap-12 sm:mt-20 sm:gap-16">
         {caseStudy.map((part, index) => (
@@ -70,10 +79,18 @@ export function CaseStudyPage({
             key={part.heading}
             className="sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
           >
-            <h2>{part.heading}</h2>
+            {/* This box is as tall as the first text beside it, and the title
+                stays in view only inside it: it never reaches the pictures. */}
+            <div>
+              <h2 className="sm:sticky sm:top-10">{part.heading}</h2>
+            </div>
             {groupBlocks(part.body).map((group, groupIndex) =>
               "screens" in group ? (
-                <div key={groupIndex} className="mt-2 min-w-0 sm:col-span-2">
+                <div
+                  key={groupIndex}
+                  // With arrows, 56px from the words to the pictures.
+                  className="mt-2 min-w-0 sm:col-span-2 sm:has-data-moves:mt-[calc(--spacing(2)+2px)]"
+                >
                   <ScreenRow
                     name={group.rowName}
                     screens={group.screens}
@@ -152,7 +169,10 @@ function TextBlock({ block }: { block: Text }) {
   return (
     // role="list": Safari stops announcing a list once its markers are
     // removed, and Tailwind removes them.
-    <ul role="list" className="case-study-list max-w-[65ch]">
+    <ul
+      role="list"
+      className={`case-study-list max-w-[65ch] ${block.isNames ? "list-of-names" : ""}`}
+    >
       {block.list.map((item) => (
         <li key={item}>{item}</li>
       ))}
@@ -161,44 +181,44 @@ function TextBlock({ block }: { block: Text }) {
 }
 
 /**
- * Year, role, status and tools: a row of hairline cells, because it holds
- * data. Each value has a visible label above it. Missing facts are left out.
+ * Role, years and status, then the tools. Each value has a visible label above
+ * it. Missing facts are left out.
  */
-function MetaRow({ project }: { project: Project }) {
+function Facts({ project }: { project: Project }) {
   const { years, role, status, tools } = project;
-  const facts = [
-    years && {
-      label: caseStudyPage.yearsLabel,
-      value: formatYears(years),
-      className: "font-mono text-data",
-    },
-    role && { label: caseStudyPage.roleLabel, value: role },
-    { label: caseStudyPage.statusLabel, value: status },
-    tools &&
-      tools.length > 0 && {
-        label: caseStudyPage.toolsLabel,
-        // Each tool stays whole on a line ("Gemini API").
-        value: tools.map((tool, index) => (
-          <span key={tool}>
-            {index > 0 && ", "}
-            <span className="whitespace-nowrap">{tool}</span>
-          </span>
-        )),
-        // Tool names are brand names: not for auto-translation.
-        translate: "no" as const,
-      },
-  ].filter((fact) => !!fact);
-
   return (
-    <dl className="mt-8 grid grid-cols-2 gap-y-4 border-t border-hairline pt-3 font-heading text-small sm:grid-cols-[auto_auto_auto_minmax(0,1fr)] sm:divide-x sm:divide-hairline">
-      {facts.map(({ label, value, className = "", translate }) => (
-        <div key={label} className="pr-4 sm:px-4 sm:first:pl-0">
-          <dt className="text-tiny text-muted">{label}</dt>
-          <dd className={`mt-1 ${className}`} translate={translate}>
-            {value}
+    <dl className="case-study-facts">
+      {role && (
+        <div>
+          <dt>{caseStudyPage.roleLabel}</dt>
+          <dd>{role}</dd>
+        </div>
+      )}
+      {years && (
+        <div>
+          <dt>{caseStudyPage.yearsLabel}</dt>
+          <dd className="font-mono text-data">{formatYears(years)}</dd>
+        </div>
+      )}
+      <div>
+        <dt>{caseStudyPage.statusLabel}</dt>
+        <dd>{status}</dd>
+      </div>
+      {tools && tools.length > 0 && (
+        <div className="case-study-facts-tools">
+          <dt>{caseStudyPage.toolsLabel}</dt>
+          {/* Tool names are brand names: not for auto-translation. */}
+          <dd translate="no">
+            {/* Each tool stays whole on a line ("Gemini API"). */}
+            {tools.map((tool, index) => (
+              <span key={tool}>
+                {index > 0 && ", "}
+                <span className="whitespace-nowrap">{tool}</span>
+              </span>
+            ))}
           </dd>
         </div>
-      ))}
+      )}
     </dl>
   );
 }

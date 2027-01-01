@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/content/site";
 import { pageColors } from "./pages";
+import { expectTitlesInPlace, readPartTitles } from "./partTitles";
 import { allScreens, screenRows } from "./screens";
 import {
   expectAtSection,
@@ -73,6 +74,166 @@ test.describe("case study", () => {
     ).toBeVisible();
     await expect(page.getByRole("contentinfo")).toBeVisible();
   });
+});
+
+/** The facts at the top of the page, as they read: each label with its value. */
+function factsOf(page: Page) {
+  return page
+    .getByRole("main")
+    .locator("dl > div")
+    .evaluateAll((facts) =>
+      facts.map((fact) => [
+        fact.querySelector("dt")!.textContent,
+        fact.querySelector("dd")!.textContent,
+      ]),
+    );
+}
+
+/**
+ * Where the title's and the facts' words are in the window, and on how many
+ * lines. Words, not boxes: a visitor sees the space between words.
+ */
+async function topOfPage(page: Page) {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  return page.evaluate(() => {
+    const wordsOf = (element: Element) => {
+      // Only the text: a range over elements would count their boxes too.
+      const rects: DOMRect[] = [];
+      const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(texts.currentNode);
+        rects.push(...range.getClientRects());
+      }
+      return {
+        left: Math.min(...rects.map(({ left }) => left)),
+        right: Math.max(...rects.map(({ right }) => right)),
+        top: Math.min(...rects.map(({ top }) => top)),
+        bottom: Math.max(...rects.map(({ bottom }) => bottom)),
+        lines: new Set(rects.map(({ bottom }) => Math.round(bottom))).size,
+      };
+    };
+    const [role, years, status, tools] = [
+      ...document.querySelectorAll("main dl > div"),
+    ].map(wordsOf);
+    const title = document.querySelector("h1")!;
+    return {
+      title: { ...wordsOf(title), width: title.offsetWidth },
+      titleEnd: title.getBoundingClientRect().right,
+      role,
+      years,
+      status,
+      tools,
+      windowWidth: document.documentElement.clientWidth,
+    };
+  });
+}
+
+test.describe("the facts", () => {
+  test("name the role, years, status and four tools", async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await factsOf(page)).toEqual([
+      ["Role", "Sole developer"],
+      ["Years", "2024–2025"],
+      ["Status", "Finished"],
+      ["Tools", "PHP, MySQL, Bootstrap, Gemini API"],
+    ]);
+  });
+
+  test("sit beside the three-line title from 1360px, in two rows", async ({
+    page,
+  }) => {
+    for (const width of [1360, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const { title, titleEnd, role, years, status, tools, windowWidth } =
+        await topOfPage(page);
+      expect(title.lines, `title lines at ${width}px`).toBe(3);
+      expect(title.width).toBe(624); // 39rem
+      expect(role.left - titleEnd).toBeCloseTo(32, 0); // 2rem
+      for (const fact of [role, years, status]) {
+        expect(fact.top).toBeCloseTo(role.top, 0);
+        expect(fact.top).toBeLessThan(title.bottom);
+        expect(fact.lines, "a label and its value, one line each").toBe(2);
+        expect(fact.right).toBeLessThanOrEqual(windowWidth);
+      }
+      expect(years.left - role.right).toBeCloseTo(40, 0); // 2.5rem
+      expect(status.left - years.right).toBeCloseTo(40, 0);
+      expect(tools.left).toBeCloseTo(role.left, 0);
+      expect(tools.top).toBeGreaterThan(role.bottom);
+      expect(tools.right).toBeLessThanOrEqual(windowWidth);
+      await expectNoSidewaysScroll(page);
+    }
+  });
+
+  test("are one row under the title from 640 to 1359px", async ({ page }) => {
+    for (const width of [640, 820, 1280, 1359]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const { title, role, years, status, tools, windowWidth } =
+        await topOfPage(page);
+      expect(role.top, `at ${width}px`).toBeGreaterThan(title.bottom);
+      for (const fact of [years, status, tools]) {
+        expect(fact.top, `at ${width}px`).toBeCloseTo(role.top, 0);
+      }
+      expect(years.left - role.right).toBeCloseTo(40, 0);
+      expect(status.left - years.right).toBeCloseTo(40, 0);
+      expect(tools.left - status.right).toBeCloseTo(40, 0);
+      expect(tools.right).toBeLessThanOrEqual(windowWidth);
+      await expectNoSidewaysScroll(page);
+    }
+  });
+
+  test("are two rows on phones, closer together at 320px", async ({ page }) => {
+    for (const { width, apart } of [
+      { width: 390, apart: 40 },
+      { width: 320, apart: 20 },
+    ]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const { title, role, years, status, tools, windowWidth } =
+        await topOfPage(page);
+      expect(role.top, `at ${width}px`).toBeGreaterThan(title.bottom);
+      expect(years.top).toBeCloseTo(role.top, 0);
+      expect(status.top).toBeCloseTo(role.top, 0);
+      expect(years.left - role.right).toBeCloseTo(apart, 0);
+      expect(status.left - years.right).toBeCloseTo(apart, 0);
+      expect(status.right).toBeLessThanOrEqual(windowWidth);
+      expect(tools.left).toBeCloseTo(role.left, 0);
+      expect(tools.top).toBeGreaterThan(role.bottom);
+      await expectNoSidewaysScroll(page);
+    }
+  });
+});
+
+test("the full Tools list names all eight, in two columns on phones only", async ({
+  page,
+}) => {
+  for (const { width, columns } of [
+    { width: 320, columns: 2 },
+    { width: phone.width, columns: 2 },
+    { width: 640, columns: 1 },
+  ]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(path);
+    const items = partOf(page, "Tools").getByRole("listitem");
+    await expect(items).toHaveText([
+      "PHP",
+      "MySQL",
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "Bootstrap",
+      "Gemini 2.5 Flash",
+      "cPanel",
+    ]);
+    const starts = await items.evaluateAll((all) =>
+      all.map((item) => Math.round(item.getBoundingClientRect().left)),
+    );
+    expect(new Set(starts).size, `columns at ${width}px`).toBe(columns);
+  }
 });
 
 /** The part of the case study under this heading. */
@@ -223,6 +384,30 @@ test.describe("the rows of screens", () => {
       }
     });
   }
+});
+
+test.describe("the part titles", () => {
+  for (const width of [640, 820, 1280]) {
+    test(`stay beside their text at ${width}px, and clear the pictures`, async ({
+      page,
+    }) => {
+      // Short, so that the last part can reach the top of the window.
+      await page.setViewportSize({ width, height: 500 });
+      await page.goto(path);
+      const titles = await readPartTitles(page, 40); // 2.5rem
+      expectTitlesInPlace(titles, true);
+      const closest = titles.flatMap(({ closest }) => closest ?? []);
+      expect(closest).toHaveLength(2); // the two parts with pictures
+      // The agreed distance, for both parts.
+      for (const space of closest) expect(space).toBeCloseTo(56, 0);
+    });
+  }
+
+  test("scroll away on phones", async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.goto(path);
+    expectTitlesInPlace(await readPartTitles(page, null), false);
+  });
 });
 
 test.describe("from the capstone card", () => {
