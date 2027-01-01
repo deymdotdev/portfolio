@@ -35,13 +35,20 @@ function cardLink(page: Page) {
 }
 
 test.describe("case study", () => {
-  test("opens with the full title, then the eight parts in order", async ({
+  test("opens with the card’s title and the full title under it, then the eight parts in order", async ({
     page,
   }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "AI-Driven Website Content Generator and Personalized Template Selection Hub for BoydTech Design",
+      "AI Content Generator and Template Hub",
     );
+    const fullTitle = page.getByText(
+      "AI-Driven Website Content Generator and Personalized Template Selection Hub for BoydTech Design",
+      { exact: true },
+    );
+    await expect(fullTitle).toBeVisible();
+    await expect(fullTitle).toHaveCSS("font-size", "14px");
+    await expect(fullTitle).toHaveCSS("color", "rgb(92, 88, 83)"); // #5C5853
     await expect(
       page.getByRole("main").getByRole("heading", { level: 2 }),
     ).toHaveText(headings);
@@ -117,11 +124,14 @@ async function topOfPage(page: Page) {
     const [role, years, status, tools] = [
       ...document.querySelectorAll("main dl > div"),
     ].map(wordsOf);
-    const title = document.querySelector("h1")!;
+    const heading = document.querySelector("h1")!;
+    // The heading and the full title under it share one column.
+    const titles = heading.parentElement!;
     const toolsRow = document.querySelector("main dl > div:last-child")!;
     return {
-      title: { ...wordsOf(title), width: title.offsetWidth },
-      titleEnd: title.getBoundingClientRect().right,
+      headingLines: wordsOf(heading).lines,
+      titles: { ...wordsOf(titles), width: titles.offsetWidth },
+      titlesEnd: titles.getBoundingClientRect().right,
       role,
       years,
       status,
@@ -145,15 +155,14 @@ test.describe("the facts", () => {
     ]);
   });
 
-  test("sit beside the three-line title from 1360px, in two rows", async ({
-    page,
-  }) => {
+  test("sit beside the title from 1360px, in two rows", async ({ page }) => {
     for (const width of [1360, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
       const {
-        title,
-        titleEnd,
+        headingLines,
+        titles,
+        titlesEnd,
         role,
         years,
         status,
@@ -161,9 +170,9 @@ test.describe("the facts", () => {
         lineEnd,
         windowWidth,
       } = await topOfPage(page);
-      expect(title.lines, `title lines at ${width}px`).toBe(3);
-      expect(title.width).toBe(624); // 39rem
-      expect(role.left - titleEnd).toBeCloseTo(32, 0); // 2rem
+      expect(headingLines, `heading lines at ${width}px`).toBe(2);
+      expect(titles.width).toBe(560); // 35rem
+      expect(role.left - titlesEnd).toBeCloseTo(96, 0); // 6rem
       expect(lineEnd, "the line runs to the window's edge").toBeCloseTo(
         windowWidth,
         0,
@@ -171,7 +180,7 @@ test.describe("the facts", () => {
       expect(tools.lines).toBe(2);
       for (const fact of [role, years, status]) {
         expect(fact.top).toBeCloseTo(role.top, 0);
-        expect(fact.top).toBeLessThan(title.bottom);
+        expect(fact.top).toBeLessThan(titles.bottom);
         expect(fact.lines, "a label and its value, one line each").toBe(2);
         expect(fact.right).toBeLessThanOrEqual(windowWidth);
       }
@@ -188,9 +197,10 @@ test.describe("the facts", () => {
     for (const width of [640, 820, 1280, 1359]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
-      const { title, role, years, status, tools, windowWidth } =
+      const { headingLines, titles, role, years, status, tools, windowWidth } =
         await topOfPage(page);
-      expect(role.top, `at ${width}px`).toBeGreaterThan(title.bottom);
+      expect(headingLines, `at ${width}px`).toBe(width === 640 ? 2 : 1);
+      expect(role.top - titles.bottom, `at ${width}px`).toBeGreaterThan(40);
       for (const fact of [years, status, tools]) {
         expect(fact.top, `at ${width}px`).toBeCloseTo(role.top, 0);
       }
@@ -211,9 +221,10 @@ test.describe("the facts", () => {
     ]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
-      const { title, role, years, status, tools, windowWidth } =
+      const { headingLines, titles, role, years, status, tools, windowWidth } =
         await topOfPage(page);
-      expect(role.top, `at ${width}px`).toBeGreaterThan(title.bottom);
+      expect(headingLines, `at ${width}px`).toBeLessThanOrEqual(2);
+      expect(role.top - titles.bottom, `at ${width}px`).toBeGreaterThan(32);
       expect(years.top).toBeCloseTo(role.top, 0);
       expect(status.top).toBeCloseTo(role.top, 0);
       expect(years.left - role.right).toBeCloseTo(apart, 0);

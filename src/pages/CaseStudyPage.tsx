@@ -17,7 +17,7 @@ import { useWindowEdge } from "../useWindowEdge";
 
 /**
  * One finished project in depth. It opens with the way back to the Projects
- * section, then the full title and its facts, then the eight parts, and ends
+ * section, then the title and the facts, then the eight parts, and ends
  * with an invitation to email.
  *
  * From 640px each part's heading sits in the left column and its text in the
@@ -64,9 +64,17 @@ export function CaseStudyPage({
       {/* The measured column. The head itself runs past it from 1360px. */}
       <div ref={head} className="mt-8">
         <div className="case-study-head">
-          <h1 id="case-study-title">
-            {project.fullTitle ?? project.shortTitle}
-          </h1>
+          <hgroup>
+            {/* A little smaller below 336px, so that it fits in two lines. */}
+            <h1 id="case-study-title" className="max-[21rem]:text-[1.625rem]">
+              {project.shortTitle}
+            </h1>
+            {project.fullTitle && (
+              <p className="mt-4 font-heading text-small text-balance text-muted">
+                {project.fullTitle}
+              </p>
+            )}
+          </hgroup>
           <Facts project={project} />
         </div>
       </div>

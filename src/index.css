@@ -1553,13 +1553,16 @@
  */
 @utility case-study-head {
   display: grid;
-  grid-template-columns: minmax(
-    0,
-    1fr
-  ); /* large text breaks a long word instead */
-  gap: --spacing(8);
+  /* Not 1fr alone: large text then breaks a long word instead. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(10);
+  @variant sm {
+    gap: --spacing(12);
+  }
   @variant facts {
-    grid-template-columns: 39rem minmax(0, 1fr); /* the title keeps three lines */
+    /* 41rem together, so that three facts still fit beside the title at 1360px. */
+    grid-template-columns: 35rem minmax(0, 1fr);
+    gap: --spacing(24);
     margin-right: calc(-1 * var(--row-right, 0px));
   }
 }

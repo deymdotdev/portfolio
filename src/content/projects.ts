@@ -11,10 +11,10 @@ export type ProjectStatus = "Finished" | "Building";
 export interface Project {
   /** Stable and URL-safe. It never changes once a case study uses it. */
   slug: string;
-  /** The title on the card. */
+  /** The title on the card and the case study. */
   shortTitle: string;
   status: ProjectStatus;
-  /** The title on the case study, when it is longer than the short title. */
+  /** The formal title, word for word: the grey line under the case study's title. */
   fullTitle?: string;
   /** No end year means the project is still going. */
   years?: { start: number; end?: number };
