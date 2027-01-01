@@ -223,9 +223,9 @@ test.describe("page lines", () => {
   }) => {
     await page.setViewportSize(tablet);
     await openWithLines(page);
-    // Words are measured through a Range, and nothing else measures one. Links
-    // and buttons are measured themselves. Left out: the row, its items and
-    // their pictures, which are what should be measured.
+    // Words are measured through a Range, and nothing else measures one. All
+    // else counts too, but for the row, its items and their pictures: those are
+    // what should be measured.
     const measured = () =>
       page.evaluate(() => {
         const { words, others } = window as unknown as Record<string, number>;
@@ -240,7 +240,10 @@ test.describe("page lines", () => {
       };
       const ofElement = Element.prototype.getBoundingClientRect;
       Element.prototype.getBoundingClientRect = function () {
-        if (this.matches("a, button, .status-frame")) counter.others++;
+        const isCard = this.matches(
+          "#projects ul, #projects ul > li, #projects .picture-frame",
+        );
+        if (!isCard) counter.others++;
         return ofElement.call(this);
       };
     });
