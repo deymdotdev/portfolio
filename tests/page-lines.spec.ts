@@ -241,7 +241,7 @@ test.describe("page lines", () => {
       const ofElement = Element.prototype.getBoundingClientRect;
       Element.prototype.getBoundingClientRect = function () {
         const isCard = this.matches(
-          "#projects ul, #projects ul > li, #projects .picture-frame",
+          "#projects :is(.picture-row-window > ul, .picture-row-window > ul > li, .picture-frame)",
         );
         if (!isCard) counter.others++;
         return ofElement.call(this);
