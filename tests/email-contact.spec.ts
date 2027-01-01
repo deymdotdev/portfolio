@@ -168,21 +168,15 @@ test.describe("right after a successful copy", () => {
 
       // The rule is off unless asked for. A button named by its own text
       // passes it by having nothing to compare, so the name is checked above.
-      // Only this place: "Copied" shows for 4 seconds, and the whole page can
-      // take axe longer. site.spec.ts checks the rest.
+      // Only this place: "Copied" shows for 4 seconds, and axe takes longer on
+      // the whole page. site.spec.ts checks that, before any copy.
       const { violations } = await new AxeBuilder({ page })
         .include(css)
         .options({
           rules: { "label-content-name-mismatch": { enabled: true } },
         })
         .analyze();
-      const found = violations.filter(
-        ({ id, impact }) =>
-          id === "label-content-name-mismatch" ||
-          impact === "serious" ||
-          impact === "critical",
-      );
-      expect(found).toEqual([]);
+      expect(violations).toEqual([]);
       // Still the same moment: "Copied" goes away after a few seconds.
       await expect(button).toHaveAccessibleName("Copied");
 

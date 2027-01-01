@@ -12,10 +12,10 @@ export interface Site {
   heroIntroduction: string;
   /**
    * The status line, as two facts of two parts each. The sidebar and the footer
-   * join the parts into one line with " · ", and the hero writes each fact as a
-   * sentence of its own. Each part stays whole where it fits.
+   * join the parts into one line with " · ", and the hero shows each fact on
+   * its own, its parts joined by a comma. Each part stays whole where it fits.
    */
-  status: string[][];
+  statusLine: string[][];
   email: string;
   /** The resume PDF's address. The file is in public/. */
   resumeFile: string;
@@ -40,7 +40,7 @@ export const site: Site = {
   ],
   heroIntroduction:
     "I enjoy shaping rough ideas into fast, user-friendly websites.",
-  status: [
+  statusLine: [
     ["Available now", "junior front-end roles"],
     ["remote or on-site", "Philippines (UTC+8)"],
   ],

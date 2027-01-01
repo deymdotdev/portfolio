@@ -48,7 +48,7 @@ export function Hero() {
           Safari stops announcing a list once its markers are removed, and
           Tailwind removes them. */}
       <ul role="list" className="mt-10 status-frame lg:hidden">
-        {site.status.map((parts) => (
+        {site.statusLine.map((parts) => (
           <li key={parts[0]}>
             <StatusFact parts={parts} />
           </li>

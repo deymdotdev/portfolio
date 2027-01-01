@@ -260,6 +260,10 @@ test.describe("after a click on Email me", () => {
       await emailLink(page).click();
       await expect(hero.getByText(question)).toBeVisible();
       await expect(copyButton(page)).toHaveText("Copy the address");
+      // Screen readers announce the whole offer, not only the question.
+      await expect(hero.getByRole("status").first()).toHaveText(
+        `${question} Copy the address`,
+      );
       const link = (await emailLink(page).boundingBox())!;
       const offer = (await copyButton(page).boundingBox())!;
       expect(offer.y).toBeGreaterThanOrEqual(link.y + link.height);

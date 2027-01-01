@@ -9,7 +9,7 @@ import { site } from "../content/site";
  * itself only when it is wider than the column on its own.
  */
 export function StatusLine({ className = "" }: { className?: string }) {
-  const parts = site.status.flat();
+  const parts = site.statusLine.flat();
   return (
     <p className={`font-heading text-small text-muted ${className}`}>
       {parts.map((part, index) => (

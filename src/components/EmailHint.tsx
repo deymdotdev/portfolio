@@ -16,9 +16,17 @@ export function EmailHint({ shown }: { shown: boolean }) {
   return (
     <div className={shown ? "email-hint" : undefined}>
       <p>
-        <span role="status">{shown && emailContact.hintQuestion}</span>{" "}
+        <span role="status">
+          {shown && (
+            <>
+              {emailContact.hintQuestion}
+              <span className="sr-only"> {emailContact.hintCopyLabel}</span>
+            </>
+          )}
+        </span>{" "}
         {/* Named by the words it shows, so voice control finds it by them. It
-            is outside the status regions, or "Copied" would be said twice. */}
+            is outside the status regions, or "Copied" would be said twice. So
+            the region above says the offer in words of its own. */}
         {shown && (
           <button
             type="button"
