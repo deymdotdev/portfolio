@@ -23,8 +23,11 @@ export interface Stroke {
   delay: number;
 }
 
-/** The sheet the sketch is drawn on. portrait.css places it with the same numbers. */
-export const sheetViewBox = "-200 -150 670 524";
+/**
+ * The sheet the sketch is drawn on: how far it reaches left of x = 0 and above
+ * y = 0, and its size. Portrait.tsx hands these to portrait.css.
+ */
+export const sheet = { left: 200, top: 150, width: 670, height: 524 };
 
 /** Where lines of the room really cross: each gets a marker. */
 export const markers = [
@@ -48,6 +51,8 @@ const vanishingPoint = { x: 165.2, y: 98 };
  * a little further from the photo than the `fine` ones.
  */
 export function drawRoom({ curves, lines }: TracedRoom) {
+  // The prototype's seed and the order of its steps, kept on purpose: another
+  // seed or order draws other strokes than the ones the owner approved.
   const random = seededRandom(12 * 7919);
   const wobble = (most: number) => (random() - 0.5) * 2 * most;
   const guides: Stroke[] = [];
@@ -100,7 +105,8 @@ export function drawRoom({ curves, lines }: TracedRoom) {
     firm.push(
       stroke(ruled(-past, length + pastEnd, 0.4), 0.55, 0.5, firstDelay),
     );
-    // The clearest lines are gone over once more, and carried on as guides.
+    // The clearest lines come first. 46 are gone over once more, and 26 carried
+    // on as guides: the prototype's counts, which the owner approved.
     if (index < 46) {
       const from = length * 0.05 * random();
       const to = length * (1 - 0.08 * random());

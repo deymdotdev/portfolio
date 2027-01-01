@@ -3,7 +3,7 @@ import { site } from "../content/site";
 import {
   drawRoom,
   markers,
-  sheetViewBox,
+  sheet,
   type Stroke,
   type TracedRoom,
 } from "../portrait/sketch";
@@ -58,7 +58,7 @@ function PortraitPicture() {
           if (lastPointer.current !== "mouse") setInColor(!inColor);
         }}
       >
-        <div className="portrait-layers">
+        <div className="portrait-layers" style={sheetSize}>
           <div className="portrait-photo portrait-print" />
           {colorMayLoad && <div className="portrait-photo portrait-color" />}
           <div className="portrait-photo portrait-film" />
@@ -91,13 +91,24 @@ function PortraitPicture() {
   );
 }
 
+/** The sheet's size for portrait.css, in units. */
+const sheetSize = {
+  "--sheet-left": sheet.left,
+  "--sheet-top": sheet.top,
+  "--sheet-width": sheet.width,
+  "--sheet-height": sheet.height,
+} as CSSProperties;
+
 /** A marker, in px: a 7px square, whose lines run on 3.5px past its corners. */
 const square = "M-3.5-3.5h7v7h-7z";
 const crossingLines = "M-7-3.5H7M-7 3.5H7M-3.5-7V7M3.5-7V7";
 
 function Strokes({ strokes }: { strokes: Stroke[] }) {
   return (
-    <svg viewBox={sheetViewBox} aria-hidden="true">
+    <svg
+      viewBox={`${-sheet.left} ${-sheet.top} ${sheet.width} ${sheet.height}`}
+      aria-hidden="true"
+    >
       {strokes.map(({ path, width, opacity, delay }, index) => (
         <path
           key={index}

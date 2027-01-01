@@ -60,16 +60,20 @@
   -webkit-tap-highlight-color: transparent; /* a tap would show a grey box */
 }
 
-/* All layers, as far as the sketch's sheet reaches: x from -200 to 470, y from
-   -150 to 374. Cut off at the window's edge, or the page would scroll sideways.
-   The fades end there too, so the cut never shows. */
+/* All layers, as far as the sketch's sheet reaches: its size in units comes from
+   sketch.ts, through Portrait.tsx. Cut off at the window's edge, or the page
+   would scroll sideways. The fades end there too, so the cut never shows. */
 .portrait-layers {
   position: absolute;
-  top: calc(-100 * var(--u));
-  --sheet-left: calc(200 * var(--u)); /* from its left end to x = 0 */
-  left: calc(-1 * var(--sheet-left));
-  width: min(670 * var(--u), var(--sheet-left) + var(--window-edge));
-  height: calc(524 * var(--u));
+  top: calc(
+    (50 - var(--sheet-top)) * var(--u)
+  ); /* the picture starts at y = -50 */
+  left: calc(-1 * var(--sheet-left) * var(--u));
+  width: min(
+    var(--sheet-width) * var(--u),
+    var(--sheet-left) * var(--u) + var(--window-edge)
+  );
+  height: calc(var(--sheet-height) * var(--u));
   overflow: hidden;
   pointer-events: none;
 
@@ -91,8 +95,8 @@
 .portrait-photo {
   --left: calc(168 * var(--u));
   --top: calc(50 * var(--u));
-  top: calc(100 * var(--u));
-  left: calc(var(--sheet-left) - var(--left));
+  top: calc(var(--sheet-top) * var(--u) - var(--top));
+  left: calc(var(--sheet-left) * var(--u) - var(--left));
   width: calc(617 * var(--u));
   height: calc(422 * var(--u));
   background-size: 100% 100%;
@@ -161,11 +165,11 @@
   }
 }
 
-/* ---------- The sketch's sheet: x from -200 to 470, y from -150 to 374 ---------- */
+/* ---------- The sketch's sheet ---------- */
 
 .portrait-sheet {
-  --left: var(--sheet-left);
-  --top: calc(150 * var(--u));
+  --left: calc(var(--sheet-left) * var(--u));
+  --top: calc(var(--sheet-top) * var(--u));
   /* Where its strokes fade in and out, from top to bottom. */
   --down:
     transparent calc(var(--top) - 50 * var(--u)),
@@ -173,7 +177,7 @@
     black calc(var(--top) + 234 * var(--u)),
     transparent calc(var(--top) + 372 * var(--u));
   inset: 0 auto auto 0;
-  width: calc(670 * var(--u));
+  width: calc(var(--sheet-width) * var(--u));
   height: 100%;
   color: #3a3733;
   /* The outline keeps everything here off the owner. */
