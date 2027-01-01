@@ -506,6 +506,7 @@
   background-color: var(--color-ink);
   color: var(--color-page);
   transition:
+    --corner-color 120ms ease,
     background-color 120ms ease,
     color 120ms ease,
     border-color 120ms ease,
@@ -516,6 +517,7 @@
   }
   @media (hover: hover) {
     &:hover {
+      --corner-color: var(--accent-line);
       background-color: var(--accent-fill);
       border-color: var(--accent-fill);
       color: var(--on-fill);
@@ -523,6 +525,7 @@
     }
   }
   &:active {
+    --corner-color: var(--accent-line);
     background-color: var(--accent-fill);
     border-color: var(--accent-fill);
     color: var(--on-fill);
@@ -537,22 +540,23 @@
 @utility quiet-action {
   @apply action-shape;
   --corner-color: var(--color-mid-line);
-  border-color: var(--color-mid-line);
+  border-color: var(--corner-color); /* so both fade as one */
   color: var(--color-ink);
+  transition: --corner-color 120ms ease;
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--accent-line);
+      --corner-color: var(--accent-line);
     }
   }
   &:active {
-    border-color: var(--accent-line);
+    --corner-color: var(--accent-line);
   }
 }
 
 /*
  * The hero's two actions: their border, drawn on 6px past the corners, as on
- * the How I work icons. It snaps to the accent on hover and press.
+ * the How I work icons. Each action sets the color, and fades it.
  */
 @utility crossed-corners {
   position: relative;
@@ -564,18 +568,18 @@
     --cross-past: 6px;
     --cross-gap: 0px; /* on the border itself */
   }
-  @media (hover: hover) {
-    &:hover::after {
-      --cross-color: var(--accent-line);
-    }
-  }
-  &:active::after {
-    --cross-color: var(--accent-line);
-  }
   /* One set of lines at a time. */
   &:focus-visible::after {
     visibility: hidden;
   }
+}
+
+/* Registered as a color, so that a button's corner lines can fade. Where a
+   browser can't, they snap. */
+@property --corner-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
 }
 
 /* The hero's largest text. usePhraseBreaks.ts sets data-even when a phrase
