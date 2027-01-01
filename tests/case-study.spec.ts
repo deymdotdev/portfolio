@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/content/site";
 import { pageColors } from "./pages";
 import { expectTitlesInPlace, readPartTitles } from "./partTitles";
+import { pixels } from "./pixels";
 import { allScreens, screenRows } from "./screens";
 import {
   expectAtSection,
@@ -131,7 +132,6 @@ async function topOfPage(page: Page) {
     const heading = document.querySelector("h1")!;
     // The heading and the full title under it share one column.
     const titles = heading.parentElement!;
-    const toolsRow = document.querySelector("main dl > div:last-child")!;
     return {
       heading: wordsOf(heading),
       titles: wordsOf(titles),
@@ -139,11 +139,36 @@ async function topOfPage(page: Page) {
       years,
       status,
       tools,
-      // The thin line is drawn along the top of this box.
-      lineEnd: toolsRow.getBoundingClientRect().right,
       windowWidth: document.documentElement.clientWidth,
     };
   });
+}
+
+/**
+ * How strong a level line shows in an empty space, `at` a share of its length:
+ * 0 is the page's color, and 1 the faint line's color. It reads the pixels.
+ */
+async function lineStrength(
+  page: Page,
+  line: { from: number; to: number },
+  space: { top: number; bottom: number },
+  at: number,
+) {
+  const y = Math.ceil(space.top);
+  const { width, height, data } = await pixels(page, {
+    x: Math.round(line.from + (line.to - line.from) * at),
+    y,
+    width: 24, // averaged, so that the page's grain doesn't count
+    height: Math.floor(space.bottom) - y,
+  });
+  const reds = Array.from({ length: height }, (_, row) => {
+    let sum = 0;
+    for (let x = 0; x < width; x++) sum += data[(row * width + x) * 4];
+    return sum / width;
+  });
+  const paper = reds.toSorted((a, b) => a - b)[Math.floor(height / 2)];
+  // Red is 244 in the page's #F4F2EE and 181 in the faint line's #B5AFA5.
+  return (paper - Math.min(...reds)) / (244 - 181);
 }
 
 test.describe("the facts", () => {
@@ -162,16 +187,8 @@ test.describe("the facts", () => {
     for (const width of [1360, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
-      const {
-        heading,
-        titles,
-        role,
-        years,
-        status,
-        tools,
-        lineEnd,
-        windowWidth,
-      } = await topOfPage(page);
+      const { heading, titles, role, years, status, tools, windowWidth } =
+        await topOfPage(page);
       expect(heading.lines, `heading lines at ${width}px`).toBe(2);
       // About 5rem of empty space after the heading's longest line.
       expect(role.left - heading.right).toBeGreaterThan(74);
@@ -179,10 +196,18 @@ test.describe("the facts", () => {
       // The grey line under it stays clear of the facts too.
       expect(titles.lines).toBe(4);
       expect(role.left - titles.right).toBeGreaterThan(60);
-      expect(lineEnd, "the line runs to the window's edge").toBeCloseTo(
-        windowWidth,
-        0,
-      );
+      // The thin line between the rows, from the facts to the window's edge:
+      // the faint line's color, then a fade that is over just before the edge.
+      const line = { from: role.left, to: windowWidth };
+      const space = { top: role.bottom, bottom: tools.top };
+      const strength = (at: number) => lineStrength(page, line, space, at);
+      expect(await strength(0.1), "solid at first").toBeGreaterThan(0.85);
+      const middle = await strength(0.6);
+      expect(middle, "fading").toBeGreaterThan(0.4);
+      expect(middle, "fading").toBeLessThan(0.7);
+      const late = await strength(0.85);
+      expect(late, "still there near the edge").toBeGreaterThan(0.1);
+      expect(late, "almost gone near the edge").toBeLessThan(0.35);
       expect(tools.lines).toBe(2);
       for (const fact of [role, years, status]) {
         expect(fact.top).toBeCloseTo(role.top, 0);
