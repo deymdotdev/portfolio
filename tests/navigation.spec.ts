@@ -291,61 +291,66 @@ test.describe("the bottom bar", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    // Not the home page: a scroll there starts the How I work drawing, and
-    // Safari then draws too few frames of the slide to follow it.
-    await page.goto("/projects/ai-content-generator");
+    await page.goto(caseStudy);
     await expectShown(page);
     /**
-     * Presses a scroll key and follows the slide it starts, frame by frame: the
-     * share of its time that has passed, and how far below its place the bar is.
+     * Presses a scroll key and measures the slide it starts: how far below its
+     * place the bar is at each tenth of the slide's time. The slide is held still
+     * at each, because a busy browser may draw no frame between its two ends.
      */
     const slideAfter = async (key: string) => {
-      // The recorder is in place before the key is pressed.
-      const recorder = await bottomBarOf(page).evaluateHandle((bar) => {
-        const frames: { time: number; below: number }[] = [];
-        const done = new Promise<{ duration: number; frames: typeof frames }>(
-          (resolve) =>
-            bar.addEventListener(
-              "transitionrun",
-              () => {
-                const [slide] = bar.getAnimations();
-                const duration = Number(slide.effect!.getTiming().duration);
-                const note = () => {
-                  if (slide.playState !== "running") {
-                    return resolve({ duration, frames });
-                  }
-                  const { bottom } = bar.getBoundingClientRect();
-                  frames.push({
-                    time: Number(slide.currentTime) / duration,
-                    below: bottom - (innerHeight - 12),
-                  });
-                  requestAnimationFrame(note);
-                };
-                requestAnimationFrame(note);
-              },
-              { once: true },
-            ),
-        );
-        return { done };
+      // In place before the key is pressed. It looks when the bar changes, and
+      // not at "transitionrun": that can arrive when the slide is already over.
+      const measured = await bottomBarOf(page).evaluateHandle((bar) => {
+        const started = new Promise<Animation[]>((resolve) => {
+          const observer = new MutationObserver(() => {
+            const slides = bar.getAnimations();
+            if (slides.length === 0) return;
+            observer.disconnect();
+            for (const slide of slides) slide.pause();
+            resolve(slides);
+          });
+          observer.observe(bar, { attributes: true });
+        });
+        const measure = async () => {
+          const slides = await started;
+          const durations = slides.map((it) =>
+            Number(it.effect!.getTiming().duration),
+          );
+          const [slide] = slides;
+          const places = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((tenth) => {
+            const time = tenth / 10;
+            slide.currentTime = time * durations[0];
+            const { bottom } = bar.getBoundingClientRect();
+            return { time, below: bottom - (innerHeight - 12) };
+          });
+          // Then it slides all the way by itself.
+          slide.currentTime = 0;
+          slide.play();
+          await slide.finished;
+          return { durations, places };
+        };
+        return { done: measure() };
       });
       await page.keyboard.press(key);
-      return recorder.evaluate(({ done }) => done);
+      return measured.evaluate(({ done }) => done);
     };
     // All the way is 88px: its own 52px, the 12px under it and 24px of shadow.
-    // `even` is where a slide at one speed would be: both slides stay above it.
+    // `even` is where a slide at one speed would be: both slides stay above it,
+    // by more than the 1px that rounding could make.
     for (const [key, even, expectEnd] of [
       ["PageDown", (time: number) => 88 * time, expectGone],
       ["End", (time: number) => 88 * (1 - time), expectShown],
     ] as const) {
-      const { duration, frames } = await slideAfter(key);
-      expect(duration).toBe(320);
-      const onTheWay = frames.filter(({ time }) => time > 0.1 && time < 0.9);
-      expect(onTheWay).not.toHaveLength(0);
-      for (const { time, below } of onTheWay) {
+      const { durations, places } = await slideAfter(key);
+      // One slide, and no other animation on the bar itself.
+      expect(durations).toEqual([320]);
+      for (const { time, below } of places) {
         expect(below).toBeGreaterThan(0);
-        expect(below).toBeLessThan(even(time));
+        expect(below).toBeLessThan(even(time) - 1);
       }
       await expectEnd(page);
+      await waitUntilStill(page);
     }
 
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -364,9 +369,16 @@ test.describe("the bottom bar", () => {
     await page.goto("/");
     await expectShown(page);
     const devTools = await page.context().newCDPSession(page);
-    /** Moves the page by hand: a finger on a touch screen, a wheel elsewhere. */
+    /**
+     * Moves the page by hand: a finger on a touch screen, a wheel elsewhere. The
+     * finger rests before it lifts. Lifted on the move, it flings the page on, and
+     * how far depends on how busy the browser is: on the way up, even to the top.
+     */
     const move = async (distance: number) => {
-      if (!hasTouch) return page.mouse.wheel(0, distance);
+      if (!hasTouch) {
+        await page.mouse.wheel(0, distance);
+        return waitUntilStill(page);
+      }
       const touch = (
         type: "touchStart" | "touchMove" | "touchEnd",
         y?: number,
@@ -379,7 +391,9 @@ test.describe("the bottom bar", () => {
       for (let step = 1; step <= 10; step++) {
         await touch("touchMove", 400 - (distance * step) / 10);
       }
+      await waitUntilStill(page);
       await touch("touchEnd");
+      await waitUntilStill(page);
     };
     await page.mouse.move(200, 400);
     await move(300);
