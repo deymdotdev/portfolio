@@ -28,6 +28,14 @@ export const navigations = {
   "bottom bar": { viewport: phone, find: bottomBarOf },
 };
 
+/** What the portrait is called for screen readers. */
+export const portraitDescription = "Mhel Gruezo, in black and white";
+
+/** The portrait in the hero, from 768px. */
+export function portraitOf(page: Page) {
+  return page.getByRole("img", { name: portraitDescription });
+}
+
 /** The links in the list of sections of the navigation in view: only one ever is. */
 export function sectionLinks(page: Page) {
   return page.getByRole("navigation", { name: "Sections" }).getByRole("link");

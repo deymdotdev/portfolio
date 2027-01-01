@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { projects } from "../src/content/projects";
 import { pageColors, pages } from "./pages";
 import { collectPolicyViolations } from "./policyViolations";
+import { desktop, portraitOf } from "./steps";
 
 // Read straight from vercel.json, not through vercel-headers.ts, which the
 // preview server uses to send the headers (see CODING_STANDARDS.md).
@@ -75,6 +76,30 @@ test.describe("accessibility", () => {
   }
 });
 
+/**
+ * Makes the window wide enough for the portrait, and waits for its last two
+ * parts: the sketch, and the color version, which comes 1.2 seconds after the
+ * page has loaded. Or for a violation, because what the policy blocks never comes.
+ */
+async function waitForPortrait(
+  page: Page,
+  violations: () => Promise<string[]>,
+) {
+  await page.setViewportSize(desktop);
+  const hasArrived = async () => {
+    const files = await page.evaluate(() =>
+      performance.getEntriesByType("resource").map(({ name }) => name),
+    );
+    return (
+      files.some((name) => name.endsWith("/portrait/color.webp")) &&
+      (await portraitOf(page).locator("path").count()) > 0
+    );
+  };
+  await expect
+    .poll(async () => (await hasArrived()) || (await violations()).length > 0)
+    .toBe(true);
+}
+
 test.describe("indexing and headers", () => {
   test("the robots meta tag says noindex", async ({ page }) => {
     await page.goto("/");
@@ -106,6 +131,7 @@ test.describe("indexing and headers", () => {
 
       // The heading is rendered by the app's script, so this proves the script ran.
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      if (path === "/") await waitForPortrait(page, violations);
       expect(await violations()).toEqual([]);
     });
   }

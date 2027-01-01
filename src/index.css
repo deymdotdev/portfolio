@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./how-i-work/how-i-work.css" layer(components);
+@import "./portrait/portrait.css" layer(components);
 
 /*
  * Dark styles: @variant dark in CSS, dark: in a class. They follow the mode

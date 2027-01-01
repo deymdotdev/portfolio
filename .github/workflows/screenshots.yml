@@ -1,7 +1,7 @@
 name: Screenshots
 
-# A record of how every page looks in a pull request: light and dark, phone and
-# desktop. The Vercel preview stays the main visual review.
+# A record of how every page looks in a pull request: light and dark, on a
+# phone, a tablet and a desktop. The Vercel preview stays the main visual review.
 
 on:
   pull_request:

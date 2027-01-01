@@ -1,0 +1,269 @@
+/*
+ * The portrait: one photo that fades into the page at its edges, with a pencil
+ * sketch of the room over it. index.css imports this into the components layer;
+ * Portrait.tsx renders it, from 768px only.
+ *
+ * Everything is measured in units (--u) from the top left corner of a box that
+ * is 280 units wide and 3:4 in shape. x runs right, y runs down. The photo runs
+ * past the box on every side. To show where each number comes from, a place in
+ * a layer is written as the layer's own offset plus x or y.
+ */
+
+.portrait {
+  display: none; /* paper prints no backgrounds, and so no photo */
+  --width: 13.25rem;
+  --inset: --spacing(6);
+  --right: 56px;
+
+  @variant md {
+    @media not print {
+      display: block;
+    }
+  }
+  /* 1024 to 1115px: the headline can take a fourth line, so the picture is larger. */
+  @media (width >= 64rem) and (width < 69.75rem) {
+    --width: 16.25rem;
+    --inset: --spacing(2);
+  }
+
+  --u: calc(var(--width) / 280);
+  /*
+   * In a narrower window the photo would stick out on the right. It moves left
+   * by as much, 72px at most, and fades out over 1.5 times what then still
+   * sticks out. --row-room is the way to the window's edge (useWindowEdge.ts).
+   */
+  --too-wide: max(0px, var(--right) + 448 * var(--u) - var(--row-room, 100vw));
+  --moved-left: min(72px, var(--too-wide));
+  --x: calc(var(--right) - var(--moved-left));
+  --window-edge: calc(var(--row-room, 100vw) - var(--x));
+  --window-fade: min(
+    100 * var(--u),
+    1.5 * (var(--too-wide) - var(--moved-left))
+  );
+  /* The left fades start where the words' column ends, so nothing reaches it.
+     They are over by x = 60 at the latest, which shortens them from 1024 to
+     1115px: the owner then stays at full strength. */
+  --words-end: calc(-1 * (--spacing(12) + var(--inset) + var(--x)));
+
+  width: var(--width);
+  margin-left: var(--inset);
+}
+
+/* The part that answers the pointer, from y = -50 to 372. No z-index, opacity or
+   transform here or around it: the photo must blend with the page itself. */
+.portrait-picture {
+  position: relative;
+  top: -24px;
+  left: var(--x);
+  height: calc(422 * var(--u));
+  touch-action: manipulation; /* quick taps don't zoom */
+  -webkit-tap-highlight-color: transparent; /* a tap would show a grey box */
+}
+
+/* All layers, as far as the sketch's sheet reaches: its size in units comes from
+   sketch.ts, through Portrait.tsx. Cut off at the window's edge, or the page
+   would scroll sideways. The fades end there too, so the cut never shows. */
+.portrait-layers {
+  position: absolute;
+  top: calc(
+    (50 - var(--sheet-top)) * var(--u)
+  ); /* the picture starts at y = -50 */
+  left: calc(-1 * var(--sheet-left) * var(--u));
+  width: min(
+    var(--sheet-width) * var(--u),
+    var(--sheet-left) * var(--u) + var(--window-edge)
+  );
+  height: calc(var(--sheet-height) * var(--u));
+  overflow: hidden;
+  pointer-events: none;
+
+  & > * {
+    position: absolute;
+  }
+}
+.portrait-photo,
+.portrait-sheet {
+  --end-at-window: linear-gradient(
+    to right,
+    black calc(var(--left) + var(--window-edge) - var(--window-fade)),
+    transparent calc(var(--left) + var(--window-edge))
+  );
+}
+
+/* ---------- The photo: x from -168 to 449, y from -50 to 372 ---------- */
+
+.portrait-photo {
+  --left: calc(168 * var(--u));
+  --top: calc(50 * var(--u));
+  top: calc(var(--sheet-top) * var(--u) - var(--top));
+  left: calc(var(--sheet-left) * var(--u) - var(--left));
+  width: calc(617 * var(--u));
+  height: calc(422 * var(--u));
+  background-size: 100% 100%;
+  /* Across, the window's edge, down, and an ellipse that takes off the corners. */
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent calc(var(--left) + var(--words-end)),
+      black
+        calc(
+          var(--left) + min(60 * var(--u), var(--words-end) + 129 * var(--u))
+        ),
+      black calc(var(--left) + 198 * var(--u)),
+      rgb(0 0 0 / 47%) calc(var(--left) + 310 * var(--u)),
+      transparent calc(var(--left) + 448 * var(--u))
+    ),
+    var(--end-at-window),
+    linear-gradient(
+      transparent calc(var(--top) - 50 * var(--u)),
+      black calc(var(--top) + 32 * var(--u)),
+      black calc(var(--top) + 234 * var(--u)),
+      transparent calc(var(--top) + 372 * var(--u))
+    ),
+    radial-gradient(
+      ellipse calc(329 * var(--u)) calc(312 * var(--u)) at
+        calc(var(--left) + 145 * var(--u)) calc(var(--top) + 161 * var(--u)),
+      black 58%,
+      transparent
+    );
+  mask-composite: intersect;
+}
+
+/* Each mode has its own print, and only the one in use loads. */
+.portrait-print {
+  background-image: url("/portrait/light.webp");
+  mix-blend-mode: multiply;
+
+  /* Never darker than the page: the shadows become the page, so no box shows. */
+  @variant dark {
+    background-image: url("/portrait/dark.webp");
+    mix-blend-mode: lighten;
+  }
+  /* A contrast theme's own page color could swallow the photo whole. */
+  @media (forced-colors: active) {
+    mix-blend-mode: normal;
+  }
+}
+
+/* The owner only, in color. The room stays as it is. */
+.portrait-color {
+  background-image: url("/portrait/color.webp");
+  opacity: 0;
+  transition: opacity 450ms ease;
+
+  [data-in-color] & {
+    opacity: 1;
+  }
+}
+
+.portrait-film {
+  background: url("/portrait/film-grain.webp") 0 0 / 128px;
+  mix-blend-mode: overlay;
+  opacity: 0.22;
+  @variant dark {
+    opacity: 0.24;
+  }
+}
+
+/* ---------- The sketch's sheet ---------- */
+
+.portrait-sheet {
+  --left: calc(var(--sheet-left) * var(--u));
+  --top: calc(var(--sheet-top) * var(--u));
+  /* Where its strokes fade in and out, from top to bottom. */
+  --down:
+    transparent calc(var(--top) - 50 * var(--u)),
+    black calc(var(--top) + 16 * var(--u)),
+    black calc(var(--top) + 234 * var(--u)),
+    transparent calc(var(--top) + 372 * var(--u));
+  inset: 0 auto auto 0;
+  width: calc(var(--sheet-width) * var(--u));
+  height: 100%;
+  color: #3a3733;
+  /* The outline keeps everything here off the owner. */
+  mask-image:
+    url("/portrait/outline.webp"),
+    linear-gradient(
+      to right,
+      transparent calc(var(--left) + var(--words-end)),
+      black
+        calc(
+          var(--left) + min(60 * var(--u), var(--words-end) + 114 * var(--u))
+        ),
+      black calc(var(--left) + 222 * var(--u)),
+      transparent calc(var(--left) + 473 * var(--u))
+    ),
+    var(--end-at-window), linear-gradient(var(--down));
+  mask-size: 100% 100%;
+  mask-composite: intersect;
+  @variant dark {
+    color: #a5a29b;
+  }
+}
+
+/* The long lines go a little further than the photo, so that no straight edge
+   shows between the two. */
+.portrait-sheet-long {
+  --down:
+    transparent calc(var(--top) - 76 * var(--u)),
+    black calc(var(--top) - 24 * var(--u)),
+    black calc(var(--top) + 296 * var(--u)),
+    transparent calc(var(--top) + 406 * var(--u));
+}
+
+/* The wall steps back, so that the pencil reads. Less so in dark mode, where
+   the wall is what gives dark hair its outline. */
+.portrait-veil {
+  background-color: var(--color-page);
+  opacity: 0.2;
+  @variant dark {
+    opacity: 0.12;
+  }
+}
+
+/* Drawn once, when the page opens. Each stroke has its own delay. */
+.portrait-stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2; /* the whole stroke: its length counts as 1 */
+  animation: draw-stroke 900ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+
+/* The same size in every window: 7px squares with 1px lines. */
+.portrait-marker {
+  position: absolute;
+  left: calc(var(--left) + var(--mark-x) * var(--u) - 7.5px);
+  top: calc(var(--top) + var(--mark-y) * var(--u) - 7.5px);
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--color-ink);
+  opacity: 0.66;
+  animation: show-marker 250ms ease-out 1700ms backwards;
+  @variant dark {
+    stroke: #c9c6c0;
+  }
+}
+.portrait-marker-square {
+  fill: var(--color-page);
+  stroke: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-stroke,
+  .portrait-marker {
+    animation: none;
+  }
+}
+
+@keyframes draw-stroke {
+  from {
+    stroke-dasharray: 0 2;
+  }
+}
+@keyframes show-marker {
+  from {
+    opacity: 0;
+  }
+}

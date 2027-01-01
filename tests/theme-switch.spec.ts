@@ -186,11 +186,22 @@ test.describe("the choice", () => {
     page,
   }) => {
     await openWithFades(page);
-    // Right after the switch's own code has run: what has started to fade.
+    // Right after the switch's own code has run: what has started to fade. The
+    // portrait's sketch may still be drawing itself, which is no fade.
     await page.evaluate(() =>
       window.addEventListener("change", () => {
         document.documentElement.dataset.fades = String(
-          document.getAnimations().length,
+          document
+            .getAnimations()
+            .filter(
+              (animation) =>
+                !(
+                  animation instanceof CSSAnimation &&
+                  ["draw-stroke", "show-marker"].includes(
+                    animation.animationName,
+                  )
+                ),
+            ).length,
         );
       }),
     );
