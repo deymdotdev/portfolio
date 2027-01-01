@@ -48,7 +48,7 @@ async function colorOf(page: Page, part: "face" | "room") {
 
 /** The average red, green and blue there. */
 async function averageOf(page: Page, part: "face" | "room") {
-  const [x, y] = part === "face" ? [144, 73] : [-40, 100];
+  const [x, y] = part === "face" ? [136, 73] : [10, 80];
   const box = (await portraitOf(page).boundingBox())!;
   const unit = box.width / 280;
   const { data } = await pixels(page, {

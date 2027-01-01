@@ -60,14 +60,14 @@
   -webkit-tap-highlight-color: transparent; /* a tap would show a grey box */
 }
 
-/* All layers, as far as the sketch's sheet reaches: x from -190 to 480, y from
+/* All layers, as far as the sketch's sheet reaches: x from -200 to 470, y from
    -150 to 374. Cut off at the window's edge, or the page would scroll sideways.
    The fades end there too, so the cut never shows. */
 .portrait-layers {
   position: absolute;
   top: calc(-100 * var(--u));
-  left: calc(-190 * var(--u));
-  width: min(670 * var(--u), 190 * var(--u) + var(--window-edge));
+  left: calc(-200 * var(--u));
+  width: min(670 * var(--u), 200 * var(--u) + var(--window-edge));
   height: calc(524 * var(--u));
   overflow: hidden;
   pointer-events: none;
@@ -85,13 +85,13 @@
   );
 }
 
-/* ---------- The photo: x from -169 to 448, y from -50 to 372 ---------- */
+/* ---------- The photo: x from -168 to 449, y from -50 to 372 ---------- */
 
 .portrait-photo {
-  --left: calc(169 * var(--u));
+  --left: calc(168 * var(--u));
   --top: calc(50 * var(--u));
   top: calc(100 * var(--u));
-  left: calc(21 * var(--u));
+  left: calc(32 * var(--u));
   width: calc(617 * var(--u));
   height: calc(422 * var(--u));
   background-size: 100% 100%;
@@ -154,16 +154,16 @@
 .portrait-film {
   background: url("/portrait/film-grain.webp") 0 0 / 128px;
   mix-blend-mode: overlay;
-  opacity: 0.24;
+  opacity: 0.22;
   @variant dark {
-    opacity: 0.26;
+    opacity: 0.24;
   }
 }
 
-/* ---------- The sketch's sheet: x from -190 to 480, y from -150 to 374 ---------- */
+/* ---------- The sketch's sheet: x from -200 to 470, y from -150 to 374 ---------- */
 
 .portrait-sheet {
-  --left: calc(190 * var(--u));
+  --left: calc(200 * var(--u));
   --top: calc(150 * var(--u));
   /* Where its strokes fade in and out, from top to bottom. */
   --down:

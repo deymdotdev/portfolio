@@ -2,7 +2,8 @@
  * The pencil sketch of the room behind the owner, made from the edges that were
  * traced in the photo (public/portrait/sketch.json). Everything here is in the
  * portrait's units: x runs right and y down from the top left corner of its
- * box, which is 280 units wide (portrait.css).
+ * box, which is 280 units wide (portrait.css). The files hold the photo and its
+ * edges mirrored, so that the owner faces the headline.
  */
 
 /** What sketch.json holds: the traced edges, clearest first. */
@@ -23,15 +24,15 @@ export interface Stroke {
 }
 
 /** The sheet the sketch is drawn on. portrait.css places it with the same numbers. */
-export const sheetViewBox = "-190 -150 670 524";
+export const sheetViewBox = "-200 -150 670 524";
 
 /** Where lines of the room really cross: each gets a marker. */
 export const markers = [
-  { x: -3, y: 40 },
-  { x: 191, y: 40 },
-  { x: 94, y: -57 },
-  { x: 363, y: 150 },
-  { x: 265, y: 119 },
+  { x: 283, y: 40 },
+  { x: 89, y: 40 },
+  { x: 186, y: -57 },
+  { x: -83, y: 150 },
+  { x: 15, y: 119 },
 ];
 
 /** How strong the whole sketch is, and how much thinner that makes its lines. */
@@ -39,7 +40,7 @@ const strength = 0.55;
 const thinning = 0.82;
 
 /** Where the photo's receding lines meet. */
-const vanishingPoint = { x: 114.8, y: 98 };
+const vanishingPoint = { x: 165.2, y: 98 };
 
 /**
  * Draws the room by hand, so to speak: clear edges get a second pass beside the
