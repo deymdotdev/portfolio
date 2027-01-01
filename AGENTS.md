@@ -21,7 +21,7 @@ Read what a task needs. Each fact has one home: point to it instead of copying i
 - context/project-context.md: my private facts and options (see Private sources).
 - CODING_STANDARDS.md: the rules a reviewer applies to every pull request. Read it before writing or reviewing code.
 
-The brief wins on goals, scope and constraints. The newest spec wins on the details of what it covers. If they disagree, tell me. If a ticket or spec says something about the site that the code contradicts, tell me before building on it.
+The brief wins on goals, scope and constraints. The newest spec wins on the details of what it covers. If they disagree, tell me. If a ticket or spec says something about the site that the code contradicts, tell me before building on it. When I change something a ticket or spec agreed, comment the new values on both before the next push.
 
 ## Visual design
 
@@ -48,7 +48,7 @@ Before adding a tool, explain what problem it solves here and wait for my OK. A 
 
 While fixing, run the tests for what changed and `npm run check:code`. Name the whole test file, such as `tests/projects.spec.ts`: a shorter filter also matches the folder path and can run every test. Run `npm run check` once before the first push. GitHub runs it on every push.
 
-After a later commit that adds a component or hook, run code-review on that commit before pushing.
+Before each push, run code-review on the commits it hasn't covered yet.
 
 When a change touches swiping, scrolling or window height, give me a short list of things to try on my phone and tablet before you polish the tests and the pull request. The test browsers can't imitate all of it.
 

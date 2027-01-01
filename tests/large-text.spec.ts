@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { pages } from "./pages";
+import { expectTitlesInPlace, readPartTitles } from "./partTitles";
 import { expectNoSidewaysScroll, phone, smallPhone } from "./steps";
 
 // Every page with the browser's own text size at 200%. Only Chromium lets a
@@ -207,6 +208,43 @@ test.describe("with the browser's text at 200%", () => {
       });
     }
   }
+
+  // At this text size 820px gets the phone layout, where titles scroll away.
+  for (const { width, holdsAt } of [
+    { width: 820, holdsAt: null },
+    { width: 1280, holdsAt: 80 }, // 2.5rem
+  ]) {
+    test(`the case study's part titles never cover a picture at ${width}px`, async ({
+      page,
+    }) => {
+      await doubleBrowserText(page);
+      await page.setViewportSize({ width, height: 500 });
+      await page.goto("/projects/ai-content-generator");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 2, name: "Summary" }),
+      ).toHaveCSS("font-size", "40px");
+      const titles = await readPartTitles(page, holdsAt);
+      expectTitlesInPlace(titles, holdsAt !== null);
+      const closest = titles.flatMap(({ closest }) => closest ?? []);
+      expect(closest).toHaveLength(2); // the two parts with pictures
+      for (const space of closest) expect(space).toBeGreaterThanOrEqual(56);
+    });
+  }
+
+  test("a tool's name stays on one line at 320px", async ({ page }) => {
+    await doubleBrowserText(page);
+    await page.setViewportSize(smallPhone);
+    await page.goto("/projects/ai-content-generator");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const heightOf = async (name: string) => {
+      const item = page.getByRole("listitem").filter({ hasText: name });
+      await expect(item).toHaveCSS("font-size", "32px");
+      return (await item.boundingBox())!.height;
+    };
+    expect(await heightOf("Gemini 2.5 Flash")).toBe(await heightOf("HTML"));
+  });
 
   // With a mouse, Previous and Next always show. Of the touch screens, only the
   // phones do without: the swipe track is there instead.

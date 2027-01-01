@@ -21,11 +21,12 @@ export async function focusFrameSides(
   const isOverPicture = (await picture.count()) > 0;
   const box = (await (isOverPicture ? picture : control).boundingBox())!;
   if (isOverPicture) {
-    // The lines lie on the picture's edge, half of them inside it.
-    box.x += 2;
-    box.y += 2;
-    box.width -= 4;
-    box.height -= 4;
+    // The lines lie on the picture's edge, half of them inside it. 1px more
+    // keeps them whole where the browser draws them up to a pixel off the box.
+    box.x += 3;
+    box.y += 3;
+    box.width -= 6;
+    box.height -= 6;
   }
   if (await isInBottomBar(control)) {
     // The lines lie inside the item there, 3 to 5px from its edge. 1px more

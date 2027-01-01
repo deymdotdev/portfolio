@@ -124,9 +124,9 @@ export const caseStudyPage = {
   title: (shortTitle: string) => `${shortTitle} · ${name}`,
   /** Shown after a left arrow, which is drawn, not typed: the fonts have no "←". */
   backLinkLabel: "Projects",
-  /** Labels over the values in the meta row under the title. */
-  yearsLabel: "Years",
+  /** Labels over the facts at the top of the page. */
   roleLabel: "Role",
+  yearsLabel: "Years",
   statusLabel: "Status",
   toolsLabel: "Tools",
   /** The names of a row's two arrows, for screen readers. The page has three rows. */

@@ -121,6 +121,8 @@
    */
   --container-cells: 48rem; /* the Cells content block */
   --container-frame: 90rem; /* the widest the frame's grid grows */
+  /* 1360px: from here the case study's facts fit beside its title. */
+  --breakpoint-facts: 85rem;
 
   /* The room the page leaves for the bottom bar: what it covers, and 24px more. */
   --spacing-bar-room: calc(var(--bar-height) + var(--bar-lift) + 24px);
@@ -870,7 +872,7 @@
 /*
  * A row of pictures that runs from its column's left edge to the window's
  * right edge: PictureRow.tsx, with PictureItem.tsx in it. The projects are one.
- * useRowPlace.ts measures the way to the window's right edge: --row-room from
+ * useWindowEdge.ts measures the way to the window's right edge: --row-room from
  * the column's left edge, --row-right from its right edge.
  */
 @utility picture-row {
@@ -1545,6 +1547,79 @@
 }
 
 /*
+ * The case study's title and its facts. Where there is room, the facts sit
+ * beside the title, past the text column, and run to the window's edge.
+ * useWindowEdge.ts measures --row-right, the way there.
+ */
+@utility case-study-head {
+  display: grid;
+  /* Not 1fr alone: large text then breaks a long word instead. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(10);
+  @variant sm {
+    gap: --spacing(12);
+  }
+  @variant facts {
+    /* The heading's longer line is 2rem shorter than its column, so about 5rem
+       of space shows between it and the facts. The gap stays 3rem. */
+    grid-template-columns: 24rem minmax(0, 1fr);
+    margin-right: calc(-1 * var(--row-right, 0px));
+  }
+}
+
+/*
+ * The facts: role, years and status with only space between them, then the
+ * tools on a row of their own, under a thin line that fades. From 640px until
+ * they fit beside the title, all four share one row.
+ */
+@utility case-study-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  /* 2.5rem apart, and less on narrow phones: 20px at 320px. 100% is the
+     column, because 100vw would count the page's scrollbar. */
+  gap: --spacing(3) clamp(20px, (100% - 14.5rem) / 2, 2.5rem);
+  font-family: var(--font-heading);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  letter-spacing: var(--text-small--letter-spacing);
+
+  & dt {
+    color: var(--color-muted);
+    font-size: var(--text-tiny);
+    line-height: var(--text-tiny--line-height);
+    letter-spacing: var(--text-tiny--letter-spacing);
+  }
+  & dd {
+    line-height: 1.25rem;
+  }
+  & > .case-study-facts-tools {
+    flex: 0 0 100%;
+    padding-top: --spacing(3);
+    background: linear-gradient(
+        90deg,
+        var(--color-faint-line) 30%,
+        transparent 98%
+      )
+      0 0 / 100% 1px no-repeat;
+  }
+  @variant sm {
+    @variant max-facts {
+      flex-wrap: nowrap;
+      & > * {
+        flex: none;
+      }
+      /* Near 640px only the tools wrap, within their own column. */
+      & > .case-study-facts-tools {
+        flex: 0 1 auto;
+        padding-top: 0;
+        background: none;
+      }
+    }
+  }
+}
+
+/*
  * A list in long-form text: a muted en dash before each item. From 640px the
  * dash hangs in the gutter, so the items' text lines up with the paragraphs
  * around it. On phones there is no gutter to hang in, so the list indents.
@@ -1570,6 +1645,27 @@
     right: calc(100% + --spacing(2));
     color: var(--color-muted);
     font-family: var(--font-heading);
+  }
+}
+
+/* With case-study-list: names, such as tools, each on one line if the window has
+   room. They take two columns on phones. Large browser text leaves room for one. */
+@utility list-of-names {
+  & > li {
+    /* A name may run into the page's side margin, but never past the window:
+       only there does it wrap. */
+    width: max-content;
+    max-width: calc(100% + --spacing(6));
+  }
+  @variant max-sm {
+    display: block;
+    columns: 2 7rem;
+    column-gap: --spacing(8);
+
+    & > li {
+      break-inside: avoid;
+      padding-bottom: --spacing(1);
+    }
   }
 }
 

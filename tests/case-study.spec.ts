@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sections } from "../src/content/site";
 import { pageColors } from "./pages";
+import { expectTitlesInPlace, readPartTitles } from "./partTitles";
+import { pixels } from "./pixels";
 import { allScreens, screenRows } from "./screens";
 import {
   expectAtSection,
@@ -34,13 +36,24 @@ function cardLink(page: Page) {
 }
 
 test.describe("case study", () => {
-  test("opens with the full title, then the eight parts in order", async ({
+  test("opens with the card’s title and the full title under it, then the eight parts in order", async ({
     page,
   }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "AI-Driven Website Content Generator and Personalized Template Selection Hub for BoydTech Design",
+      "AI Content Generator and Template Hub",
     );
+    const fullTitle = page.getByText(
+      "AI-Driven Website Content Generator and Personalized Template Selection Hub for BoydTech Design",
+      { exact: true },
+    );
+    await expect(fullTitle).toBeVisible();
+    await expect(fullTitle.getByText("BoydTech Design")).toHaveAttribute(
+      "translate",
+      "no",
+    );
+    await expect(fullTitle).toHaveCSS("font-size", "14px");
+    await expect(fullTitle).toHaveCSS("color", "rgb(92, 88, 83)"); // #5C5853
     await expect(
       page.getByRole("main").getByRole("heading", { level: 2 }),
     ).toHaveText(headings);
@@ -73,6 +86,256 @@ test.describe("case study", () => {
     ).toBeVisible();
     await expect(page.getByRole("contentinfo")).toBeVisible();
   });
+});
+
+/** The facts at the top of the page, as they read: each label with its value. */
+function factsOf(page: Page) {
+  return page
+    .getByRole("main")
+    .locator("dl > div")
+    .evaluateAll((facts) =>
+      facts.map((fact) => [
+        fact.querySelector("dt")!.textContent,
+        fact.querySelector("dd")!.textContent,
+      ]),
+    );
+}
+
+/**
+ * Where the title's and the facts' words are in the window, and on how many
+ * lines. Words, not boxes: a visitor sees the space between words.
+ */
+async function topOfPage(page: Page) {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  return page.evaluate(() => {
+    const wordsOf = (element: Element) => {
+      // Only the text: a range over elements would count their boxes too.
+      const rects: DOMRect[] = [];
+      const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(texts.currentNode);
+        rects.push(...range.getClientRects());
+      }
+      return {
+        left: Math.min(...rects.map(({ left }) => left)),
+        right: Math.max(...rects.map(({ right }) => right)),
+        top: Math.min(...rects.map(({ top }) => top)),
+        bottom: Math.max(...rects.map(({ bottom }) => bottom)),
+        lines: new Set(rects.map(({ bottom }) => Math.round(bottom))).size,
+      };
+    };
+    const [role, years, status, tools] = [
+      ...document.querySelectorAll("main dl > div"),
+    ].map(wordsOf);
+    const heading = document.querySelector("h1")!;
+    // The heading and the full title under it share one column.
+    const titles = heading.parentElement!;
+    const facts = document.querySelector("main dl")!;
+    return {
+      heading: wordsOf(heading),
+      titles: wordsOf(titles),
+      fullTitle: wordsOf(titles.querySelector("p")!),
+      // The box that the thin line is drawn across, not words.
+      toolsRowEnd: facts.lastElementChild!.getBoundingClientRect().right,
+      role,
+      years,
+      status,
+      tools,
+      windowWidth: document.documentElement.clientWidth,
+    };
+  });
+}
+
+/**
+ * How strong a level line shows in an empty space, `at` a share of its length:
+ * 0 is the page's color, and 1 the faint line's color. It reads the pixels.
+ */
+async function lineStrength(
+  page: Page,
+  line: { from: number; to: number },
+  space: { top: number; bottom: number },
+  at: number,
+) {
+  const y = Math.ceil(space.top);
+  const { width, height, data } = await pixels(page, {
+    x: Math.round(line.from + (line.to - line.from) * at),
+    y,
+    width: 24, // averaged, so that the page's grain doesn't count
+    height: Math.floor(space.bottom) - y,
+  });
+  const reds = Array.from({ length: height }, (_, row) => {
+    let sum = 0;
+    for (let x = 0; x < width; x++) sum += data[(row * width + x) * 4];
+    return sum / width;
+  });
+  const paper = reds.toSorted((a, b) => a - b)[Math.floor(height / 2)];
+  // Red is 244 in the page's #F4F2EE and 181 in the faint line's #B5AFA5.
+  return (paper - Math.min(...reds)) / (244 - 181);
+}
+
+/** An agreed distance between words, give or take the little air in their lines. */
+function expectBetween(
+  distance: number,
+  least: number,
+  most: number,
+  where: string,
+) {
+  expect(distance, where).toBeGreaterThan(least);
+  expect(distance, where).toBeLessThan(most);
+}
+
+test.describe("the facts", () => {
+  test("name the role, years, status and four tools", async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await factsOf(page)).toEqual([
+      ["Role", "Sole developer"],
+      ["Years", "2024–2025"],
+      ["Status", "Finished"],
+      ["Tools", "PHP, MySQL, Bootstrap, Gemini API"],
+    ]);
+  });
+
+  test("sit beside the title from 1360px, in two rows", async ({ page }) => {
+    for (const width of [1360, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const {
+        heading,
+        titles,
+        fullTitle,
+        toolsRowEnd,
+        role,
+        years,
+        status,
+        tools,
+        windowWidth,
+      } = await topOfPage(page);
+      expect(heading.lines, `heading lines at ${width}px`).toBe(2);
+      // About 5rem of empty space after the heading's longest line.
+      expectBetween(role.left - heading.right, 75, 81, `at ${width}px`);
+      expectBetween(fullTitle.top - heading.bottom, 13, 19, `at ${width}px`); // 1rem
+      // The grey line under it stays clear of the facts too.
+      expect(titles.lines).toBe(4);
+      expect(role.left - titles.right).toBeGreaterThan(60);
+      // The thin line between the rows, from the facts to the window's edge: the
+      // faint line's color, then a fade. Its end is too pale to read, so the box
+      // it is drawn across has to reach the edge too.
+      expect(toolsRowEnd).toBeCloseTo(windowWidth, 0);
+      await expect(page.locator("body")).toHaveCSS(
+        "background-color",
+        pageColors.light, // lineStrength knows the light colors
+      );
+      const line = { from: role.left, to: windowWidth };
+      const space = { top: role.bottom, bottom: tools.top };
+      const strength = (at: number) => lineStrength(page, line, space, at);
+      expect(await strength(0.1), "solid at first").toBeGreaterThan(0.85);
+      const middle = await strength(0.6);
+      expect(middle, "fading").toBeGreaterThan(0.4);
+      expect(middle, "fading").toBeLessThan(0.7);
+      const late = await strength(0.85);
+      expect(late, "still there near the edge").toBeGreaterThan(0.13);
+      expect(late, "almost gone near the edge").toBeLessThan(0.25);
+      expect(tools.lines).toBe(2);
+      for (const fact of [role, years, status]) {
+        expect(fact.top).toBeCloseTo(role.top, 0);
+        expect(fact.top).toBeLessThan(titles.bottom);
+        expect(fact.lines, "a label and its value, one line each").toBe(2);
+        expect(fact.right).toBeLessThanOrEqual(windowWidth);
+      }
+      expect(years.left - role.right).toBeCloseTo(40, 0); // 2.5rem
+      expect(status.left - years.right).toBeCloseTo(40, 0);
+      expect(tools.left).toBeCloseTo(role.left, 0);
+      expect(tools.top).toBeGreaterThan(role.bottom);
+      expect(tools.right).toBeLessThanOrEqual(windowWidth);
+      await expectNoSidewaysScroll(page);
+    }
+  });
+
+  test("are one row under the title from 640 to 1359px", async ({ page }) => {
+    for (const width of [640, 820, 1280, 1359]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const { heading, fullTitle, role, years, status, tools, windowWidth } =
+        await topOfPage(page);
+      expect(heading.lines, `at ${width}px`).toBe(width === 640 ? 2 : 1);
+      expectBetween(fullTitle.top - heading.bottom, 13, 19, `at ${width}px`); // 1rem
+      expectBetween(role.top - fullTitle.bottom, 45, 53, `at ${width}px`); // 3rem
+      for (const fact of [years, status, tools]) {
+        expect(fact.top, `at ${width}px`).toBeCloseTo(role.top, 0);
+      }
+      expect(years.left - role.right).toBeCloseTo(40, 0);
+      expect(status.left - years.right).toBeCloseTo(40, 0);
+      expect(tools.left - status.right).toBeCloseTo(40, 0);
+      // At 640px there is no room for the four tools on one line.
+      expect(tools.lines, `at ${width}px`).toBe(width === 640 ? 3 : 2);
+      expect(tools.right).toBeLessThanOrEqual(windowWidth);
+      await expectNoSidewaysScroll(page);
+    }
+  });
+
+  test("are two rows on phones, closer together at 320px", async ({ page }) => {
+    for (const { width, apart } of [
+      { width: 390, apart: 40 },
+      { width: 320, apart: 20 },
+    ]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const { heading, fullTitle, role, years, status, tools, windowWidth } =
+        await topOfPage(page);
+      expect(heading.lines, `at ${width}px`).toBeLessThanOrEqual(2);
+      expectBetween(fullTitle.top - heading.bottom, 13, 19, `at ${width}px`); // 1rem
+      expectBetween(role.top - fullTitle.bottom, 37, 45, `at ${width}px`); // 2.5rem
+      expect(years.top).toBeCloseTo(role.top, 0);
+      expect(status.top).toBeCloseTo(role.top, 0);
+      expect(years.left - role.right).toBeCloseTo(apart, 0);
+      expect(status.left - years.right).toBeCloseTo(apart, 0);
+      expect(status.right).toBeLessThanOrEqual(windowWidth);
+      expect(tools.left).toBeCloseTo(role.left, 0);
+      expect(tools.top).toBeGreaterThan(role.bottom);
+      await expectNoSidewaysScroll(page);
+    }
+  });
+});
+
+test("the full Tools list names all eight, in two columns on phones only", async ({
+  page,
+}) => {
+  for (const { width, columns } of [
+    { width: 320, columns: 2 },
+    { width: phone.width, columns: 2 },
+    { width: 640, columns: 1 },
+  ]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(path);
+    const items = partOf(page, "Tools").getByRole("listitem");
+    // Brand names: automatic translation leaves them alone.
+    await expect(
+      partOf(page, "Tools").locator("ul[translate=no]"),
+    ).toBeVisible();
+    await expect(items).toHaveText([
+      "PHP",
+      "MySQL",
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "Bootstrap",
+      "Gemini 2.5 Flash",
+      "cPanel",
+    ]);
+    // "Gemini 2.5 Flash" is as tall as "HTML": it stays on one line.
+    const heights = await items.evaluateAll((all) =>
+      all.map((item) => item.getBoundingClientRect().height),
+    );
+    expect(heights[6], `at ${width}px`).toBe(heights[2]);
+    await expectNoSidewaysScroll(page);
+    const starts = await items.evaluateAll((all) =>
+      all.map((item) => Math.round(item.getBoundingClientRect().left)),
+    );
+    expect(new Set(starts).size, `columns at ${width}px`).toBe(columns);
+  }
 });
 
 /** The part of the case study under this heading. */
@@ -223,6 +486,30 @@ test.describe("the rows of screens", () => {
       }
     });
   }
+});
+
+test.describe("the part titles", () => {
+  for (const width of [640, 820, 1280]) {
+    test(`stay beside their text at ${width}px, and clear the pictures`, async ({
+      page,
+    }) => {
+      // Short, so that the last part can reach the top of the window.
+      await page.setViewportSize({ width, height: 500 });
+      await page.goto(path);
+      const titles = await readPartTitles(page, 40); // 2.5rem
+      expectTitlesInPlace(titles, true);
+      const closest = titles.flatMap(({ closest }) => closest ?? []);
+      expect(closest).toHaveLength(2); // the two parts with pictures
+      // The agreed distance, for both parts.
+      for (const space of closest) expect(space).toBeCloseTo(56, 0);
+    });
+  }
+
+  test("scroll away on phones", async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.goto(path);
+    expectTitlesInPlace(await readPartTitles(page, null), false);
+  });
 });
 
 test.describe("from the capstone card", () => {
