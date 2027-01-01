@@ -536,6 +536,7 @@
  */
 @utility quiet-action {
   @apply action-shape;
+  --corner-color: var(--color-mid-line);
   border-color: var(--color-mid-line);
   color: var(--color-ink);
 
@@ -558,7 +559,7 @@
 
   &::after {
     @apply crossing-lines;
-    --cross-color: var(--corner-color, var(--color-mid-line));
+    --cross-color: var(--corner-color);
     --cross-width: 1px;
     --cross-past: 6px;
     --cross-gap: 0px; /* on the border itself */

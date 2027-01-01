@@ -15,20 +15,22 @@ export function EmailHint({ shown }: { shown: boolean }) {
 
   return (
     <div className={shown ? "email-hint" : undefined}>
-      <p>
-        <span role="status">{shown && emailContact.hintQuestion}</span>{" "}
+      <p role="status">
         {shown && (
-          // Its name stays the same while "Copied" shows, as on the copy
-          // button: the status region below announces the result.
-          <button
-            type="button"
-            aria-label={emailContact.hintCopyLabel}
-            onClick={copy}
-          >
-            {result === "copied"
-              ? emailContact.copied
-              : emailContact.hintCopyLabel}
-          </button>
+          <>
+            {emailContact.hintQuestion}{" "}
+            {/* Its name stays the same while "Copied" shows, as on the copy
+                button: the status region below announces the result. */}
+            <button
+              type="button"
+              aria-label={emailContact.hintCopyLabel}
+              onClick={copy}
+            >
+              {result === "copied"
+                ? emailContact.copied
+                : emailContact.hintCopyLabel}
+            </button>
+          </>
         )}
       </p>
       <p role="status">

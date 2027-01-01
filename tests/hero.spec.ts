@@ -102,23 +102,27 @@ test.describe("hero", () => {
     const [availability, place] = facts.map((fact) =>
       heroOf(page).getByText(fact, { exact: true }),
     );
-    const boxes = async () => [
-      (await availability.boundingBox())!,
-      (await place.boundingBox())!,
-    ];
-    for (const width of [320, 639]) {
+    /** Whether the second fact is under the first, or beside it. */
+    const arrangement = async () => {
+      const first = await availability.boundingBox();
+      const second = await place.boundingBox();
+      if (!first || !second) return "hidden";
+      if (second.x === first.x && second.y >= first.y + first.height) {
+        return "under";
+      }
+      if (second.y === first.y && second.x >= first.x + first.width) {
+        return "beside";
+      }
+      return "neither";
+    };
+    for (const [width, wanted] of [
+      [320, "under"],
+      [639, "under"],
+      [640, "beside"],
+      [1023, "beside"],
+    ] as const) {
       await page.setViewportSize({ width, height: 800 });
-      await expect(place).toBeVisible();
-      const [above, below] = await boxes();
-      expect(below.x, `at ${width}px`).toBe(above.x);
-      expect(below.y).toBeGreaterThanOrEqual(above.y + above.height);
-    }
-    for (const width of [640, 1023]) {
-      await page.setViewportSize({ width, height: 800 });
-      await expect(place).toBeVisible();
-      const [left, right] = await boxes();
-      expect(right.y, `at ${width}px`).toBe(left.y);
-      expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
+      await expect.poll(arrangement, `at ${width}px`).toBe(wanted);
     }
 
     await page.setViewportSize({ width: 1024, height: 800 });
@@ -165,6 +169,55 @@ test.describe("the headline's lines", () => {
     });
   }
 
+  // Where the lines change is up to the browser: about 376px. Each width round
+  // it must have the right ones, and so must 640px, where the text grows.
+  test("no width round the change splits a phrase that fits", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const text = heroOf(page).getByText(headline);
+    /** Whether each phrase, on a line of its own, is as narrow as the headline. */
+    const everyPhraseFits = () =>
+      text.evaluate((element, phrases) => {
+        const room = element.getBoundingClientRect().width;
+        const line = document.createElement("span");
+        line.style.cssText = "position: absolute; white-space: nowrap";
+        element.append(line);
+        const fits = phrases.map((phrase) => {
+          line.textContent = phrase;
+          return line.getBoundingClientRect().width <= room;
+        });
+        line.remove();
+        return fits.every(Boolean);
+      }, onePhraseEach);
+
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const seen = new Set<boolean>();
+    for (const width of [
+      ...Array.from({ length: 16 }, (_, i) => 369 + i),
+      639,
+      640,
+    ]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect
+        .poll(() => page.evaluate(() => innerWidth), "the window's width")
+        .toBe(width);
+      const fits = await everyPhraseFits();
+      seen.add(fits);
+      await expect
+        .poll(async () => {
+          const lines = await linesOf(text);
+          return onePhraseEach.every((phrase) =>
+            lines.some((line) => line.includes(phrase)),
+          );
+        }, `every phrase is whole at ${width}px`)
+        .toBe(fits);
+    }
+    expect(seen, "the widths are on both sides of the change").toEqual(
+      new Set([true, false]),
+    );
+  });
+
   test("they follow a window that changes its width", async ({ page }) => {
     await page.goto("/");
     const text = heroOf(page).getByText(headline);
@@ -204,9 +257,8 @@ test.describe("after a click on Email me", () => {
       expect(offer.y).toBeGreaterThanOrEqual(link.y + link.height);
 
       await copyButton(page).click();
-      await expect(
-        hero.getByRole("status").filter({ hasText: "Copied" }),
-      ).toHaveText("Copied");
+      // The offer is a status region too, before the one for the result.
+      await expect(hero.getByRole("status").last()).toHaveText("Copied");
       await expect(copyButton(page)).toHaveText("Copied");
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
         email,

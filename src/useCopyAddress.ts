@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { site } from "./content/site";
 
 type CopyResult = "idle" | "copied" | "failed";
@@ -22,7 +22,8 @@ export function useCopyAddress<Address extends HTMLElement>() {
 
   useEffect(() => () => window.clearTimeout(resetTimer.current), []);
 
-  useEffect(() => {
+  // Before the message shows, which says that the address is selected.
+  useLayoutEffect(() => {
     if (result === "failed") selectAddress(addressRef.current);
   }, [result, attempt]);
 
