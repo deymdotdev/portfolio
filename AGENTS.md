@@ -64,7 +64,7 @@ Code-review runs once, at the end of implement. After that, only a fix that chan
 
 Build a preview for me into `dist/`, because test runs replace `test-dist/`. Give me the command to start it myself.
 
-When a change touches swiping, scrolling or window height, give me a short list of things to try on my phone and tablet before you polish the tests and the pull request. The test browsers can't imitate all of it.
+When a change touches swiping, scrolling or window height, give me a short list of things to try on my phone and tablet together with the pull request: I try them on its Vercel preview. The test browsers can't imitate all of it.
 
 Before blaming a failed test on timing or load, repeat it on main and on the branch, and report both counts. For a new test, repeat it on the branch only.
 
