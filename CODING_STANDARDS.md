@@ -50,6 +50,14 @@ A size, a fallback or a rounded value counts as checked only on the built site, 
 
 **Example:** the build dropped the bottom bar's fallback for browsers without `round()`, which was written as two declarations in a row. In an `@supports` block it stays.
 
+## A shared size is set in one place
+
+A size that both the code and a stylesheet need is set in one of them and handed to the other, for example as a CSS custom property. Tests still state the number literally (see the first rule).
+
+**Why:** with two copies, a change to one leaves the other behind. Nothing fails, and the parts of the page drift apart.
+
+**Example:** the number for where the portrait's picture starts stood in both the code and `portrait.css`. Now `sketch.ts` sets it, and `Portrait.tsx` hands it to the stylesheet.
+
 ## A check fails on what it doesn't cover
 
 When a test or check filters, limits or lists what it looks at, anything left out fails or is reported. The reviewer names what each filter leaves out. Each thing left out is a finding: fix it, or give the owner the reason. A test that can't run is skipped with a reason, never passed. A test that needs a certain state, such as a dark page, first checks that it has it.

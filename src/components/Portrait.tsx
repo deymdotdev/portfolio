@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { site } from "../content/site";
 import {
+  boxWidth,
   drawRoom,
   markers,
+  picture,
   sheet,
   type Stroke,
   type TracedRoom,
 } from "../portrait/sketch";
 import { useMediaQuery } from "../useMediaQuery";
 import { useWindowEdge } from "../useWindowEdge";
+import { PageLines } from "./PageLines";
 
 /** How long the page is left alone after it has loaded, before the color version is requested. */
 const quietTime = 1200; // ms
@@ -23,9 +26,10 @@ export function Portrait() {
 }
 
 /**
- * Back to front: the photo, its color version, the film grain, and the sketch
- * of the room, which the owner's outline keeps off them. portrait.css holds the
- * look, the place and the files.
+ * Back to front: the page lines, behind everything on the page, then the photo,
+ * its color version, the film grain, and the sketch of the room. The owner's
+ * outline keeps all lines off them. portrait.css holds the look, the place and
+ * the files.
  */
 function PortraitPicture() {
   const place = useRef<HTMLDivElement>(null);
@@ -37,7 +41,8 @@ function PortraitPicture() {
   const lastPointer = useRef("mouse");
 
   return (
-    <div ref={place} className="portrait">
+    <div ref={place} className="portrait" style={sizes}>
+      {room && <PageLines />}
       <div
         role="img"
         aria-label={site.portraitDescription}
@@ -58,7 +63,7 @@ function PortraitPicture() {
           if (lastPointer.current !== "mouse") setInColor(!inColor);
         }}
       >
-        <div className="portrait-layers" style={sheetSize}>
+        <div className="portrait-layers">
           <div className="portrait-photo portrait-print" />
           {colorMayLoad && <div className="portrait-photo portrait-color" />}
           <div className="portrait-photo portrait-film" />
@@ -75,7 +80,7 @@ function PortraitPicture() {
                     key={`${x} ${y}`}
                     className="portrait-marker"
                     style={{ "--mark-x": x, "--mark-y": y } as CSSProperties}
-                    viewBox="-7.5 -7.5 15 15"
+                    viewBox={markerView}
                     aria-hidden="true"
                   >
                     <path className="portrait-marker-square" d={square} />
@@ -91,8 +96,17 @@ function PortraitPicture() {
   );
 }
 
-/** The sheet's size for portrait.css, in units. */
-const sheetSize = {
+/** How wide and high a marker is with its crossing lines, in px. Its drawing below fits this. */
+const markerSize = 15;
+const markerView = `${-markerSize / 2} ${-markerSize / 2} ${markerSize} ${markerSize}`;
+
+/** The sizes that portrait.css shares with the code, which is their one home. */
+const sizes = {
+  "--box-width": boxWidth,
+  "--picture-top": picture.top,
+  "--picture-height": picture.height,
+  "--picture-raised": `${picture.raised}px`,
+  "--marker-size": `${markerSize}px`,
   "--sheet-left": sheet.left,
   "--sheet-top": sheet.top,
   "--sheet-width": sheet.width,

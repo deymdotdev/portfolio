@@ -21,7 +21,7 @@ Each fact has one home: point to it instead of copying it, because copies drift.
 - context/project-context.md: my private facts and options (see Private sources).
 - CODING_STANDARDS.md: the rules a reviewer applies to every pull request. Read it before writing or reviewing code.
 
-The brief wins on goals, scope and constraints. The newest spec wins on the details of what it covers. If they disagree, tell me. If a ticket or spec says something about the site that the code contradicts, tell me before building on it. When I change something a ticket or spec agreed, comment the new values on both before the next push.
+The brief wins on goals, scope and constraints. The newest spec wins on the details of what it covers. If they disagree, tell me. Where a skill's steps disagree with this file, this file wins. If a ticket or spec says something about the site that the code contradicts, tell me before building on it. When what's built differs from the ticket or the spec, whoever decided it, comment what differs and why on both before the next push.
 
 ## Visual design
 
@@ -34,6 +34,12 @@ For design work, read docs/design/visual-direction.md first. It sets the directi
 - Before you ask me to approve a photo or a drawing, look at close-ups of its faces and edges, in each mode and state.
 - Values for a spec or ticket are measured on the prototype's rendered page: another style can overrule the number in its code.
 - Change visual-direction.md only after I agree.
+
+Look values, for the ui-check skill and any other look at the page:
+
+- Viewport widths: 390, 768, 1024, 1280 and 1920px. The portrait and the page lines appear at 768px, so look at 767px too.
+- Color schemes: light and dark.
+- Design reference: the prototype and commit the ticket names. If it names none, compare with main. Build that baseline outside `dist/` and `test-dist/`.
 
 ## Private sources
 
@@ -48,19 +54,19 @@ Before adding a tool, explain what problem it solves here and wait for my OK. A 
 
 ## Checks
 
-Name the whole test file, such as `tests/projects.spec.ts`: a shorter filter also matches the folder path and can run every test. Before each push, run the tests for what changed and npm run check:code. Don't run the full suite locally. After each push, watch GitHub's checks until they finish. If one fails, fix it and push again. Report only when they're green, or stop and say what's blocking.
+Name the whole test file, such as `tests/projects.spec.ts`: a shorter filter also matches the folder path and can run every test. Before each push, run the tests for what changed and npm run check:code. Don't run the full suite locally: GitHub runs it on every push to a pull request, and that is the implement skill's full run. After each push, watch GitHub's checks until they finish. If one fails, fix it and push again. Report only when they're green, or stop and say what's blocking.
 
 When a change adds or alters what a page shows, also run `tests/site.spec.ts`: it holds the accessibility checks.
 
 Only one browser test run at a time on this computer, a reviewer's included. Two at once overload it, and tests run out of time.
 
-Before each push, run code-review on the commits it hasn't covered yet. A commit that only applies its findings, and only in tests or comments, gets one reviewer, and another round only if that one finds something. Any change in `src/` gets the full review.
+Code-review runs once, at the end of implement. After that, only a fix that changes `src/` gets one more review, before its push. List every review finding you leave unfixed, with the reason.
 
 Build a preview for me into `dist/`, because test runs replace `test-dist/`. Give me the command to start it myself.
 
-When a change touches swiping, scrolling or window height, give me a short list of things to try on my phone and tablet before you polish the tests and the pull request. The test browsers can't imitate all of it.
+When a change touches swiping, scrolling or window height, give me a short list of things to try on my phone and tablet together with the pull request: I try them on its Vercel preview. The test browsers can't imitate all of it.
 
-Before blaming a failed test on timing or load, repeat it on main and on the branch, and report both counts.
+Before blaming a failed test on timing or load, repeat it on main and on the branch, and report both counts. For a new test, repeat it on the branch only.
 
 ## Git and pull requests
 

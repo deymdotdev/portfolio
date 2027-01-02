@@ -15,7 +15,7 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-name"
-      className="gap-x-12 pt-16 pb-4 sm:pt-24 md:grid md:grid-cols-[minmax(0,1fr)_17.5rem]"
+      className="gap-x-(--hero-gap) pt-16 pb-4 [--hero-gap:--spacing(12)] sm:pt-24 md:grid md:grid-cols-[minmax(0,1fr)_17.5rem]"
     >
       <div>
         <h1

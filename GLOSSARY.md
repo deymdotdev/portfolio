@@ -96,6 +96,10 @@ _Avoid_: Role line, tagline, slogan
 The one photo of the owner, in the **hero** on tablets and computers. It is always shown with its treatment, never as a plain photo.
 _Avoid_: Headshot, avatar, profile picture
 
+**Page lines**:
+The faint lines that carry the room in the **portrait** on through the first screen, to the window's edges and the top corners of the **project cards**. They lie behind all content and only decorate.
+_Avoid_: Perspective lines, grid, background lines
+
 **Projects section**:
 The home page section that holds the **project cards** and the **Up next** list.
 _Avoid_: Work section, gallery, portfolio section
